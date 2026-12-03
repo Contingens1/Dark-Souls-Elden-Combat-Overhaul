@@ -167,7 +167,19 @@ try {
             Copy-Item -LiteralPath $_.FullName $target -Force
         }
     }
+    # Folders left empty by removed files (e.g. files\chr after the 0.5.8 move into files\movement), deepest first.
+    foreach ($d in $MirroredDirs) {
+        $dst = Join-Path $PackageDir $d
+        if (-not (Test-Path -LiteralPath $dst)) { continue }
+        Get-ChildItem -LiteralPath $dst -Directory -Recurse | Sort-Object { $_.FullName.Length } -Descending |
+            Where-Object { -not (Get-ChildItem -LiteralPath $_.FullName -Force) } | Remove-Item -Force
+    }
     Get-ChildItem -LiteralPath $newDir -File | Copy-Item -Destination $PackageDir -Force
+    # The package's .toml files load the default preset; write them again from the kept [Launcher] choices
+    # (preset, other mods). The new Setup.ps1 does it; on failure the package defaults stay (preset Normal).
+    try {
+        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackageDir 'setup\Setup.ps1') -WriteConfigOnly | Out-Null
+    } catch {}
     $newVer = (Get-Content -LiteralPath (Join-Path $newDir 'setup\Update.ps1') -Raw) -replace '(?s).*?\$Version = ''([^'']+)''.*', '$1'
     [void](Show-Box "Zaktualizowano do v$newVer. Poprzednia wersja jest w folderze _backup\v$Version.`nGra uruchomi się teraz z nową wersją.")
     exit 0

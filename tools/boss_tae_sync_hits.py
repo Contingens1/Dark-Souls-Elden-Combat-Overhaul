@@ -3,8 +3,8 @@ W DSR ataki z uderzeniem w ziemie maja dwa zdarzenia trafienia: N (bron/cialo) i
 zaczyna sie dopiero po koncu pierwszego - w sumie okno jest za dlugie na jeden unik. Tu fala startuje razem
 z trafieniem glownym i zachowuje swoja dlugosc. Obrazenia bez zmian (blisko nadal trafiaja oba).
 
-  python tools/boss_tae_sync_hits.py c2232 --base dist/mods/boss_asylum_test/files_c2232_er/chr/c2232.anibnd.dcx \
-      --out dist/mods/boss_asylum_test/files_c2232_er [--only 3008 3010]
+  python tools/boss_tae_sync_hits.py c2232 --base G:/Projekty/archiwum/ds1-elden-port/dist/mods/boss_asylum_test/files_c2232_er/chr/c2232.anibnd.dcx \
+      --out G:/Projekty/archiwum/ds1-elden-port/dist/mods/boss_asylum_test/files_c2232_er [--only 3008 3010]
 
 Bez --out tylko wypisuje, co by zmienil.
 """

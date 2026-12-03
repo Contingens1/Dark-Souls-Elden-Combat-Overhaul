@@ -1,7 +1,7 @@
 """Dump the events of chosen animations from a DSR anibnd TAE (type, JumpTable id, times, raw params).
 
-  python tools/tae_dump_anim.py work/c0000.anibnd.before_attacks.dcx a38 3500 4500
-  python tools/tae_dump_anim.py --bnd4 nuxe_nr/chr/c7720.anibnd.dcx c7720 3000
+  python tools/tae_dump_anim.py work/snapshots/c0000.anibnd.before_attacks.dcx a38 3500 4500
+  python tools/tae_dump_anim.py --bnd4 data/nuxe_nr/chr/c7720.anibnd.dcx c7720 3000
 """
 from __future__ import annotations
 

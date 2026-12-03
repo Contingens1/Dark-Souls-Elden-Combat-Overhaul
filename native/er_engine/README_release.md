@@ -18,10 +18,10 @@ Mod niczego nie instaluje: nie zmienia plików gry ani Mod Engine 2. Wystarczy r
 1. Rozpakuj **całe** archiwum do zwykłego folderu, np. `Dokumenty\ER-Inspired_DSR_Remake_v{VERSION}`. **Nie rozpakowuj do katalogu gry.**
 2. Uruchom **`Setup.bat`** (dwuklik). Otworzy się okno „konfiguracja”.
 3. Narzędzie samo poszuka Mod Engine 2 na dyskach. Jeśli go nie znajdzie albo znajdzie nie ten, kliknij **Przeglądaj...** i wskaż folder, w którym leży `modengine2_launcher.exe`.
-4. Zielony komunikat oznacza poprawny Mod Engine 2 z obsługą DSR. Kliknij **Utwórz launcher**.
+4. Zielony komunikat oznacza poprawny Mod Engine 2 z obsługą DSR. W zakładkach **Rozgrywka** i **Inne mody** możesz wybrać wariant moda i opcje (sekcja „Nowe w 0.5.8”). Kliknij **Zapisz i utwórz launcher**.
 5. Grę z modem uruchamiasz plikiem **`Launch_ER-Inspired_DSR_Remake.bat`** albo skrótem na pulpicie (jeśli zostawisz zaznaczone tworzenie skrótu).
 
-**Co robi `Setup.bat`:** zapisuje ścieżkę do Mod Engine 2 i tworzy w folderze moda dwa pliki (`ER-Inspired_DSR_Remake.toml` i `Launch_ER-Inspired_DSR_Remake.bat`) oraz opcjonalny skrót na pulpicie. Nic więcej: niczego nie kopiuje do gry ani do Mod Engine 2 i niczego nie rejestruje w systemie.
+**Co robi `Setup.bat`:** zapisuje ścieżkę do Mod Engine 2 i Twoje wybory (w `bin\er_engine.ini`) i tworzy w folderze moda pliki `ER-Inspired_DSR_Remake.toml`, `ER-Inspired_DSR_Remake_logs.toml` i `Launch_ER-Inspired_DSR_Remake.bat` oraz opcjonalny skrót na pulpicie. Żeby zmienić wariant albo ustawienia, uruchom `Setup.bat` jeszcze raz. Nic więcej: niczego nie kopiuje do gry ani do Mod Engine 2 i niczego nie rejestruje w systemie.
 
 Jeśli przeniesiesz folder Mod Engine 2 w inne miejsce, uruchom `Setup.bat` jeszcze raz. Folder moda możesz przenosić dowolnie; skrót na pulpicie trzeba wtedy utworzyć ponownie (znów `Setup.bat`).
 
@@ -44,9 +44,21 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
 
-## Nowe w 0.5.7
+## Nowe w 0.5.8
 
 Wersja testowa (pre-release).
+
+- **Dwa warianty moda do wyboru w `Setup.bat`** (zakładka „Rozgrywka”):
+  - **Normal** — ruch z Elden Ringa i przerobieni bossowie (Artorias, Gwyn, Capra Demon, Gaping Dragon), jak dotąd;
+  - **Easy** — tylko ruch z Elden Ringa, bossowie jak w oryginalnej grze.
+- **Obrażenia od upadku 75%** obrażeń z gry (było 60%; np. z 21 m ok. 970 HP przy 1300 HP). Upadek zabija od 26 m. Przy dużym obciążeniu same obrażenia mogą zabić wcześniej. Pole „Obrażenia od upadku” (niżej) daje 100% i śmierć od 20 m jak w grze.
+- **„Przywróć z oryginalnej gry”** (zakładka „Rozgrywka”) — każde pole przywraca całą funkcję z gry: kamerę (namierzanie: dystans, FOV, wysokość; wypychanie kamery przy dużych wrogach), picie Estusa (w miejscu, całym ciałem), skok i lądowanie (skok tylko ze sprintu, animacje z gry, bez ataków z wyskoku), tempo ataków, obrażenia od upadku (100%, śmierć od 20 m), przewroty przy namierzeniu, namierzanie, staminę przy sprincie i podnoszenie przedmiotów. Szczegóły pokazują się po najechaniu na pole. Drobne ustawienia zostają w `bin\er_engine.ini` (przycisk otwiera plik).
+- **Przenikanie przez ściany na początku skoku** jest teraz przełącznikiem i domyślnie jest **wyłączone**. Skok zaczęty tuż przy ścianie przechodził przez nią (także przez zamknięte drzwi i mgłę bossa). Kto chce tego używać do skrótów, włącza je w `Setup.bat`.
+- **Zakładka „Inne mody”** — dodajesz folder moda graficznego (albo innego moda do Mod Engine 2) lub jego DLL i gra ładuje go razem z tym modem. Narzędzie pokazuje, czy oba mody zmieniają te same pliki. Wtedy gra bierze je z tego moda. Mody graficzne (tekstury, modele) zwykle nie mają wspólnych plików z tym modem.
+- Pliki moda leżą teraz w folderach `files\movement` (ruch), `files\bosses` (bossowie), `files\params` i `files\player` (warianty dla pól „przywróć z oryginalnej gry”).
+- Aktualizacja z 0.5.7: ustawienie `DamagePercent` znika, obrażenia od upadku zmieniają się na 75%. Pozostałe Twoje ustawienia zostają, wariant to Normal.
+
+## Nowe w 0.5.7
 
 - **Kamera przy dużych wrogach bez przeskoków.** Gra wypychała kamerę przez strefę wokół dużych wrogów (np. Taurus Demon), w jednej klatce o 3–4 m od gracza, prosto w model wroga. Teraz tego nie robi. Kamera może jeszcze na chwilę wejść w wroga, który stoi tuż przy niej, ale krócej i bez skoku. Ustawienie: `PushOut` w sekcji `[Camera]` (`1` = jak w grze).
 - **Mniejsze obrażenia od upadku.** Gracz traci 60% obrażeń z gry (np. z 11 m ok. 210 HP zamiast 360 przy 1500 HP). Upadek zabija dopiero od 26 m, a nie od 20 m, więc między obrażeniami a śmiercią nie ma nagłego skoku. Wrogowie bez zmian. Ustawienie: `DamagePercent` w sekcji `[Fall]` (`100` = jak w grze).
@@ -105,7 +117,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - **Capra Demon** (Miasto Nieumarłych, niższa część) — część ciosów zastąpiona atakami Omen Killera z Elden Ringa (m.in. cios oboma tasakami); ogon porusza się jak w oryginale. AI z Dark Souls.
 - **Gaping Dragon** (Głębiny) — nowe AI na wzór Nightreign: atak dobierany do odległości i strony gracza, przerwy między atakami, obrót w trakcie ataku, plucie kwasem poniżej 70% HP. Fala po skoku trafia w chwili uderzenia, szarża rani raz.
 - **Gwyn, Pan Popiołu** *(od 0.5.5)* (Piec Pierwszego Płomienia) — dwie fazy. Faza 1 to Gwyn z Dark Souls. Przy 0 HP Gwyn nie ginie: cofa się, opada na kolano, wbija miecz w ziemię (wybuch ognia i fala wokół niego, ok. 4 m — przewrót albo odejście ją omija) i odzyskuje pełny pasek HP. W fazie 2 walczy ruchami Soul of Cinder z Dark Souls III; płomień na całym ostrzu i czerwona poświata na piersi oznaczają fazę 2. Każdy pasek ma mniej HP niż oryginalny, razem walka jest trochę dłuższa.
-- Wyłączenie: usuń z `files\chr` plik `c2240.anibnd.dcx` (Capra), `c5260.anibnd.dcx` razem z `files\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon) albo `c5370.anibnd.dcx` razem z `files\script\m18_00_00_00.luabnd.dcx` (Gwyn; do tego `GwynPhase2=0` w `bin\er_engine.ini`). Aktualizator przywróci pliki przy następnej aktualizacji.
+- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon) albo `c5370.anibnd.dcx` razem z `files\bosses\script\m18_00_00_00.luabnd.dcx` (Gwyn; do tego `GwynPhase2=0` w `bin\er_engine.ini`). Aktualizator przywróci pliki przy następnej aktualizacji.
 
 ## Nowe w 0.5.3
 
@@ -206,11 +218,13 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - `FreeOutOfCombat=1` (sekcja `[Stamina]`) — poza walką sprint nie zużywa wytrzymałości; przewroty, skoki i ataki kosztują zawsze (`0` = jak w DSR). „Walka" = namierzony cel, utrata HP w ostatnich 8 s albo atak bronią w ostatnich 5 s.
 - `HitCancelsItem=1` (sekcja `[Items]`) — reakcja na trafienie przerywa picie estusa / użycie przedmiotu (`0` = wyłączone; flaszka potrafi wtedy zostać w ręce przy powaleniu),
 - `HangRepair=1` (sekcja `[Fixes]`) — naprawa zawieszenia po przewrocie (`0` = wyłączona),
-- `ArtoriasPhase2=2` (sekcja `[Bosses]`) — druga faza Artoriasa: `2` = automatycznie (włączona, gdy w paczce są pliki bossa), `1` = włączona, `0` = wyłączona,
+- `ArtoriasPhase2=2` (sekcja `[Bosses]`) — druga faza Artoriasa: `2` = automatycznie (włączona w wariancie Normal), `1` = włączona, `0` = wyłączona,
 - `GwynPhase2=2` (sekcja `[Bosses]`) — druga faza Gwyna (w fazie testów), wartości jak wyżej,
 - `CheckForUpdates=1` (sekcja `[Update]`) — sprawdzanie nowej wersji przy uruchomieniu (`0` = wyłączone),
 - `PushOut=0` (sekcja `[Camera]`) — gra nie wypycha kamery przez strefę dużych wrogów (`1` = jak w grze),
-- `DamagePercent=60` (sekcja `[Fall]`) — obrażenia od upadku gracza w % obrażeń z gry (`100` = jak w grze). `DeathHeight=26` zostaw bez zmian: musi się zgadzać z plikiem `files\chr\c0000.esd.dcx` z paczki.
+- sekcja `[Original]` (`Camera`, `Estus`, `Jump`, `AttackSpeed`, `FallDamage`, `LockOnRoll`, `LockOn`, `Stamina`, `Pickup`) — `1` = cała funkcja jak w grze; ustawia je `Setup.bat` (po zmianie ręcznej uruchom go jeszcze raz),
+- `WallClip=0` (sekcja `[Jump]`) — `1` = skok zaczęty przy ścianie przechodzi przez nią (skróty),
+- `Preset=Normal` i `ExtraMods=` (sekcja `[Launcher]`) — wariant moda (`Easy` = bossowie jak w grze) i inne mody ładowane razem z tym. Ustawia je `Setup.bat`; po zmianie ręcznej uruchom `Setup.bat` jeszcze raz.
 
 ## Znane ograniczenia
 
@@ -224,11 +238,11 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 
 ## Podziękowania
 
-- **Player Animations Repository** (Nexus Mods, DSR #748) — animacje Elden Ringa przeniesione na szkielet DSR, użyte w plikach `files\chr\*.anibnd.dcx`. **Nie publikuj tej paczki dalej bez zgody autorów tego repozytorium.**
+- **Player Animations Repository** (Nexus Mods, DSR #748) — animacje Elden Ringa przeniesione na szkielet DSR, użyte w plikach `files\movement\chr\*.anibnd.dcx`. **Nie publikuj tej paczki dalej bez zgody autorów tego repozytorium.**
 - **DSROmniRoll** (Nexus Mods, DSR #1378) i **Simple Estus Walking** — pomysły, na których wzorowane są własne implementacje przewrotu we wszystkie strony i picia w ruchu. Ich pliki nie są częścią tej paczki.
-- **Elden Ring Nightreign** (FromSoftware) — animacje ataków Artoriasa drugiej fazy przeniesione na jego szkielet z DSR (`files\chr\c4100.anibnd.dcx`); animacje ataków i logika AI Gaping Dragona z Nightreign jako wzór dla `files\chr\c5260.anibnd.dcx` i `files\script\m10_00_00_00.luabnd.dcx`.
-- **Elden Ring** (FromSoftware) — animacje ataków Omen Killera przeniesione na szkielet Capra Demona (`files\chr\c2240.anibnd.dcx`).
-- **Dark Souls III** (FromSoftware) — animacje i przejście fazy Soul of Cinder przeniesione na szkielet Gwyna (`files\chr\c5370.anibnd.dcx`); kombinacje ataków SoC jako wzór dla `files\script\m18_00_00_00.luabnd.dcx`.
+- **Elden Ring Nightreign** (FromSoftware) — animacje ataków Artoriasa drugiej fazy przeniesione na jego szkielet z DSR (`files\bosses\chr\c4100.anibnd.dcx`); animacje ataków i logika AI Gaping Dragona z Nightreign jako wzór dla `files\bosses\chr\c5260.anibnd.dcx` i `files\bosses\script\m10_00_00_00.luabnd.dcx`.
+- **Elden Ring** (FromSoftware) — animacje ataków Omen Killera przeniesione na szkielet Capra Demona (`files\bosses\chr\c2240.anibnd.dcx`).
+- **Dark Souls III** (FromSoftware) — animacje i przejście fazy Soul of Cinder przeniesione na szkielet Gwyna (`files\bosses\chr\c5370.anibnd.dcx`); kombinacje ataków SoC jako wzór dla `files\bosses\script\m18_00_00_00.luabnd.dcx`.
 - **Mod Engine 2** (soulsmods; wersja z obsługą DSR od AltimorFP, z paczki Nikolay97) — ładowanie modów (nie jest dołączony).
 - **MinHook** (Tsuda Kageyu) — biblioteka hooków wkompilowana w `er_engine.dll`.
 

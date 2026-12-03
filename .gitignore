@@ -25,3 +25,9 @@ docs/archive/
 
 # Plany i raporty robocze, nieoficjalne (lokalne, nie publikujemy)
 docs/nieoficjalne/
+
+# Folder gracza (paczki modeli zawierają dane gry) i dane gier
+GRACZ/
+data/
+
+__pycache__/

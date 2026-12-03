@@ -31,7 +31,7 @@ from tae_compare import DSAS, ER_ANI, template  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MAP = ROOT / "tools" / "anim_map_attacks.json"
-DSR_SRC = ROOT / "work" / "c0000.anibnd.before_attacks.dcx"  # TAE DSR bez zmian okien atakow
+DSR_SRC = ROOT / "work" / "snapshots" / "c0000.anibnd.before_attacks.dcx"  # TAE DSR bez zmian okien atakow
 OUT = ROOT / "native" / "er_engine" / "attack_speed_table.h"
 SPEED_MIN, SPEED_MAX = 1.0, 2.0  # bez zwalniania animacji DSR (wyglada zle) - tylko przyspieszenia
 # Zamach i trafienie przyspieszone widac golym okiem (test: atak z przewrotu x2 wygladal niewiarygodnie)

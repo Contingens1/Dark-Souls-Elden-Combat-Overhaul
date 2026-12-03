@@ -15,11 +15,22 @@
 # Also since 0.5.5 a tester DLL bin\er_engine_diag.dll (/DER_DIAG=2: log + F8, no developer keys, no .text dump) with
 # its own config ER-Inspired_DSR_Remake_logs.toml and launcher Launch_with_logs.bat; the main DLL stays /DER_DIAG=0.
 # setup\Setup.sh = the Linux setup (experimental, Steam + Proton).
+# Since 0.5.8 two modules (launcher presets, docs\PLAN_PROJEKTU.md task 16): files\movement\ = the ER movement
+# (player animations and script, GameParam with the lock-on camera) and files\bosses\ = the reworked bosses (their
+# anibnd and map AI scripts + the shared boss GameParam, which also holds the movement rows). Preset Normal loads
+# files/bosses before files/movement (Mod Engine 2 takes a file from the first folder that has it), Easy only
+# files/movement. Both live inside files\ because the 0.5.7 updater mirrors only bin, files and setup. The .toml files
+# come from setup\Setup.ps1 -WriteConfigOnly ([Launcher] in the ini: Preset, ExtraMods = other mods loaded after ours).
+# Launcher switches "przywróć oryginał" ([Original] in the ini) that need game files, loaded before the modules:
+#   files\params\cam_er | bosses_cam_er | bosses_cam_orig = the GameParam (LockCamParam = the only change of the
+#     movement GameParam; Easy with the original camera loads none, tools\gameparam_vanilla_cam.py),
+#   files\player\estus | jump | estus_jump = player files with the game's Estus / jump (tools\make_original_variants.py).
+# The module folders themselves hold no GameParam.
 # -DllSource builds the DLL from another er_engine.cpp (e.g. a clean worktree of main) when the working folder holds
 # uncommitted experiments; its folder must hold the headers it includes.
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
-    [string]$Version = '0.5.7',
+    [string]$Version = '0.5.8',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [switch]$SkipInstallerTest
@@ -41,6 +52,7 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
     'script\m10_00_00_00.luabnd.dcx' = 'dist\mods\bossy_nightreign\files_c5260_ai'
     'chr\c5370.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5370_p2'
     'script\m18_00_00_00.luabnd.dcx' = 'dist\mods\bossy_nightreign\files_c5370_p2'
+    'event\m18_00_00_00.emevd.dcx'   ='dist\mods\bossy_nightreign\files_c5370_p2'   # Gwyn: forced transition (tools\gwyn_event.py)
 }
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
@@ -52,7 +64,9 @@ $utf8Bom = New-Object System.Text.UTF8Encoding($true)
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
-New-Item -ItemType Directory -Force "$out\bin", "$out\files", "$out\setup", "$out\obj" | Out-Null
+$mov = "$out\files\movement"
+$bos = "$out\files\bosses"
+New-Item -ItemType Directory -Force "$out\bin", $mov, $bos, "$out\setup", "$out\obj" | Out-Null
 
 # 1. Release DLL (ER_DIAG=0).
 $vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
@@ -82,15 +96,21 @@ $iniText = [IO.File]::ReadAllText("$out\bin\er_engine.ini")
 # Sections with the DLL defaults, added when the dev ini lacks them so that users see the switches.
 $iniSections = [ordered]@{
     'Fixes'  = "[Fixes]`r`n; 1 = after a roll the character is put back into free movement when it stands frozen with a direction held`r`n; 0 = off`r`nHangRepair=1"
-    'Bosses' = "[Bosses]`r`n; Artorias phase 2 (needs files\chr\c4100.anibnd.dcx and files\script\m12_01_00_00.luabnd.dcx from this package)`r`n; 2 = automatic: on when those files are present, 1 = on, 0 = off (Artorias then dies at 0 HP, no phase 2)`r`nArtoriasPhase2=2`r`n; Gwyn phase 2 (in testing; needs files\chr\c5370.anibnd.dcx and files\script\m18_00_00_00.luabnd.dcx from this package)`r`n; 2 = automatic, 1 = on, 0 = off (Gwyn then dies at 0 HP; also remove those two files for the original Gwyn)`r`nGwynPhase2=2"
+    'Bosses' = "[Bosses]`r`n; Artorias phase 2 (part of the boss module files\bosses, launcher preset Normal)`r`n; 2 = automatic: on when the game runs with the boss module, 1 = on, 0 = off (Artorias then dies at 0 HP, no phase 2)`r`nArtoriasPhase2=2`r`n; Gwyn phase 2 (in testing; boss module files\bosses)`r`n; 2 = automatic, 1 = on, 0 = off (Gwyn then dies at 0 HP; for the original Gwyn choose the preset Easy in Setup.bat)`r`nGwynPhase2=2"
+    'Launcher' = "[Launcher]`r`n; Set by Setup.bat (read by Setup.bat and the updater; the DLL ignores it). Run Setup.bat after editing by hand.`r`n; Normal = Elden Ring movement + the reworked bosses, Easy = Elden Ring movement only, the original bosses`r`nPreset=Normal`r`n; other mods loaded after this one (graphics mods etc.): Mod Engine 2 mod folders and DLLs, full paths separated by |`r`nExtraMods="
     'Update' = "[Update]`r`n; 1 = the launcher checks GitHub for a newer version of the mod before every start and asks before installing it`r`n; 0 = no check`r`nCheckForUpdates=1"
 }
 foreach ($s in $iniSections.Keys) {
     if ($iniText -notmatch "(?m)^\[$s\]") { $iniText = $iniText.TrimEnd() + "`r`n`r`n" + $iniSections[$s] + "`r`n" }
 }
 [IO.File]::WriteAllText("$out\bin\er_engine.ini", $iniText, $utf8NoBom)
-Copy-Item "$dev\files\*" "$out\files\" -Recurse
-if (-not (Test-Path "$out\files\chr\c0000.esd.dcx")) { throw 'files\chr\c0000.esd.dcx is missing in the dev mod folder.' }
+Copy-Item "$dev\files\*" "$mov\" -Recurse
+if (-not (Test-Path "$mov\chr\c0000.esd.dcx")) { throw 'files\chr\c0000.esd.dcx is missing in the dev mod folder.' }
+if (-not (Test-Path "$mov\param\GameParam\GameParam.parambnd.dcx")) { throw 'The movement GameParam is missing in the dev mod folder.' }
+$prm = "$out\files\params"
+New-Item -ItemType Directory -Force "$prm\cam_er\param\GameParam", "$prm\bosses_cam_er\param\GameParam" | Out-Null
+Move-Item "$mov\param\GameParam\GameParam.parambnd.dcx" "$prm\cam_er\param\GameParam\"
+Remove-Item -Recurse -Force "$mov\param"
 
 # Boss GameParam: the shared one (main mod's GameParam with the ER lock-on camera + Artorias rows + Gwyn rows), built
 # by tools\boss_gameparam.py; an older one would drop newer changes of the main GameParam. Its Artorias rows equal the
@@ -100,48 +120,30 @@ $bossParam = Get-Item "$devBossParam\param\GameParam\GameParam.parambnd.dcx"
 if ($bossParam.LastWriteTime -lt $mainParam.LastWriteTime) { throw 'Boss GameParam is older than the main one - rerun tools\boss_gameparam.py.' }
 $rows = [IO.File]::ReadAllText("$devBossParam\boss_rows.txt")
 if ($rows -notmatch '(?m)^artorias:' -or $rows -notmatch '(?m)^gwyn:') { throw 'Shared boss GameParam lacks the Artorias or Gwyn rows (boss_rows.txt).' }
-New-Item -ItemType Directory -Force "$out\files\param\GameParam" | Out-Null
-Copy-Item $bossParam.FullName "$out\files\param\GameParam\GameParam.parambnd.dcx" -Force
+Copy-Item $bossParam.FullName "$prm\bosses_cam_er\param\GameParam\GameParam.parambnd.dcx" -Force
+& python "$root\tools\gameparam_vanilla_cam.py" --src $bossParam.FullName --out "$prm\bosses_cam_orig\param\GameParam\GameParam.parambnd.dcx"
+if ($LASTEXITCODE -ne 0) { throw 'tools\gameparam_vanilla_cam.py failed.' }
 foreach ($f in $bossFiles) {
     if (-not (Test-Path "$devBoss\$f")) { throw "Boss file missing: $devBoss\$f" }
-    New-Item -ItemType Directory -Force (Split-Path "$out\files\$f") | Out-Null
-    Copy-Item "$devBoss\$f" "$out\files\$f" -Force
+    if (Test-Path "$mov\$f") { throw "Boss file is also in the movement module: files\movement\$f" }
+    New-Item -ItemType Directory -Force (Split-Path "$bos\$f") | Out-Null
+    Copy-Item "$devBoss\$f" "$bos\$f" -Force
 }
 foreach ($f in $testBossFiles.Keys) {
     $src = Join-Path (Join-Path $root $testBossFiles[$f]) $f
     if (-not (Test-Path $src)) { throw "Test boss file missing: $src" }
-    if (Test-Path "$out\files\$f") { throw "Test boss file would overwrite a mod file: files\$f" }
-    New-Item -ItemType Directory -Force (Split-Path "$out\files\$f") | Out-Null
-    Copy-Item $src "$out\files\$f" -Force
+    if ((Test-Path "$bos\$f") -or (Test-Path "$mov\$f")) { throw "Test boss file would overwrite a mod file: $f" }
+    New-Item -ItemType Directory -Force (Split-Path "$bos\$f") | Out-Null
+    Copy-Item $src "$bos\$f" -Force
 }
+# Player files with the game's Estus / jump (built from files\movement\chr, so they follow every movement change).
+& python "$root\tools\make_original_variants.py" --mod-chr "$mov\chr" --out "$out\files\player"
+if ($LASTEXITCODE -ne 0) { throw 'tools\make_original_variants.py failed.' }
+foreach ($v in 'estus', 'jump', 'estus_jump') { if (-not (Test-Path "$out\files\player\$v\chr\c0000.esd.dcx")) { throw "Variant files\player\$v is missing." } }
 "DLL source: $DllSource"
 
-# 3. Mod Engine 2 config. Paths are relative to the file, so it works wherever the folder is unpacked.
-#    The setup tool writes the same file again together with the launcher .bat (which needs the ME2 path).
-@"
-# ER-Inspired DSR Remake v$Version - Mod Engine 2 configuration (Dark Souls Remastered).
-# Paths are relative to this file. Run Setup.bat to create the launcher.
-[modengine]
-debug = false
-external_dlls = [
-    "bin/er_engine.dll",
-]
-
-[extension.mod_loader]
-enabled = true
-loose_params = false
-mods = [
-    { enabled = true, name = "er_inspired_dsr_remake", path = "files" },
-]
-
-[extension.scylla_hide]
-enabled = false
-"@ | ForEach-Object { [IO.File]::WriteAllText("$out\$fileBase.toml", $_.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8NoBom) }
-# Tester config (since 0.5.5): the same with the tester DLL. Static, so the updater brings it to older installs too.
-$mainToml = [IO.File]::ReadAllText("$out\$fileBase.toml")
-if (-not $mainToml.Contains('"bin/er_engine.dll"')) { throw 'Main toml has no bin/er_engine.dll entry.' }
-$logsToml = $mainToml.Replace('"bin/er_engine.dll"', '"bin/er_engine_diag.dll"').Replace('Mod Engine 2 configuration', 'Mod Engine 2 configuration with the bug-report log (F8)')
-[IO.File]::WriteAllText("$out\${fileBase}_logs.toml", $logsToml, $utf8NoBom)
+# 3. Mod Engine 2 configs (main + tester) are written by setup\Setup.ps1 -WriteConfigOnly in step 4 (one source for
+#    the module list). Paths in them are relative to the file, so they work wherever the folder is unpacked.
 # Its launcher reads the Mod Engine 2 folder remembered by Setup.bat (setup\modengine2_path.txt), so it needs no setup run.
 @"
 @echo off
@@ -170,6 +172,12 @@ $ps1 = $ps1.Replace('{VERSION}', $Version).Replace('{EXE_SHA256}', $exeSha256)
 $upd = [IO.File]::ReadAllText("$PSScriptRoot\setup\Update.ps1", [Text.Encoding]::UTF8)
 $upd = $upd.Replace('{VERSION}', $Version).Replace('{REPO}', $Repo)
 [IO.File]::WriteAllText("$out\setup\Update.ps1", $upd.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8Bom)
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$out\setup\Setup.ps1" -WriteConfigOnly
+if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 -WriteConfigOnly failed (exit $LASTEXITCODE)." }
+$mainToml = [IO.File]::ReadAllText("$out\$fileBase.toml")
+$logsToml = [IO.File]::ReadAllText("$out\${fileBase}_logs.toml")
+if (-not $mainToml.Contains('"bin/er_engine.dll"') -or -not $logsToml.Contains('"bin/er_engine_diag.dll"')) { throw 'Generated tomls lack the DLL entries.' }
+if ($mainToml.IndexOf('"files/bosses"') -lt 0 -or $mainToml.IndexOf('"files/bosses"') -gt $mainToml.IndexOf('"files/movement"')) { throw 'Generated toml: files/bosses must come before files/movement (preset Normal).' }
 # Linux setup (experimental): bash needs LF line endings and no BOM.
 $sh = [IO.File]::ReadAllText("$PSScriptRoot\setup\Setup.sh", [Text.Encoding]::UTF8)
 [IO.File]::WriteAllText("$out\setup\Setup.sh", $sh.Replace("`r`n", "`n"), $utf8NoBom)
@@ -221,10 +229,20 @@ if (-not $SkipInstallerTest) {
             if (-not ((Get-Content $bat -Raw).Contains("set `"MODENGINE2=$devModEngine2`""))) { throw 'Launcher .bat does not contain the Mod Engine 2 path.' }
             if (-not ((Get-Content $bat -Raw).Contains('setup\Update.ps1'))) { throw 'Launcher .bat does not run the update check.' }
             if (-not (Test-Path (Join-Path $pkg "$fileBase.toml"))) { throw 'Installer did not create the .toml.' }
-            'Installer test: OK (window builds, wrong folder rejected, launcher and config generated)'
+            $ini = Join-Path $pkg 'bin\er_engine.ini'
+            [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Preset=Normal', 'Preset=Easy'))
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -WriteConfigOnly
+            $t = [IO.File]::ReadAllText((Join-Path $pkg "$fileBase.toml"))
+            if ($LASTEXITCODE -ne 0 -or $t.Contains('"files/bosses"') -or -not $t.Contains('"files/movement"')) { throw 'Preset Easy: the toml still loads the boss module (or lacks movement).' }
+            if (-not $t.Contains('"files/params/cam_er"')) { throw 'Preset Easy: the toml lacks the ER camera GameParam.' }
+            [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Camera=0', 'Camera=1' -replace '(?m)^Estus=0', 'Estus=1' -replace '(?m)^Jump=0', 'Jump=1'))
+            & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -WriteConfigOnly
+            $t = [IO.File]::ReadAllText((Join-Path $pkg "$fileBase.toml"))
+            if ($t.Contains('files/params/') -or $t.IndexOf('"files/player/estus_jump"') -lt 0 -or $t.IndexOf('"files/player/estus_jump"') -gt $t.IndexOf('"files/movement"')) { throw 'Original camera / Estus / jump: wrong toml.' }
+            [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Camera=1', 'Camera=0' -replace '(?m)^Estus=1', 'Estus=0' -replace '(?m)^Jump=1', 'Jump=0'))
+            'Installer test: OK (window builds, wrong folder rejected, launcher and config generated, preset Easy drops the bosses)'
 
             # Updater: install the same package over this copy from the local zip (no network).
-            $ini = Join-Path $pkg 'bin\er_engine.ini'
             [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^OmniRoll=1', 'OmniRoll=0'))
             Set-Content -LiteralPath (Join-Path $pkg 'files\stale_file.txt') -Value 'x'
             $batBefore = Get-Content $bat -Raw
@@ -232,6 +250,9 @@ if (-not $SkipInstallerTest) {
             if ($LASTEXITCODE -ne 0) { throw "Update.ps1 -FromZip failed (exit $LASTEXITCODE)." }
             if (-not ([IO.File]::ReadAllText($ini) -match '(?m)^OmniRoll=0')) { throw 'Updater did not keep the user value in er_engine.ini.' }
             if (-not ([IO.File]::ReadAllText($ini) -match '(?m)^CheckForUpdates=1')) { throw 'Updater lost the [Update] section of the new ini.' }
+            if (-not ([IO.File]::ReadAllText($ini) -match '(?m)^Preset=Easy')) { throw 'Updater did not keep the preset.' }
+            if ([IO.File]::ReadAllText((Join-Path $pkg "$fileBase.toml")).Contains('"files/bosses"')) { throw 'Updater did not rewrite the toml for the kept preset Easy.' }
+            if (-not (Test-Path (Join-Path $pkg 'files\bosses\chr\c4100.anibnd.dcx'))) { throw 'Boss module missing after the update.' }
             if (Test-Path (Join-Path $pkg 'files\stale_file.txt')) { throw 'Updater did not remove a file that is not in the new package.' }
             if (-not (Test-Path (Join-Path $pkg "_backup\v$Version\files\stale_file.txt"))) { throw 'Updater did not back up the previous files.' }
             if ((Get-Content $bat -Raw) -ne $batBefore) { throw 'Updater changed the launcher .bat.' }
@@ -239,7 +260,7 @@ if (-not $SkipInstallerTest) {
             foreach ($f in 'bin\er_engine_diag.dll', "${fileBase}_logs.toml", 'Launch_with_logs.bat', 'setup\Setup.sh') {
                 if (-not (Test-Path (Join-Path $pkg $f))) { throw "$f missing after the update." }
             }
-            'Updater test: OK (local package installed, ini values kept, stale file removed, backup made, launcher untouched)'
+            'Updater test: OK (local package installed, ini values and preset kept, toml rewritten, stale file removed, backup made, launcher untouched)'
         } else {
             "Installer test: Mod Engine 2 not found at $devModEngine2 - generation step skipped"
         }

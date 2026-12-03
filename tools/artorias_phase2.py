@@ -148,7 +148,7 @@ BEH_AOE_S, BEH_AOE_M = 241000531, 241000532
 # anim -> (trail kind, trail step s, slam bullet behavior, trail start s or None = AOE_MOVES start)
 # test #3: the 3027 sparks every 0.05 s are good ("the attack is stronger"), wanted on both big leaps, starting in
 # flight, not at the take-off; the 3028 explosion FFX 13909 ("vortex") too big; the 3027 one (13912, 1.5 m) not seen.
-# Round 4: sparks on all three leaps from the top of the jump (pelvis curves, work/boss_views/pelvis_curve.py:
+# Round 4: sparks on all three leaps from the top of the jump (pelvis curves, work/analizy/boss_views/pelvis_curve.py:
 # 3027 take-off 1.45 / top 1.9 / slam 2.43, 3028 0.75 / 1.3 / 1.83, 3026 leap at the player 2.83-3.17 / slam 3.20),
 # one explosion for all: FFX 13912, 2.0 m.
 FX_TEST_MOVES = {3026: ("sparks", 0.05, BEH_AOE_M, 2.50), 3027: ("sparks", 0.05, BEH_AOE_M, 1.80),
@@ -173,7 +173,7 @@ SLAM_SOUND = (7, 257005200)
 # when started in the last ~0.17 s (5 frames) before the melee hit; vanilla 3005 also hits the area 0.1 s after the sword.
 SLAM_DELAY = 0.1
 SLAM_BULLET_LIFE = 0.1
-# Player (test #9): the hilt is high (3027 / 3028 plant the sword upright: work/boss_views/blade_at.py gives the hilt
+# Player (test #9): the hilt is high (3027 / 3028 plant the sword upright: work/analizy/boss_views/blade_at.py gives the hilt
 # 1.33 m above the floor at the slam, blade vertical, 1.26 / 1.57 m in front; in 3026 the blade lies on the floor), so
 # the burst at the hilt floats; wanted on the floor where the blade goes in, or on the blade at ~2/3-3/4 of its
 # length. The only blade dummypolys: 12 hilt, 21 middle, 11 near the tip (18 past it); 21 is the lowest one that is

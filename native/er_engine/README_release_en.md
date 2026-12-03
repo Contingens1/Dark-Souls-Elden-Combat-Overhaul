@@ -18,10 +18,10 @@ The mod does not install anything: it does not change game files or Mod Engine 2
 1. Unpack the **whole** archive into a normal folder, e.g. `Documents\ER-Inspired_DSR_Remake_v{VERSION}`. **Do not unpack into the game folder.**
 2. Run **`Setup.bat`** (double-click). A setup window opens.
 3. The tool searches your drives for Mod Engine 2. If it does not find it, or finds the wrong one, click **Browse...** (*Przeglądaj...*) and select the folder containing `modengine2_launcher.exe`.
-4. A green message means a correct Mod Engine 2 with DSR support. Click **Create launcher** (*Utwórz launcher*).
+4. A green message means a correct Mod Engine 2 with DSR support. In the tabs **Rozgrywka** (gameplay) and **Inne mody** (other mods) you can choose the mod variant and options (section "New in 0.5.8"). Click **Save and create launcher** (*Zapisz i utwórz launcher*).
 5. Start the game with the mod using **`Launch_ER-Inspired_DSR_Remake.bat`** or the desktop shortcut (if you left shortcut creation checked).
 
-**What `Setup.bat` does:** it saves the path to Mod Engine 2, creates two files in the mod folder (`ER-Inspired_DSR_Remake.toml` and `Launch_ER-Inspired_DSR_Remake.bat`) and an optional desktop shortcut. Nothing else: it does not copy anything into the game or Mod Engine 2 and does not register anything in the system.
+**What `Setup.bat` does:** it saves the path to Mod Engine 2 and your choices (in `bin\er_engine.ini`), creates `ER-Inspired_DSR_Remake.toml`, `ER-Inspired_DSR_Remake_logs.toml` and `Launch_ER-Inspired_DSR_Remake.bat` in the mod folder and an optional desktop shortcut. To change the variant or the settings, run `Setup.bat` again. Nothing else: it does not copy anything into the game or Mod Engine 2 and does not register anything in the system.
 
 If you move the Mod Engine 2 folder elsewhere, run `Setup.bat` again. You can move the mod folder freely; the desktop shortcut then has to be created again (run `Setup.bat` again).
 
@@ -43,6 +43,20 @@ An update changes only the files in the mod folder — it does not touch the gam
 
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
+
+## New in 0.5.8
+
+Test version (pre-release).
+
+- **Two mod variants to choose in `Setup.bat`** (tab "Rozgrywka"):
+  - **Normal** — Elden Ring movement and the reworked bosses (Artorias, Gwyn, Capra Demon, Gaping Dragon), as before;
+  - **Easy** — Elden Ring movement only, the bosses as in the original game.
+- **Fall damage 75%** of the game's (was 60%; e.g. about 970 HP from 21 m at 1300 HP). A fall kills from 26 m. With a heavy load the damage alone can kill earlier. The box "Obrażenia od upadku" (below) gives the game's 100% and death from 20 m.
+- **"Przywróć z oryginalnej gry"** (restore from the original game, tab "Rozgrywka") — each box brings a whole feature back to the game's: the camera (lock-on distance, FOV, height; camera push-out at large enemies), Estus drinking (standing, full body), jump and landing (jump only from a sprint, the game's clips, no jump attacks), attack speed, fall damage (100%, death from 20 m), lock-on rolls, lock-on, sprint stamina and item pick-up. Hover over a box for details. Fine settings stay in `bin\er_engine.ini` (the button opens the file).
+- **Passing through walls at the start of a jump** is now a switch and is **off** by default. A jump started right at a wall went through it (also through closed doors and boss fog). Whoever wants it for skips switches it on in `Setup.bat`.
+- **Tab "Inne mody"** (other mods) — add the folder of a graphics mod (or another Mod Engine 2 mod) or its DLL and the game loads it together with this mod. The tool shows whether both mods change the same files; then the game takes them from this mod. Graphics mods (textures, models) usually share no files with this mod.
+- The mod files are now in the folders `files\movement` (movement), `files\bosses` (bosses), `files\params` and `files\player` (variants for the "restore" boxes).
+- Updating from 0.5.7: the `DamagePercent` setting goes away and fall damage changes to 75%. Your other settings stay, the variant is Normal.
 
 ## New in 0.5.7
 
@@ -105,7 +119,7 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - **Capra Demon** (Lower Undead Burg) — some strikes replaced with Omen Killer attacks from Elden Ring (among them the strike with both cleavers); the tail moves as in the original. AI from Dark Souls.
 - **Gaping Dragon** (Depths) — a new AI modelled on Nightreign: the attack is chosen by the player's distance and side, pauses between attacks, turning during an attack, acid spit below 70% HP. The wave after a jump hits at the moment of impact, the charge hurts once.
 - **Gwyn, Lord of Cinder** *(since 0.5.5)* (Kiln of the First Flame) — two phases. Phase 1 is the Dark Souls Gwyn. At 0 HP he does not die: he steps back, drops to one knee, drives his sword into the ground (a fire burst and a wave around him, about 4 m — a roll at the right moment or stepping away avoids it) and gets his full HP bar back. In phase 2 he fights with the Soul of Cinder moves from Dark Souls III; fire along the whole blade and a red glow on his chest mark phase 2. Each bar has less HP than the original one; together the fight is a bit longer.
-- To turn one off: delete `c2240.anibnd.dcx` (Capra) from `files\chr`, or `c5260.anibnd.dcx` together with `files\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon), or `c5370.anibnd.dcx` together with `files\script\m18_00_00_00.luabnd.dcx` (Gwyn; also set `GwynPhase2=0` in `bin\er_engine.ini`). The updater restores the files on the next update.
+- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon), or `c5370.anibnd.dcx` together with `files\bosses\script\m18_00_00_00.luabnd.dcx` (Gwyn; also set `GwynPhase2=0` in `bin\er_engine.ini`). The updater restores the files on the next update.
 
 ## New in 0.5.3
 
@@ -206,11 +220,13 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - `FreeOutOfCombat=1` (section `[Stamina]`) — outside combat sprinting does not use stamina; rolls, jumps and attacks always cost stamina (`0` = as in DSR). "Combat" = a locked-on target, HP loss in the last 8 s, or a weapon attack in the last 5 s.
 - `HitCancelsItem=1` (section `[Items]`) — a hit reaction interrupts drinking Estus / using an item (`0` = off; the flask may then stay in hand when knocked down),
 - `HangRepair=1` (section `[Fixes]`) — repair of a hang after a roll (`0` = off),
-- `ArtoriasPhase2=2` (section `[Bosses]`) — Artorias's second phase: `2` = automatic (on when the boss files are in the package), `1` = on, `0` = off,
+- `ArtoriasPhase2=2` (section `[Bosses]`) — Artorias's second phase: `2` = automatic (on in the variant Normal), `1` = on, `0` = off,
 - `GwynPhase2=2` (section `[Bosses]`) — Gwyn's second phase (in testing), values as above,
 - `CheckForUpdates=1` (section `[Update]`) — check for a new version at startup (`0` = off),
 - `PushOut=0` (section `[Camera]`) — the game does not push the camera through the zone of large enemies (`1` = the game's behaviour),
-- `DamagePercent=60` (section `[Fall]`) — player fall damage in % of the game's (`100` = the game's). Leave `DeathHeight=26` as it is: it must match `files\chr\c0000.esd.dcx` from the package.
+- section `[Original]` (`Camera`, `Estus`, `Jump`, `AttackSpeed`, `FallDamage`, `LockOnRoll`, `LockOn`, `Stamina`, `Pickup`) — `1` = the whole feature as in the game; `Setup.bat` sets them (after a manual change run it again),
+- `WallClip=0` (section `[Jump]`) — `1` = a jump started at a wall passes through it (skips),
+- `Preset=Normal` and `ExtraMods=` (section `[Launcher]`) — the mod variant (`Easy` = the original bosses) and other mods loaded with this one. `Setup.bat` sets them; after a manual change run `Setup.bat` again.
 
 ## Known limitations
 
@@ -224,11 +240,11 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 
 ## Credits
 
-- **Player Animations Repository** (Nexus Mods, DSR #748) — Elden Ring animations ported to the DSR skeleton, used in the `files\chr\*.anibnd.dcx` files. **Do not redistribute this package further without the repository authors' permission.**
+- **Player Animations Repository** (Nexus Mods, DSR #748) — Elden Ring animations ported to the DSR skeleton, used in the `files\movement\chr\*.anibnd.dcx` files. **Do not redistribute this package further without the repository authors' permission.**
 - **DSROmniRoll** (Nexus Mods, DSR #1378) and **Simple Estus Walking** — ideas that our own implementations of rolling in all directions and drinking while moving are based on. Their files are not part of this package.
-- **Elden Ring Nightreign** (FromSoftware) — second-phase Artorias attack animations ported to his DSR skeleton (`files\chr\c4100.anibnd.dcx`); Gaping Dragon attack animations and AI logic from Nightreign as the model for `files\chr\c5260.anibnd.dcx` and `files\script\m10_00_00_00.luabnd.dcx`.
-- **Elden Ring** (FromSoftware) — Omen Killer attack animations ported to the Capra Demon skeleton (`files\chr\c2240.anibnd.dcx`).
-- **Dark Souls III** (FromSoftware) — Soul of Cinder animations and phase transition ported to the Gwyn skeleton (`files\chr\c5370.anibnd.dcx`); the SoC attack combos as the model for `files\script\m18_00_00_00.luabnd.dcx`.
+- **Elden Ring Nightreign** (FromSoftware) — second-phase Artorias attack animations ported to his DSR skeleton (`files\bosses\chr\c4100.anibnd.dcx`); Gaping Dragon attack animations and AI logic from Nightreign as the model for `files\bosses\chr\c5260.anibnd.dcx` and `files\bosses\script\m10_00_00_00.luabnd.dcx`.
+- **Elden Ring** (FromSoftware) — Omen Killer attack animations ported to the Capra Demon skeleton (`files\bosses\chr\c2240.anibnd.dcx`).
+- **Dark Souls III** (FromSoftware) — Soul of Cinder animations and phase transition ported to the Gwyn skeleton (`files\bosses\chr\c5370.anibnd.dcx`); the SoC attack combos as the model for `files\bosses\script\m18_00_00_00.luabnd.dcx`.
 - **Mod Engine 2** (soulsmods; DSR-capable build from AltimorFP, distributed in the Nikolay97 package) — mod loading (not included).
 - **MinHook** (Tsuda Kageyu) — hooking library compiled into `er_engine.dll`.
 

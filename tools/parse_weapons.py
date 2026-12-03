@@ -42,8 +42,8 @@ for row in root.findall('.//row'):
     })
 
 # 3. Zapis do JSON
-os.makedirs('work', exist_ok=True)
-output_file = 'work/er_weapons_parsed.json'
+os.makedirs('work/analizy/bronie', exist_ok=True)
+output_file = 'work/analizy/bronie/er_weapons_parsed.json'
 with open(output_file, 'w', encoding='utf-8') as f:
     json.dump(data, f, indent=2, ensure_ascii=False)
 

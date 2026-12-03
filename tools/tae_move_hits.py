@@ -6,7 +6,7 @@ tools/tae_events_dump.py); the end keeps its distance to the start unless END is
 Stray Demon (player test 2026-11-14: shock waves come late after the impact, as in the original):
   3005 hip attack: impact / dust / camera shake 3.33 s, blast 151 from 3.53 s  -> 151 from 3.33 s
   3007 self-centred magic: spear impact 3.17 s, explosion bullet 170 at 3.50 s  -> 170 at 3.20 s
-  python tools\\tae_move_hits.py --anibnd dist\\mods\\boss_stray_night\\files_c2230_night\\chr\\c2230.anibnd.dcx \\
+  python tools\\tae_move_hits.py --anibnd dist\\mods\\bossy_nightreign\\files_c2230_night\\chr\\c2230.anibnd.dcx \\
          --move 3005:1:151:3.33 3007:2:170:3.20
 """
 from __future__ import annotations

@@ -253,7 +253,13 @@ static DWORD g_lastJumpInject = 0;  // GetTickCount() ostatniego wstrzyknietego 
 // 0 stoi, 1/2 marsz/bieg, 3 sprint. Argument = p3 handlera wejscia.
 using MoveStateFn = char(__fastcall*)(void* p3);
 
+static float g_jumpHScale = 1.f;              // horizontal scale of the jump (sprint jump soon after a sprint landing)
+static bool LandDashJumpScale(float* scale);  // below, land-to-run section
+
 static int PickJumpVariant(void* p3) {
+    g_jumpHScale = 1.f;
+    float scale;
+    if (LandDashJumpScale(&scale)) { g_jumpHScale = scale; return kJumpAnimVanilla; }
     if (p3) {
         static auto moveState = reinterpret_cast<MoveStateFn>(reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x37BB60);
         char st = moveState(p3);
@@ -580,7 +586,7 @@ static bool g_lockSprintLockGuard = false;    // [Roll] LockOnSprintLockGuard
 constexpr float kLsSwitchAngle = 0.34906585f; // 20 deg
 static bool g_lsDeferLock = false;            // the setter turns the game's 0 into 1 (free mode kept)
 static bool g_lsDeferDone = false;            // let through for this lock-on: no new deferral until mode 0 / lock lost
-// v3.6 (reverted 16.11 night, snapshot work\LOCKSPRINT_V36_2026-11-16_REGRESSION): the turn clips on a mode switch with
+// v3.6 (reverted 16.11 night; its snapshot was removed 2026-12-02): the turn clips on a mode switch with
 // the stick held come from the player ESD (c0000.esd state 0 -> 37 plays 610, -> 38 plays 640 on slot 2 = layers 8/24,
 // conditions f211 / f253). v3.6 cleared ChrCtrl+0x1B0 to stop them: that byte is NOT a turn-clip switch but the
 // movement-enabled flag (the ESD turn states clear it on entry and set it on exit, Cmd(1,101)); with it at 0 the
@@ -612,8 +618,8 @@ static float g_lockRange = 0.f;               // [Roll] LockOnRange (m, v3.8c; 0
 static unsigned long long g_camIgnoreLayers = 0;  // [Camera] IgnoreLayers (bit per collision layer, see CamCastDetour)
 static bool g_camProbe = false;               // [Camera] CollisionProbe (dev builds: log the layer the camera hits)
 static bool g_camPushOut = true;              // [Camera] PushOut (0 = no push-out spheres, see PatchCamPushOut)
-static int g_fallDamagePct = 100;             // [Fall] DamagePercent (player fall damage, % of the game's, see SetFallDamage)
-static int g_fallDeathHeight = 20;            // [Fall] DeathHeight (m, the game's 20; player and enemies)
+static int g_fallDamagePct = 75;              // [Fall] DamagePercent (player fall damage, % of the game's, see SetFallDamage)
+static int g_fallDeathHeight = 26;            // [Fall] DeathHeight (m, the game's 20; player and enemies)
 static void TargetGuardTick();                // below, with the lock target guard hooks
 static BYTE g_tcLastMode = 0xFF;              // movement mode seen in the last call for the player
 static DWORD g_tcSwitchAt = 0;                // tick of the last mode switch made with the stick held (0 = none)
@@ -656,7 +662,8 @@ static DWORD g_landRunRootHoldMs = 130;  // [Jump] LandRunRootHold: velocity set
 static bool g_landDropBridge = false;    // [Jump] LandDropBridge: speed bridge after the hand-over (see g_lrBridge)
 static float g_landSmoothStep = 0.f;     // [Jump] LandSmoothRate (cm/s per physics step, 0 = off): see g_lrBridge
 static bool g_landKeepOnGameEnd = false; // [Jump] LandKeepOnGameEnd: see LandRunOnPlayAnim
-// [Jump] JumpClipToEnd (test 2026-11-15, needs JT27 ending at ~0.64 s: tools/set_jump_gravity.py --jt27-end): the ER
+// [Jump] JumpClipToEnd (test 2026-11-15, needs JT27 ending before the clip's braking frames: 900 0.64 s, 901 0.76 s,
+// 902 0.72 s since 2026-11-30 (was 0.64, cut the clip's fast descent); tools/set_jump_gravity.py --jt27-end): the ER
 // jump clip plays to its end instead of being cut at 0.65 s; its last pose is the first pose of the ER flight loop.
 static bool g_jumpClipToEnd = false;
 // [Jump] AirTurnSpeed (deg/s, 0 = off; player report 2026-11-15: on a long jump down the stick stops working ~0.8 s in):
@@ -800,6 +807,22 @@ static bool g_hangRepairV2On = false;  // [Fixes] HangRepairV2 (test): silent mo
 static bool g_itemHitCancelOn = true;  // [Items] HitCancelsItem (see ItemUpperOnPlayAnim)
 static bool g_pickupMoveOn = false;    // [Items] PickupWhileMoving (see PickupOnPlayAnim)
 static int g_drinkStageBlendMs = -1;   // [Items] DrinkStageBlend (see DrinkStageAfterPlayAnim), -1 = the game's
+// [Original] (since 0.5.8, launcher "przywróć oryginał" switches): 1 = the whole feature as in the game. The DLL part
+// is switched off here; the game files of Estus and the jump come from files\player\<variant> chosen by Setup.ps1.
+static bool g_origEstus = false;        // [Original] Estus: drinking standing, full body (no upper-body logic)
+static bool g_origJump = false;         // [Original] Jump: no jump from standstill / walk, no ER flight, landing, jump attacks
+static bool g_origAtkSpeed = false;     // [Original] AttackSpeed: no attack animation speed-up (AttackSpeedOnPlayAnim)
+static bool g_jumpWallClip = false;     // [Jump] WallClip: map collision off in the take-off crouch (walls / doors / fog can be passed)
+static bool g_jumpAirModeOn = true;     // [Jump] AirMode: Havok air movement during the ER jump (see PhysPrepDetour)
+// [Jump] FallGravity: one gravity (m/s^2) for the whole air phase of every jump (900 / 901 / 902 from the clip's apex
+// to the landing) and of the jump attacks (AirGravity), 0 = off (clip + engine, attacks kAirAtkGravity).
+// Test 30.11 01:12 with 12: the run jump landed as with the clip (1.03 s) but the sprint jump too late (1.06-1.08 s
+// instead of 0.89-0.91 s). User decision (30.11): one consistent gravity rather than one per jump; 16 = the jump
+// attacks' tested value (kAirAtkGravity).
+static float g_jumpFallG = 16.f;
+static float JumpFallGFor(int) { return g_jumpFallG > 0.f ? g_jumpFallG : 0.f; }
+static int g_jumpReleaseMs = 400;       // [Jump] ReleaseBrake: ms from full horizontal speed down to ReleaseKeep (stick released)
+static float g_jumpReleaseKeep = 0.4f;  // [Jump] ReleaseKeep: share of a run / sprint jump's speed kept with the stick released
 
 // [Bosses] two-phase bosses (see BossPhasesTick): phase 1 ends at HP 0, the DLL keeps the boss alive until the
 // transition animations of its package have played.
@@ -819,28 +842,21 @@ struct BossPhase {
 };
 static BossPhase g_bosses[] = {
     // docs/PLAN_PROJEKTU.md §6a: transition 3016 (tools/artorias_phase2.py, tools/make_artorias_ai.py)
-    {"artorias", "ArtoriasPhase2", "..\\files\\chr\\c4100.anibnd.dcx", "files_c4100_v2", 410000, {3016, 0}},
+    {"artorias", "ArtoriasPhase2", "..\\files\\bosses\\chr\\c4100.anibnd.dcx", "files_c4100_v2", 410000, {3016, 0}},
     // docs/PLAN_PROJEKTU.md §6c: kneel 3028 -> sword into the ground 3029 (tools/gwyn_phase2.py, make_gwyn_ai.py --p2)
-    // Release since 0.5.5 (in testing): files\chr\c5370.anibnd.dcx of the package = the phase-2 anibnd of files_c5370_p2.
-    {"gwyn", "GwynPhase2", "..\\files\\chr\\c5370.anibnd.dcx", "files_c5370_p2", 537000, {3028, 3029}},
+    // Release since 0.5.5 (in testing), since 0.5.8 files\bosses\chr\c5370.anibnd.dcx of the package = the phase-2 anibnd of files_c5370_p2.
+    {"gwyn", "GwynPhase2", "..\\files\\bosses\\chr\\c5370.anibnd.dcx", "files_c5370_p2", 537000, {3028, 3029}},
 };
 
 // 1 on, 0 off, 2 auto = on only when this run loads the boss package: the release layout (bin\er_engine.dll next to
-// files\chr\<relFile>, the Artorias files ship inside the main package since 1.3) or a Mod Engine 2 config (env
-// MODENGINE_CONFIG, set by modengine2_launcher) with a mods entry for the dev package folder. The plain mod must
-// never touch a vanilla boss: without the package's AI he would stay at 0 HP with no transition (the 20 s fail-safe
-// in BossPhasesTick would end it). Config lines: comments (#) and entries with enabled = false do not count (the
-// first version matched the folder name anywhere, comments included).
-static bool ResolveBossPhase(const BossPhase& b, int cfg, char* why, size_t whyLen) {
-    if (cfg == 0 || cfg == 1) { sprintf_s(why, whyLen, "ini %d", cfg); return cfg == 1; }
-    if (b.relFile) {
-        char rel[MAX_PATH + 64];
-        _snprintf_s(rel, _TRUNCATE, "%s%s", g_dir, b.relFile);
-        if (GetFileAttributesA(rel) != INVALID_FILE_ATTRIBUTES) {
-            _snprintf_s(why, whyLen, _TRUNCATE, "auto: release boss files present (%s)", rel);
-            return true;
-        }
-    }
+// files\bosses\<relFile>, the boss module of the package since 0.5.8, and the Mod Engine 2 config of this run loads
+// files/bosses = the launcher preset "Normal"; preset "Easy" leaves the folder on disk but out of the config) or a
+// dev Mod Engine 2 config with a mods entry for the dev package folder. The config is the one in env MODENGINE_CONFIG
+// (set by modengine2_launcher). The plain mod must never touch a vanilla boss: without the package's AI he would
+// stay at 0 HP with no transition (the 20 s fail-safe in BossPhasesTick would end it). Config lines: comments (#)
+// and entries with enabled = false do not count (the first version matched the folder name anywhere, comments
+// included).
+static bool ConfigLoadsFolder(const char* needle, char* why, size_t whyLen) {
     char path[MAX_PATH] = {};
     DWORD n = GetEnvironmentVariableA("MODENGINE_CONFIG", path, MAX_PATH);
     if (!n || n >= MAX_PATH) { sprintf_s(why, whyLen, "auto: MODENGINE_CONFIG not set"); return false; }
@@ -856,12 +872,21 @@ static bool ResolveBossPhase(const BossPhase& b, int cfg, char* why, size_t whyL
         if (nl) *nl = 0;
         const char* p = line;
         while (*p == ' ' || *p == '\t') p++;
-        on = *p != '#' && strstr(p, b.folder) && !strstr(p, "enabled = false") && !strstr(p, "enabled=false");
+        on = *p != '#' && strstr(p, needle) && !strstr(p, "enabled = false") && !strstr(p, "enabled=false");
         if (nl) *nl = '\n';
         line = nl ? nl + 1 : nullptr;
     }
-    _snprintf_s(why, whyLen, _TRUNCATE, "auto: %s %s %s", path, on ? "loads" : "does not load", b.folder);
+    _snprintf_s(why, whyLen, _TRUNCATE, "auto: %s %s %s", path, on ? "loads" : "does not load", needle);
     return on;
+}
+static bool ResolveBossPhase(const BossPhase& b, int cfg, char* why, size_t whyLen) {
+    if (cfg == 0 || cfg == 1) { sprintf_s(why, whyLen, "ini %d", cfg); return cfg == 1; }
+    if (b.relFile) {
+        char rel[MAX_PATH + 64];
+        _snprintf_s(rel, _TRUNCATE, "%s%s", g_dir, b.relFile);
+        if (GetFileAttributesA(rel) != INVALID_FILE_ATTRIBUTES) return ConfigLoadsFolder("\"files/bosses\"", why, whyLen);
+    }
+    return ConfigLoadsFolder(b.folder, why, whyLen);
 }
 static DWORD g_itemBrokenAt = 0;       // item use broken by another animation (see DrinkActive)
 static bool IsItemWalkAnim(int a);     // defined below in the DrinkSlowWalk section
@@ -911,11 +936,18 @@ static void LoadConfigIni() {
         Log("config: [Camera] IgnoreLayers=%s (mask %016llX) CollisionProbe=%d PushOut=%d", buf, g_camIgnoreLayers,
             g_camProbe ? 1 : 0, g_camPushOut ? 1 : 0);
     }
-    g_fallDamagePct = GetPrivateProfileIntA("Fall", "DamagePercent", 100, iniPath);
-    if (g_fallDamagePct < 1 || g_fallDamagePct > 100) g_fallDamagePct = 100;
-    g_fallDeathHeight = GetPrivateProfileIntA("Fall", "DeathHeight", 20, iniPath);
-    if (g_fallDeathHeight < 20 || g_fallDeathHeight > 60) g_fallDeathHeight = 20;
-    Log("config: [Fall] DamagePercent=%d DeathHeight=%d m", g_fallDamagePct, g_fallDeathHeight);
+    // Since 0.5.8 the mod's fall damage is the default (75% from 26 m, the player ESD of the package kills from 26 m)
+    // and the release ini only has [Fall] OriginalDamage (launcher switch): 1 = the game's 100% from 20 m.
+    // DamagePercent / DeathHeight stay for testing; 0.5.7 installs lose their DamagePercent=60 on update because
+    // the updater drops keys the new ini does not have.
+    const bool fallOriginal = GetPrivateProfileIntA("Original", "FallDamage", 0, iniPath) != 0;
+    g_fallDamagePct = GetPrivateProfileIntA("Fall", "DamagePercent", 75, iniPath);
+    if (g_fallDamagePct < 1 || g_fallDamagePct > 100) g_fallDamagePct = 75;
+    g_fallDeathHeight = GetPrivateProfileIntA("Fall", "DeathHeight", 26, iniPath);
+    if (g_fallDeathHeight < 20 || g_fallDeathHeight > 60) g_fallDeathHeight = 26;
+    if (fallOriginal) { g_fallDamagePct = 100; g_fallDeathHeight = 20; }
+    Log("config: [Original] FallDamage=%d -> DamagePercent=%d DeathHeight=%d m", fallOriginal ? 1 : 0, g_fallDamagePct,
+        g_fallDeathHeight);
     Log("config: LockOnSprintTurnIn=%.0f TurnOut=%.0f deg/s Align=%.0f deg Accel=%.0f deg/s2 TurnStart=%lu ms "
         "BackAngle=%.0f deg SpeedHold=%d LockGuard=%d TurnClipOff=%d (window %lu ms)",
         g_lockSprintTurnIn, g_lockSprintTurnOut, g_lockSprintAlign, g_lockSprintTurnAccel, g_lockSprintTurnStartMs,
@@ -957,6 +989,44 @@ static void LoadConfigIni() {
     Log("config: HangRepair=%d HangRepairV2=%d", g_hangRepairOn ? 1 : 0, g_hangRepairV2On ? 1 : 0);
     Log("config: OmniRoll=%d RollBuffer=%d LockOnSprint=%d FreeOutOfCombat=%d HitCancelsItem=%d (%s)", g_omniRollOn ? 1 : 0,
         g_rollBufferOn ? 1 : 0, g_lockSprintOn ? 1 : 0, g_freeStaminaOn ? 1 : 0, g_itemHitCancelOn ? 1 : 0, iniPath);
+    g_jumpWallClip = GetPrivateProfileIntA("Jump", "WallClip", 0, iniPath) != 0;
+    g_jumpAirModeOn = GetPrivateProfileIntA("Jump", "AirMode", 1, iniPath) != 0;
+    g_jumpFallG = static_cast<float>(GetPrivateProfileIntA("Jump", "FallGravity", 16, iniPath));
+    if (g_jumpFallG < 0.f || g_jumpFallG > 40.f) g_jumpFallG = 16.f;
+    g_jumpReleaseMs = GetPrivateProfileIntA("Jump", "ReleaseBrake", 400, iniPath);
+    if (g_jumpReleaseMs < 0 || g_jumpReleaseMs > 5000) g_jumpReleaseMs = 400;
+    {
+        int keep = GetPrivateProfileIntA("Jump", "ReleaseKeep", 40, iniPath);
+        g_jumpReleaseKeep = (keep < 0 || keep > 100 ? 40 : keep) / 100.f;
+    }
+    Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 ReleaseBrake=%d ms ReleaseKeep=%.0f%%", g_jumpAirModeOn ? 1 : 0,
+        g_jumpFallG, g_jumpReleaseMs, g_jumpReleaseKeep * 100.f);
+    {   // [Original]: whole features back to the game (launcher switches); they override the detailed keys above.
+        auto orig = [&](const char* key) { return GetPrivateProfileIntA("Original", key, 0, iniPath) != 0; };
+        const bool cam = orig("Camera"), roll = orig("LockOnRoll"), lock = orig("LockOn"), stam = orig("Stamina"),
+                   pick = orig("Pickup");
+        g_origEstus = orig("Estus");
+        g_origJump = orig("Jump");
+        g_origAtkSpeed = orig("AttackSpeed");
+        if (cam) { g_camPushOut = true; g_camIgnoreLayers = 0; }  // the lock-on camera params: GameParam variant
+        if (roll) { g_omniRollOn = g_rollBufferOn = g_lockSprintOn = g_lockSprintFreeOn = g_attackFaceOn = false; }
+        if (lock) { g_lockTargetGuard = false; g_lockRange = 0.f; }
+        if (stam) g_freeStaminaOn = false;
+        if (pick) g_pickupMoveOn = false;
+        if (g_origEstus) { g_itemHitCancelOn = false; g_drinkStageBlendMs = -1; }
+        if (g_origJump) {
+            g_landStartTimeOn = g_fallSpeedFromGround = g_landRunOn = g_landDropBridge = g_landKeepOnGameEnd = false;
+            g_jumpClipToEnd = false;
+            g_landBlendSec = g_landSpeedCap = g_landSmoothStep = g_airTurnSpeed = 0.f;
+            g_landEndBlendSec = -1.f;
+            g_jumpWallClip = false;
+            g_jumpFallG = 0.f;
+            g_jumpReleaseMs = 0;
+        }
+        Log("config: [Original] Camera=%d Estus=%d LockOnRoll=%d LockOn=%d Stamina=%d Pickup=%d Jump=%d AttackSpeed=%d; "
+            "[Jump] WallClip=%d", cam ? 1 : 0, g_origEstus ? 1 : 0, roll ? 1 : 0, lock ? 1 : 0, stam ? 1 : 0, pick ? 1 : 0,
+            g_origJump ? 1 : 0, g_origAtkSpeed ? 1 : 0, g_jumpWallClip ? 1 : 0);
+    }
     for (auto& b : g_bosses) {
         char why[MAX_PATH + 96];
         b.on = ResolveBossPhase(b, GetPrivateProfileIntA("Bosses", b.iniKey, 2, iniPath), why, sizeof(why));
@@ -2208,8 +2278,8 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     __try {
         if (static_cast<BYTE*>(ctx)[0x1E4] == 1) { DWORD t = GetTickCount(); g_sprintSeenAt = t ? t : 1; }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    GroundSpeedSample();
-    SuppressSprintWhileDrinking(static_cast<BYTE*>(ctx));
+    if (!g_origJump) GroundSpeedSample();
+    if (!g_origEstus) SuppressSprintWhileDrinking(static_cast<BYTE*>(ctx));
     LockSprintTick(static_cast<BYTE*>(ctx), dt, p3);
     TargetGuardTick();
 #if ER_DIAG == 1
@@ -2218,21 +2288,25 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     LockOnSprintPostInput(static_cast<BYTE*>(ctx), dt, p3);
     OmniRollPostInput(static_cast<BYTE*>(ctx), dt, p3);
     RollBufferTick(static_cast<BYTE*>(ctx), dt, p3);
-    InjectStandingJump(static_cast<BYTE*>(ctx), dt, p3);
-    AirAttackBuffer(static_cast<BYTE*>(ctx));
+    if (!g_origJump) {
+        InjectStandingJump(static_cast<BYTE*>(ctx), dt, p3);
+        AirAttackBuffer(static_cast<BYTE*>(ctx));
+    }
     FreeStaminaTick(static_cast<const BYTE*>(ctx), p3);
     BossPhasesTick(p3);
     HangRepairTick(p3);
     AttackSpeedTick(dt);
     PickupTick(p3);
-    AirControlTick(dt);
-    AirMomentumTick(dt);
-    LandRunTick(p3);
+    if (!g_origJump) {
+        AirControlTick(dt);
+        AirMomentumTick(dt);
+        LandRunTick(p3);
+    }
     if (kDiag) { PhysProbeTick(); EnemyProbeTick(); HangProbeTick(static_cast<const BYTE*>(ctx), p3); }
 #if ER_DIAG == 1
     FallProbeTick();
 #endif
-    AirAttackTick(dt);
+    if (!g_origJump) AirAttackTick(dt);
     if (kDiag) {  // F8 = znacznik w logu (podzial testu na kroki)
         static bool f8 = false;
         static int marker = 0;
@@ -2272,7 +2346,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
         }
         f5 = down5;
     }
-    CancelLandingRollIfIdle();
+    if (!g_origJump) CancelLandingRollIfIdle();
     auto flags = static_cast<BYTE*>(ctx) + 0x84;
     bool itemNow = flags[kItemFlag - 0x84] && !g_prevFlags[kItemFlag - 0x84];
     if (itemNow) {
@@ -2705,18 +2779,18 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         if (PickupOnPlayAnim(ctx, out, a3, a4, a5, a6, &ret)) return ret;
     }
     if (ctx == g_playerAnimCtx || ctx == g_rollCtx) HangRepairOnPlayAnim(a3, a4);
-    bool keepLanding = LandRunOnPlayAnim(ctx, a3, a4);
+    bool keepLanding = !g_origJump && LandRunOnPlayAnim(ctx, a3, a4);
     if (kDiag && a3 >= 0) LogFirstUse(a3, a4);
     if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); }
     BossPhasesOnPlayAnim(ctx, a3, a4);
-    ItemUpperOnPlayAnim(ctx, out, a3, a4, a5, a6);
+    if (!g_origEstus) ItemUpperOnPlayAnim(ctx, out, a3, a4, a5, a6);
     // Diagnostyka: kazde zlecenie na warstwie glownej (takze koniec animacji, a3 = -1), z ctx - gracz ma ten sam ctx co skok.
     if (kDiag && (a4 == 7 || a4 == 23))
         Log("[%7lu ms] L%d ctx=%p anim=%d a5=%d a6=%d a7=%d%s", GetTickCount() - g_t0, a4, ctx, a3, a5, a6, a7,
             (ctx == g_playerAnimCtx || ctx == g_rollCtx) ? " (gracz)" : "");
-    a3 = AirAttackSubstitute(ctx, a3, a4, a6);
+    if (!g_origJump) a3 = AirAttackSubstitute(ctx, a3, a4, a6);
     OmniRollOnPlayAnim(ctx, a3, a4, a6);
-    AttackSpeedOnPlayAnim(a3, a4);
+    if (!g_origAtkSpeed) AttackSpeedOnPlayAnim(a3, a4);
     if (kDiag && g_lockSprintFreeOn && a4 == 8 && (g_lsState != kLsIdle || (g_lsIdleAt && GetTickCount() - g_lsIdleAt < 1500)))
         Log("[%7lu ms] lock-on sprint: locomotion clip %d (%s)", GetTickCount() - g_t0, a3, LsName(g_lsState));
     LsLogTurnClip(ctx, a3, a4);
@@ -2726,12 +2800,15 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     // Pomiar atakow: kazde zlecenie animacji ataku (grupa broni 20-49, ID 3000-5999) na warstwie glownej.
     if (kDiag && a4 == 7 && a3 >= 200000 && a3 < 500000 && a3 % 10000 >= 3000 && a3 % 10000 < 6000)
         Log("[%7lu ms] ATAK %d", GetTickCount() - g_t0, a3);
-    TrackDrink(a3, a4);
-    if (ctx == g_playerAnimCtx || ctx == g_rollCtx) { TrackItemBreak(a3, a4); TrackPlayerMainAnim(a3, a4); }
+    if (!g_origEstus) TrackDrink(a3, a4);
+    if (ctx == g_playerAnimCtx || ctx == g_rollCtx) {
+        if (!g_origEstus) TrackItemBreak(a3, a4);
+        TrackPlayerMainAnim(a3, a4);
+    }
     DWORD sinceJump = g_lastJumpInject ? GetTickCount() - g_lastJumpInject : ~0ul;
     bool afterJump = sinceJump < 400;
     if (a3 == -1 && ctx == g_jumpAnimCtx) g_jumpEnded = true;
-    if (afterJump && a3 == kJumpAnimVanilla && g_jumpVariant != kJumpAnimVanilla) {
+    if (!g_origJump && afterJump && a3 == kJumpAnimVanilla && g_jumpVariant != kJumpAnimVanilla) {
         g_jumpAnimCtx = ctx;
         g_jumpAnimArg6 = a6;
         g_jumpEnded = false;
@@ -2761,8 +2838,10 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         Log("[%7lu ms] PlayAnim +%4lums ctx=%p a3=%d a4=%d a5=%d a6=%d a7=%d", GetTickCount() - g_t0,
             sinceJump, ctx, a3, a4, a5, a6, a7);
     }
-    if (a4 == 7 && (a3 == 900 || a3 == 901 || a3 == 902)) { g_momCtx = ctx; g_momA6 = a6; }
-    AirControlOnPlayAnim(a3, a4);
+    if (!g_origJump) {
+        if (a4 == 7 && (a3 == 900 || a3 == 901 || a3 == 902)) { g_momCtx = ctx; g_momA6 = a6; }
+        AirControlOnPlayAnim(a3, a4);
+    }
     if (keepLanding && a3 == -1 && out) {
         // The game's end of layer 7/23 right at the landing is not passed on (LandRunOnPlayAnim). The caller gets the
         // handle the game would return for it: FUN_14037a040 -> FUN_140439c90 write {anim, layer} and return `out`
@@ -2775,8 +2854,8 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
     }
     void* ret = g_origPlayAnim(ctx, out, a3, a4, a5, a6, a7);
-    AirAttackAfterPlayAnim(a3, a4);
-    DrinkStageAfterPlayAnim(ctx, a3, a4);
+    if (!g_origJump) AirAttackAfterPlayAnim(a3, a4);
+    if (!g_origEstus) DrinkStageAfterPlayAnim(ctx, a3, a4);
     return ret;
 }
 
@@ -2811,6 +2890,49 @@ static BYTE* ChrPosData() {
 // DSR-Gadget); grawitacja jest wtedy wylaczona przez JT27 w TAE skoku.
 constexpr DWORD kDipEndMs = 350;
 static bool g_mapHitOff = false;
+
+// --- Air mode for the ER jump ([Jump] AirMode, default 1, since 0.5.8) ----------------------------------------------
+// The ER jump is a ground animation with gravity off (JT27): FUN_1402bb150 then forces "on ground" (+0x32 = 1) every
+// step and, with +0x6D = 0, FUN_1402bc4d0 moves the character with the ground walker FUN_1402bc650: step up, move,
+// then FUN_1402bcb00 looks for the floor below and snaps the character onto it. When a wall or a ledge stopped the
+// rise 0.5-0.9 m up, the floor was in reach and the character was pulled down within 30-80 ms although the clip still
+// moved it up (player test 2026-11-23 with WallClip=0, log: y -79.56 -> -80.11 at vy +7.8). +0x6D is written every
+// step by FUN_1402bb020 (RVA 0x2BB020) from its 4th argument; 1 selects the air integration FUN_1402bc9b0 (plain
+// Havok contacts, no snapping), so a wall just stops the character and a ledge within the jump height is cleared.
+// The hook passes 1 for the player from the jump start until the gravity-off window of the clip ends (+0x1F2 = 0).
+constexpr DWORD kJumpAirMinMs = 120;   // +0x1F2 is set a frame or two after the jump start
+constexpr DWORD kJumpAirMaxMs = 1500;  // fail-safe
+static bool g_jumpAirHooked = false;
+static bool g_jumpAir = false;         // window open (from AirControlOnPlayAnim)
+static DWORD g_jumpAirAt = 0;
+static float g_jumpAirDt = 0.f;        // player's physics step dt (PhysPrepDetour), read by JumpWallDescent
+
+// Wall descent in air mode (player test 2026-11-23, log 127.1 s): during the clip the velocity is the root motion. A
+// forward jump into a wall kept pushing ~4.5 m/s into it after the peak, the contact propped the character up and the
+// clip's small descent (-0.1 .. -3.5 m/s) was solved away: vy = 0.00 from 0.50 to 0.67 s, then the fall started from
+// rest with plain gravity (landing at 1.22 s instead of 0.92 s; the same jump in place landed at 0.94 s).
+// v1 (2026-11-23) replaced the horizontal motion by the measured slide and sent the full root motion every 4th step to
+// see whether the wall was still there; each such step propped the character again (test 2026-11-29: vy -1.5 instead
+// of -3.5 at the hand-over when it fell just before it, more often at an angle and in corners).
+// v2: from kJumpWallFromMs on, a step that lost at least kJumpWallLoss of the horizontal speed it was given, along the
+// push, gives the wall's direction n = (given - moved) / |given - moved|; from then on until the window ends only the
+// part of the root motion going into the wall is removed (the slide along it and the way back stay). A second wall
+// (the projected motion is blocked as well) = corner: no horizontal motion. The air-control drift is cut the same way.
+constexpr DWORD kJumpWallFromMs = 400;      // the crouch also moves down (vy -4 m/s at +31 ms) and the root motion is
+                                            // ahead of the position for the first steps (false "blocked" at +31 ms)
+constexpr float kJumpWallLoss = 0.3f;       // share of the given horizontal speed lost against the wall
+constexpr float kJumpWallMinLoss = 1.2f;    // m/s; the air drift (0.8 m/s) never reaches it
+constexpr float kJumpWallMinSpeed = 1.0f;   // m/s of horizontal root motion before "blocked" is judged
+struct JumpWallState {
+    DWORD jumpAt = 0;
+    bool have = false;
+    int mode = 0;          // 0 free, 1 along a wall (n), 2 corner
+    float pos[3] = {};     // position before the previous step
+    float sent[2] = {};    // horizontal velocity sent for the previous step
+    float dt = 0.f;        // previous step's dt
+    float n[2] = {};       // horizontal direction into the wall
+};
+static JumpWallState g_jw;
 
 static void SetMapHit(bool enabled) {
     __try {
@@ -2878,12 +3000,25 @@ static void AirControlOnPlayAnim(int anim, int layer) {
         g_jumpLanded = false;
         AirMomentumStart(anim);
         if (BYTE* p = ChrPosData()) __try { g_airY0 = *reinterpret_cast<float*>(p + 0x14); } __except (EXCEPTION_EXECUTE_HANDLER) {}
-        SetMapHit(false);
+        // [Jump] WallClip=1: map collision off for the crouch (the ER root dips ~0.3 m, the DSR ground would hold the
+        // model above it), which lets a jump started at a wall pass walls, closed doors and boss fog (player skips).
+        // 0 (default since 0.5.8): collision stays on.
+        if (g_jumpWallClip) SetMapHit(false);
+        if (g_jumpAirHooked) {
+            g_jumpAir = true;
+            g_jumpAirAt = GetTickCount();
+            if (kDiag) Log("[%7lu ms] jump air mode: on (anim %d, y %.2f)", g_jumpAirAt - g_t0, anim, g_airY0);
+        }
     } else {
         AirMomentumOnOtherAnim();  // koniec animacji skoku albo inna akcja (atak z wyskoku)
         if (anim >= 0) {
             g_airJumpAt = 0;
             if (g_mapHitOff) SetMapHit(true);
+            if (g_jumpAir) {
+                g_jumpAir = false;
+                if (kDiag) Log("[%7lu ms] jump air mode: off (anim %d after %lu ms)", GetTickCount() - g_t0, anim,
+                               GetTickCount() - g_jumpAirAt);
+            }
         }
     }
 }
@@ -2903,6 +3038,8 @@ static void AirControlOnPlayAnim(int anim, int layer) {
 constexpr DWORD kAirAttackFromMs = 230, kAirAttackToMs = 1100;
 constexpr float kJumpApex = 1.16f;        // szczyt skoku nad poziomem startu [m] (root motion 900/902)
 constexpr float kAirAtkGravity = 16.0f;   // m/s^2 w ataku z wyskoku (luk animacji skoku jest ostrzejszy niz 9.8)
+// one gravity for jumps and jump attacks: [Jump] FallGravity when on, else the attacks' own value
+static float AirGravity() { return g_jumpFallG > 0.f ? g_jumpFallG : kAirAtkGravity; }
 // Landing sync: the landing animation is advanced to the swing time in ONE frame by a one-frame speed
 // spike (v2.3 used 4.5x over ~150 ms, which showed the weapon snapping back to the start pose and
 // whipping forward - reported as a flicker on touchdown). AnimSpeedPtrVia rejects values >= 5, so the
@@ -3363,7 +3500,7 @@ static int AirAttackSubstitute(void* ctx, int anim, int layer, int a6) {
     if (g_jumpVOk) {
         if (BYTE* p = ChrPosData()) __try { h = *reinterpret_cast<float*>(p + 0x14) - g_airY0; } __except (EXCEPTION_EXECUTE_HANDLER) {}
         float room = kJumpApex - h;
-        float cap = sqrtf(2.f * kAirAtkGravity * (room > 0.02f ? room : 0.02f));
+        float cap = sqrtf(2.f * AirGravity() * (room > 0.02f ? room : 0.02f));
         g_airAtkV[0] = g_jumpV[0];
         g_airAtkV[1] = g_jumpV[1] < cap ? g_jumpV[1] : cap;
         g_airAtkV[2] = g_jumpV[2];
@@ -3420,6 +3557,8 @@ static void AirAttackBuffer(BYTE* ctx) {
     ctx[0x1C4] |= 1;
 }
 
+static bool JumpAirCtlByVelocity();  // below (JumpFallState)
+
 static void AirControlTick(float dt) {
     if (!g_airJumpAt) { if (g_mapHitOff) SetMapHit(true); return; }
     DWORD t = GetTickCount() - g_airJumpAt;
@@ -3454,10 +3593,17 @@ static void AirControlTick(float dt) {
             }
         }
         if (mag < 0.2f) return;
+        if (JumpAirCtlByVelocity()) return;  // air mode: the drift is a velocity (JumpClipFallBrake), Havok overwrote this
         float step = g_airDrift * mag * dt;
         // Przod postaci = (-sin, -cos) kata (zmierzone w logu skoku 902: kat ~2.6, ruch x-, z+).
-        *x -= sinf(ang) * step;
-        *z -= cosf(ang) * step;
+        float dx = -sinf(ang) * step, dz = -cosf(ang) * step;
+        if (g_jw.mode && g_jw.jumpAt == g_jumpAirAt) {  // against a wall (JumpWallDescent): no drift into it
+            if (g_jw.mode == 2) return;
+            float into = dx * g_jw.n[0] + dz * g_jw.n[1];
+            if (into > 0.f) { dx -= into * g_jw.n[0]; dz -= into * g_jw.n[1]; }
+        }
+        *x += dx;
+        *z += dz;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
 }
@@ -3504,6 +3650,87 @@ static bool g_momAtk = false;           // rozped przejety przez atak z wyskoku 
 static bool g_momAtkAir = false;        // po przejeciu postac byla juz w powietrzu (+0x32 = 0)
 static float g_momG = kMomGravity;
 
+// Jump physics after the test of 2026-11-30 (902 with the gravity-off window JT27 stretched to 0.72 s):
+// - FallGravity: the ER clip's descent is an animator curve keyed at 30 Hz (-1.0 -> -2.0 -> -3.3 -> -4.9 m/s in steps
+//   of 33 ms, 40-90 m/s^2), which looked jerky; the longer JT27 also let the game cut the clip at 0.687 s (the 0.70 s
+//   interrupt window with the stick held) 47 ms before the fall pose 1550 started, so the arms snapped to the base
+//   pose. JT27 is back at 0.64 s, and from the clip's apex the DLL sets the vertical speed itself: one parabola with
+//   g_jumpFallG until the landing (the clip keeps only the pose). Apex = first step from kJumpFallApexFromMs with
+//   the clip's vertical speed <= 0 (the take-off crouch also dips, ~vy -4 at +31 ms). Test 30.11 ~00:57: arms OK,
+//   effective gravity after the hand-over 12.9 m/s^2 (no engine gravity on top).
+// - Air control by velocity: in air mode (+0x6D = 1) Havok integrates the proxy velocity and overwrites the position
+//   AirControlTick nudged (test 30.11: standing jump with W held from +172 ms, x / z unchanged until 0.73 s, then the
+//   momentum got the whole 2 m/s drift at once = "nothing, then a jump at the end"). Now u, an extra horizontal
+//   velocity, follows the stick (facing * g_airDrift * stick) at kAirCtlAccel and dies out at kAirCtlRelease with the
+//   stick released; it is added to the clip's root motion and carried into the momentum.
+// - ReleaseBrake / ReleaseKeep: the root motion of 900 / 902 kept the full distance with the stick released. h = the
+//   kept share of the root motion goes from 1 to g_jumpReleaseKeep over g_jumpReleaseMs (the first version went to 0
+//   in 300 ms: the character froze in the air) and back at half that rate when the stick is held again.
+constexpr DWORD kJumpFallApexFromMs = 250;
+constexpr float kJumpReleaseStick = 0.2f;
+constexpr float kAirCtlAccel = 6.0f;    // m/s^2 toward the stick's drift velocity
+constexpr float kAirCtlRelease = 3.0f;  // m/s^2 back to 0 with the stick released (a tap keeps drifting a little)
+struct JumpFallState {
+    DWORD jumpAt;     // g_momJumpAt this state belongs to
+    int anim;
+    bool apex;        // vertical speed set by the DLL from the apex on
+    bool released;    // stick released at least once (log)
+    bool rawOk;       // raw holds this jump's root motion (ChrVelDetour ran)
+    float tau;        // s since the apex
+    float vy;         // last vertical speed written
+    float h;          // kept share of the root motion's horizontal speed (ReleaseBrake)
+    float raw[3];     // the clip's root-motion velocity of the last step, before h, u and the parabola
+    float u[2];       // air-control velocity (x, z)
+};
+static JumpFallState g_jf = {};
+
+static bool JumpFallCurrent() { return g_momJumpAt && g_jf.jumpAt == g_momJumpAt; }
+static bool JumpAirCtlByVelocity() { return JumpFallCurrent() && g_jf.rawOk; }
+
+static void JumpFallBegin() {
+    g_jf = {};
+    g_jf.jumpAt = g_momJumpAt;
+    g_jf.anim = g_momAnim;
+    g_jf.h = 1.f;
+}
+
+static float StickNow() {
+    float m = sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]);
+    return m > 1.f ? 1.f : m;
+}
+
+// One step of the release brake; returns the new kept share.
+static float JumpReleaseStep(float dt) {
+    if (g_jumpReleaseMs <= 0 || g_jf.anim == kJumpAnimStanding) return g_jf.h;
+    float keep = g_jumpReleaseKeep;
+    float rate = (1.f - keep) * dt * 1000.f / float(g_jumpReleaseMs);
+    if (StickNow() >= kJumpReleaseStick) {
+        g_jf.h = fminf(1.f, g_jf.h + 0.5f * rate);
+    } else {
+        if (!g_jf.released && kDiag)
+            Log("[%7lu ms] jump release brake: stick released at +%lu ms (anim %d, kept %.0f%%)", GetTickCount() - g_t0,
+                GetTickCount() - g_momJumpAt, g_jf.anim, g_jf.h * 100.f);
+        g_jf.released = true;
+        g_jf.h = fmaxf(keep, g_jf.h - rate);
+    }
+    return g_jf.h;
+}
+
+// One step of the air-control velocity u toward the stick (facing = ang, forward = (-sin, -cos)).
+static void JumpAirCtlStep(float ang, float dt) {
+    float m = StickNow();
+    float tx = 0.f, tz = 0.f, a = kAirCtlRelease;
+    if (m >= kJumpReleaseStick) {
+        tx = -sinf(ang) * g_airDrift * m;
+        tz = -cosf(ang) * g_airDrift * m;
+        a = kAirCtlAccel;
+    }
+    float dx = tx - g_jf.u[0], dz = tz - g_jf.u[1];
+    float dl = sqrtf(dx * dx + dz * dz), step = a * dt;
+    if (dl <= step || dl < 1e-4f) { g_jf.u[0] = tx; g_jf.u[1] = tz; }
+    else { g_jf.u[0] += dx / dl * step; g_jf.u[1] += dz / dl * step; }
+}
+
 constexpr float kFallUpVanilla = 1.0f, kFallUpRaised = 20.0f;  // 0x1A2AE58
 
 static void SetFallClamp(bool raised) {
@@ -3549,6 +3776,7 @@ static void AirMomentumStart(int anim) {
     if (g_momJumpAt) AirMomentumEnd("nowy skok");
     g_momJumpAt = GetTickCount();
     g_momAnim = anim;
+    JumpFallBegin();
     g_momAnimOn = true;
     g_momCut = g_momYCarry = g_momHasGood = false;
     g_momAtk = false;
@@ -3626,15 +3854,18 @@ static void AirMomentumTick(float dt) {
         if (!g_momActive && gravOff) {  // lot napedzany animacja - zbieramy rozped
             if (g_momAnimOn) { g_jumpV[0] = v[0]; g_jumpV[1] = v[1]; g_jumpV[2] = v[2]; g_jumpVOk = true; }
             if (t >= kMomSampleFromMs) {
-                float h = sqrtf(v[0] * v[0] + v[2] * v[2]);
-                bool good = (g_momN < 3 || h >= 0.8f * (g_momSumH / g_momN)) && v[1] <= g_momMinVy + 1.5f;
+                // with the clip part of FallGravity / ReleaseBrake / air control the proxy holds our velocity:
+                // the samples are the clip's own root motion (g_jf.raw), h and u are applied at the hand-over
+                const float* sv = JumpAirCtlByVelocity() ? g_jf.raw : v;
+                float h = sqrtf(sv[0] * sv[0] + sv[2] * sv[2]);
+                bool good = (g_momN < 3 || h >= 0.8f * (g_momSumH / g_momN)) && sv[1] <= g_momMinVy + 1.5f;
                 if (good) {
-                    g_momGood[0] = v[0]; g_momGood[1] = v[1]; g_momGood[2] = v[2];
+                    g_momGood[0] = sv[0]; g_momGood[1] = sv[1]; g_momGood[2] = sv[2];
                     g_momGoodAt = now;
                     g_momHasGood = true;
                     g_momSumH += h;
                     ++g_momN;
-                    if (v[1] < g_momMinVy) g_momMinVy = v[1];
+                    if (sv[1] < g_momMinVy) g_momMinVy = sv[1];
                 }
             }
             if (!g_momCut && g_momAnimOn && t >= MomCutMs(g_momAnim)) { g_momCut = true; doCut = true; }
@@ -3645,7 +3876,7 @@ static void AirMomentumTick(float dt) {
                 float vy0 = v[1];
                 g_momAtk = g_airAtkVOk;
                 g_momAtkAir = false;
-                g_momG = g_momAtk ? kAirAtkGravity : kMomGravity;
+                g_momG = g_momAtk ? AirGravity() : kMomGravity;
                 if (g_momAtk) {  // atak z wyskoku: wektor z chwili ataku (pion ograniczony do szczytu skoku)
                     g_mom[0] = g_airAtkV[0] * kAirAtkHoriz; g_mom[1] = g_airAtkV[2] * kAirAtkHoriz;
                     vy0 = g_airAtkV[1] - g_momG * (now - g_airAtkVAt) / 1000.f;
@@ -3657,9 +3888,28 @@ static void AirMomentumTick(float dt) {
                 } else {
                     g_mom[0] = v[0]; g_mom[1] = v[2];
                 }
+                const bool jfNow = !g_momAtk && JumpFallCurrent();
+                const bool velCtl = jfNow && g_jf.rawOk;
+                if (velCtl) {  // the clip's root motion at the kept share plus the air-control velocity, as in the clip
+                    if (g_momHasGood) { g_mom[0] = g_momGood[0] * g_jf.h; g_mom[1] = g_momGood[2] * g_jf.h; }
+                    else { g_mom[0] = g_jf.raw[0] * g_jf.h; g_mom[1] = g_jf.raw[2] * g_jf.h; }
+                    float base = g_momHasGood ? sqrtf(g_momGood[0] * g_momGood[0] + g_momGood[2] * g_momGood[2])
+                                              : sqrtf(g_jf.raw[0] * g_jf.raw[0] + g_jf.raw[2] * g_jf.raw[2]);
+                    g_mom[0] += g_jf.u[0];
+                    g_mom[1] += g_jf.u[1];
+                    if (g_jf.anim != kJumpAnimStanding) {  // same cap as in the clip (JumpClipFallBrake)
+                        float l = sqrtf(g_mom[0] * g_mom[0] + g_mom[1] * g_mom[1]);
+                        float cap = fmaxf(base, sqrtf(g_jf.u[0] * g_jf.u[0] + g_jf.u[1] * g_jf.u[1]));
+                        if (l > cap && l > 1e-4f) { g_mom[0] *= cap / l; g_mom[1] *= cap / l; }
+                    }
+                }
+                if (jfNow && g_jf.apex) {  // FallGravity: the parabola from the apex goes on
+                    vy0 = g_jf.vy;
+                    g_momG = JumpFallGFor(g_jf.anim);
+                }
                 float mag = sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]);
                 if (mag > 1.f) mag = 1.f;
-                if (!g_momAtk && mag >= 0.2f) {  // ciaglosc z dosuwaniem pozycji w locie (AirControlTick)
+                if (!g_momAtk && !velCtl && mag >= 0.2f) {  // ciaglosc z dosuwaniem pozycji w locie (AirControlTick)
                     float ang = PhysF(ph, 0x4);
                     g_mom[0] -= sinf(ang) * g_airDrift * mag;
                     g_mom[1] -= cosf(ang) * g_airDrift * mag;
@@ -3682,8 +3932,9 @@ static void AirMomentumTick(float dt) {
                 g_momActive = true;
                 g_momFallAt = now;
                 SetFallClamp(true);
-                Log("[%7lu ms] rozped: spadanie od +%lu ms, poziom %.2f %.2f (%.2f m/s), pion %.2f (silnik %.2f), probek %d, ciecie %d, atak %d",
-                    now - g_t0, t, g_mom[0], g_mom[1], len, vy0, v[1], g_momN, g_momCut ? 1 : 0, g_momAtk ? 1 : 0);
+                Log("[%7lu ms] rozped: spadanie od +%lu ms, poziom %.2f %.2f (%.2f m/s), pion %.2f (silnik %.2f), probek %d, ciecie %d, atak %d; "
+                    "g %.1f, kept %.0f%%", now - g_t0, t, g_mom[0], g_mom[1], len, vy0, v[1], g_momN, g_momCut ? 1 : 0,
+                    g_momAtk ? 1 : 0, g_momG, jfNow ? g_jf.h * 100.f : 100.f);
             }
         }
         if (g_momActive) {
@@ -3692,6 +3943,17 @@ static void AirMomentumTick(float dt) {
             if (ph[0x32] && !ph[0x1F3]) {
                 end = "ladowanie";
             } else if (!gravOff) {
+                if (!g_momAtk && JumpFallCurrent()) {  // release brake in the fall: only the slowing is applied here
+                    float h0 = g_jf.h, h1 = JumpReleaseStep(dt);
+                    if (h1 < h0 && h0 > 1e-3f) { g_mom[0] *= h1 / h0; g_mom[1] *= h1 / h0; }
+                    if (g_jf.anim == kJumpAnimStanding && g_jf.rawOk && StickNow() < kJumpReleaseStick) {
+                        // standing jump: the drift dies out as in the clip (kAirCtlRelease)
+                        float l = sqrtf(g_mom[0] * g_mom[0] + g_mom[1] * g_mom[1]), nl = l - kAirCtlRelease * dt;
+                        float k = l > 1e-4f && nl > 0.f ? nl / l : 0.f;
+                        g_mom[0] *= k;
+                        g_mom[1] *= k;
+                    }
+                }
                 float mag = sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]);
                 if (mag >= 0.2f) {  // galka: rozped dociaga do kierunku patrzenia (przod = -sin/-cos kata)
                     // after the jump clip the game no longer turns the character: the DLL does (AirTurnSpeed, as in ER)
@@ -3713,7 +3975,8 @@ static void AirMomentumTick(float dt) {
                     if (g_momVy < -40.f) g_momVy = -40.f;
                     v[1] = g_momVy;
                     *reinterpret_cast<float*>(ph + 0xD4) = g_momVy;
-                    if (ph[0x1F0] && !g_momAtk) g_momYCarry = false;  // atak z wyskoku: pion nasz do ladowania
+                    // atak z wyskoku i FallGravity: pion nasz do ladowania
+                    if (ph[0x1F0] && !g_momAtk && !(JumpFallCurrent() && g_jf.apex)) g_momYCarry = false;
                 }
             }
         }
@@ -3955,6 +4218,25 @@ static void LandRunEnd(const char* why, bool endAnim, float blend) {
         g_lrMinV = 1e9f;
         g_lrV100 = g_lrV300 = -1.f;
     }
+}
+
+// Sprint jump soon after a sprint landing (player test 2026-11-29): while our 905 plays the game's move state is not
+// sprint, so a jump pressed 0.2-0.5 s after the touchdown was the run jump 902 (4.8 m/s) and one after the hand-over
+// the full 900 (7.1 m/s): a window with a 1/3 shorter jump that ended in a step. As in ER (the player: right after a
+// landing the next jump cannot go as far, without any braking), the sprint jump is used and its horizontal speed
+// (root motion in ChrVelDetour, then the momentum sampled from it) rises smoothly from the run jump's share at the
+// touchdown to full at the hand-over (g_lrHoldMs).
+constexpr float kLandDashJumpMin = 0.67f;  // 902 / 900 horizontal clip speed (4.77 / 7.10 m/s)
+static bool LandDashJumpScale(float* scale) {
+    if (g_origJump || g_lrAnim != kLandDashAnim || !g_chrVelHooked) return false;
+    if (!SprintKeyNow().Any() || StickMag() < kLandRunMinStick) return false;
+    DWORD t = GetTickCount() - g_lrAt;
+    float k = g_lrHoldMs ? float(t) / float(g_lrHoldMs) : 1.f;
+    if (k > 1.f) k = 1.f;
+    *scale = kLandDashJumpMin + (1.f - kLandDashJumpMin) * k;
+    Log("[%7lu ms] jump after a sprint landing: +%lu ms into 905 -> sprint jump 900 at %.0f%% horizontal speed",
+        GetTickCount() - g_t0, t, *scale * 100.f);
+    return true;
 }
 
 static void LandRunOnTouchdown(const char* how) {
@@ -4516,6 +4798,7 @@ static void TrackItemBreak(int animId, int layer) {
 static bool DrinkActive() {
     static int lastAnim = -1;
     static DWORD lastAnimSince = 0;
+    if (g_origEstus) return false;  // [Original] Estus: the game drinks standing, no slow-walk cap
     MemRegion r[3];
     if (!PlayerRegions(r)) return false;
     int anim = -1;
@@ -4771,8 +5054,121 @@ static void __fastcall ChrPhysStepDetour(BYTE* posData, float dt) {
 using ChrVelFn = float*(__fastcall*)(BYTE* posData, float* out, void* a3, void* a4);
 static ChrVelFn g_origChrVel = nullptr;
 
+// Air mode wall descent (see g_jw): runs after the game set this step's root-motion velocity on the proxy.
+static void JumpWallDescent(BYTE* posData, float* out) {
+    JumpWallState& s = g_jw;
+    if (s.jumpAt != g_jumpAirAt) { s = JumpWallState{}; s.jumpAt = g_jumpAirAt; }
+    __try {
+        auto proxy = *reinterpret_cast<BYTE**>(posData + 0x38);
+        if (reinterpret_cast<ULONG_PTR>(proxy) < 0x10000) return;
+        auto v = reinterpret_cast<float*>(proxy + 0x60);
+        auto pos = reinterpret_cast<const float*>(posData + 0x10);
+        DWORD t = GetTickCount() - g_jumpAirAt;
+        // judge the previous step: what part of the horizontal speed it was given did it lose, and in which direction?
+        if (s.have && s.dt > 0.f && s.dt < 0.2f && t >= kJumpWallFromMs && s.mode < 2) {
+            float ax = (pos[0] - s.pos[0]) / s.dt, az = (pos[2] - s.pos[2]) / s.dt;
+            float sent = sqrtf(s.sent[0] * s.sent[0] + s.sent[1] * s.sent[1]);
+            float lx = s.sent[0] - ax, lz = s.sent[1] - az;
+            float loss = sqrtf(lx * lx + lz * lz);
+            bool along = lx * s.sent[0] + lz * s.sent[1] >= 0.3f * loss * sent;  // lost along the push, not drift
+            if (sent >= kJumpWallMinSpeed && loss >= kJumpWallMinLoss && loss >= kJumpWallLoss * sent && along) {
+                if (s.mode == 0) {
+                    s.n[0] = lx / loss;
+                    s.n[1] = lz / loss;
+                    s.mode = 1;
+                } else {
+                    s.mode = 2;  // blocked again while sliding along the first wall
+                }
+                if (kDiag)
+                    Log("[%7lu ms] jump wall: %s at +%lu ms (given %.2f m/s, moved %.2f m/s, vy %.2f, n %.2f %.2f)",
+                        GetTickCount() - g_t0, s.mode == 1 ? "wall" : "corner", t, sent, sqrtf(ax * ax + az * az), v[1],
+                        s.n[0], s.n[1]);
+            }
+        }
+        if (s.mode == 1) {
+            float into = v[0] * s.n[0] + v[2] * s.n[1];
+            if (into > 0.f) { v[0] -= into * s.n[0]; v[2] -= into * s.n[1]; }
+        } else if (s.mode == 2) {
+            v[0] = 0.f;
+            v[2] = 0.f;
+        }
+        if (s.mode && out) { out[0] = v[0]; out[2] = v[2]; }
+        s.sent[0] = v[0];
+        s.sent[1] = v[2];
+        s.pos[0] = pos[0]; s.pos[1] = pos[1]; s.pos[2] = pos[2];
+        s.dt = g_jumpAirDt;
+        s.have = true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+
+// The clip part of FallGravity / ReleaseBrake / air control (see JumpFallState): keeps the clip's root motion in
+// g_jf.raw, sets the horizontal velocity to raw * h + u and, from the apex, the vertical one to the parabola.
+// Runs before the Havok step.
+static void JumpClipFallBrake(BYTE* posData, float* out) {
+    if (!JumpFallCurrent()) return;
+    float dt = g_jumpAir ? g_jumpAirDt : 0.f;
+    if (!(dt > 0.f && dt < 0.1f)) dt = 1.f / 60.f;
+    __try {
+        auto proxy = *reinterpret_cast<BYTE**>(posData + 0x38);
+        if (reinterpret_cast<ULONG_PTR>(proxy) < 0x10000) return;
+        auto v = reinterpret_cast<float*>(proxy + 0x60);
+        g_jf.raw[0] = v[0]; g_jf.raw[1] = v[1]; g_jf.raw[2] = v[2];
+        g_jf.rawOk = true;
+        DWORD t = GetTickCount() - g_momJumpAt;
+        float h = JumpReleaseStep(dt);
+        if (t >= kAirFromMs) JumpAirCtlStep(PhysF(posData, 0x4), dt);  // not in the take-off crouch
+        v[0] = g_jf.raw[0] * h + g_jf.u[0];
+        v[2] = g_jf.raw[2] * h + g_jf.u[1];
+        if (g_jf.anim != kJumpAnimStanding) {
+            // run / sprint jump: the drift steers but adds no speed over the clip's own (in air mode the old position
+            // drift had no effect since 23.11, so these jumps were tested at the clip's distance)
+            float l = sqrtf(v[0] * v[0] + v[2] * v[2]);
+            float cap = fmaxf(sqrtf(g_jf.raw[0] * g_jf.raw[0] + g_jf.raw[2] * g_jf.raw[2]),
+                              sqrtf(g_jf.u[0] * g_jf.u[0] + g_jf.u[1] * g_jf.u[1]));
+            if (l > cap && l > 1e-4f) { v[0] *= cap / l; v[2] *= cap / l; }
+        }
+        if (out) { out[0] = v[0]; out[2] = v[2]; }
+        const float g = JumpFallGFor(g_jf.anim);
+        if (g > 0.f && g_jumpAir) {
+            if (!g_jf.apex && t >= kJumpFallApexFromMs && v[1] <= 0.f) {
+                g_jf.apex = true;
+                g_jf.tau = 0.f;
+                if (kDiag)
+                    Log("[%7lu ms] jump fall gravity: apex at +%lu ms (anim %d, clip vy %.2f), g %.1f m/s2, kept %.0f%%, drift %.2f m/s",
+                        GetTickCount() - g_t0, t, g_jf.anim, v[1], g, h * 100.f,
+                        sqrtf(g_jf.u[0] * g_jf.u[0] + g_jf.u[1] * g_jf.u[1]));
+            }
+            if (g_jf.apex) {
+                g_jf.tau += dt;
+                g_jf.vy = -g * g_jf.tau;
+                v[1] = g_jf.vy;
+                if (out) out[1] = v[1];
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+
 static float* __fastcall ChrVelDetour(BYTE* posData, float* out, void* a3, void* a4) {
     float* r = g_origChrVel(posData, out, a3, a4);
+    // sprint jump soon after a sprint landing (LandDashJumpScale): scale the clip's horizontal motion until the fall
+    if (g_jumpHScale < 1.f && g_momJumpAt && !g_momActive && g_momJumpAt - g_lastJumpInject < 400 && posData &&
+        posData == ChrPosData()) {
+        __try {
+            auto proxy = *reinterpret_cast<BYTE**>(posData + 0x38);
+            if (reinterpret_cast<ULONG_PTR>(proxy) >= 0x10000) {
+                auto v = reinterpret_cast<float*>(proxy + 0x60);
+                v[0] *= g_jumpHScale;
+                v[2] *= g_jumpHScale;
+                if (out) { out[0] = v[0]; out[2] = v[2]; }
+            }
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    }
+    // only while the jump clip plays (a jump attack replaces it and has its own arc); after the sprint scale, so
+    // g_jf.raw is the clip's motion as the jump uses it, and before the wall, which cuts the motion into a wall
+    if (g_jumpAirHooked && !g_origJump && g_momJumpAt && !g_momActive && !g_momAtk && g_momAnimOn && !g_airAtkVOk &&
+        posData && posData == ChrPosData())
+        JumpClipFallBrake(posData, out);
+    if (g_jumpAir && posData && posData == ChrPosData()) JumpWallDescent(posData, out);
     // landing into a run / sprint: root hold (horizontal only), speed bridge and smoothing (see g_lrBridge,
     // LandRunRootHold). g_lrBridgePrev / g_lrBridgeGround are tracked on every step, also outside the window.
     float step = g_landSmoothStep;
@@ -4844,6 +5240,45 @@ static float* __fastcall ChrVelDetour(BYTE* posData, float* out, void* a3, void*
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
     }
     return r;
+}
+
+// [Jump] AirMode: FUN_1402bb020(physics, dt, root motion, keepAir) runs for every character before its physics
+// step and copies keepAir into +0x6D (see g_jumpAir above).
+using PhysPrepFn = void(__fastcall*)(BYTE*, float, void*, char);
+static PhysPrepFn g_origPhysPrep = nullptr;
+
+static void __fastcall PhysPrepDetour(BYTE* ph, float dt, void* rm, char keepAir) {
+    if (g_jumpAir && ph && ph == ChrPosData()) {
+        g_jumpAirDt = dt;
+        DWORD t = GetTickCount() - g_jumpAirAt;
+        bool gravOff = true;
+        __try { gravOff = ph[0x1F2] != 0; } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        if (t > kJumpAirMaxMs || (t > kJumpAirMinMs && !gravOff)) {
+            g_jumpAir = false;
+            if (kDiag) {
+                float y = 0.f;
+                __try { y = *reinterpret_cast<float*>(ph + 0x14); } __except (EXCEPTION_EXECUTE_HANDLER) {}
+                Log("[%7lu ms] jump air mode: off after %lu ms (%s, y %.2f)", GetTickCount() - g_t0, t,
+                    gravOff ? "fail-safe" : "gravity back", y);
+            }
+        } else {
+            keepAir = 1;
+        }
+    }
+    g_origPhysPrep(ph, dt, rm, keepAir);
+}
+
+static void InstallJumpAirHook() {
+    static const BYTE kPrologue[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x20, 0xFF, 0x81, 0x00, 0x01, 0x00, 0x00};
+    auto target = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x2BB020;
+    if (memcmp(target, kPrologue, sizeof(kPrologue)) != 0) {
+        Log("jump air mode: unexpected prologue @0x2BB020 (%02X %02X) - off", target[0], target[1]);
+        return;
+    }
+    MH_STATUS st = MH_CreateHook(target, reinterpret_cast<void*>(&PhysPrepDetour), reinterpret_cast<void**>(&g_origPhysPrep));
+    if (st == MH_OK) st = MH_EnableHook(target);
+    g_jumpAirHooked = st == MH_OK;
+    Log("jump air mode hook @0x2BB020: %s", MH_StatusToString(st));
 }
 
 static void InstallChrVelHook() {
@@ -5671,7 +6106,9 @@ static DWORD WINAPI InitThread(LPVOID) {
     InstallChrPhysStepHook();
     if (!g_lockSprintFreeOn) g_lockSprintSpeedHold = false;
     if (!g_landRunOn) g_landDropBridge = false;
-    if (g_lockSprintSpeedHold || g_landDropBridge || (g_landRunOn && g_landRunRootHoldMs)) InstallChrVelHook();
+    if (g_lockSprintSpeedHold || g_landDropBridge || (g_landRunOn && g_landRunRootHoldMs) ||
+        ((g_jumpAirModeOn || g_jumpFallG > 0.f || g_jumpReleaseMs > 0) && !g_origJump)) InstallChrVelHook();
+    if (g_jumpAirModeOn && !g_origJump) InstallJumpAirHook();
     if (g_lockSprintFreeOn && g_lockSprintLockGuard) InstallLockModeSetHook();
     else g_lockSprintLockGuard = false;
     if (g_lockSprintFreeOn && g_lockTurnClipOff) {

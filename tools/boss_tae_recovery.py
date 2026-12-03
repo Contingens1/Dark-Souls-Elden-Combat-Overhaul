@@ -4,7 +4,7 @@
 Przyklad (Asylum Demon c2230, atak 3003 - drugi zamach combo; wartosci z ER c4810 a3003:
 trafienie konczy sie 1.33 s, okna AI od 3.13 s, czyli +1.80 s po trafieniu):
 
-  python tools/boss_tae_recovery.py c2230 3003 --after-hit 1.80 --out dist/mods/boss_asylum_test/files_attack
+  python tools/boss_tae_recovery.py c2230 3003 --after-hit 1.80 --out G:/Projekty/archiwum/ds1-elden-port/dist/mods/boss_asylum_test/files_attack
 
 Nic nie pisze do katalogu gry. Bez --out tylko wypisuje, co by zmienil.
 """

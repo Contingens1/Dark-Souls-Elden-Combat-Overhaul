@@ -1,6 +1,6 @@
 """Nightreign chr inventory and DS1-boss matching.
 
-Reads every chr in nuxe_nr/chr through SoulsFormats (BND4), reports container readability, HKX/TAE counts,
+Reads every chr in data/nuxe_nr/chr through SoulsFormats (BND4), reports container readability, HKX/TAE counts,
 skeleton bone names, and scores each NR chr against DSR boss skeletons by bone-name overlap.
 
   python tools/nr_inventory.py                 # table + matches -> analysis/nr_inventory.txt
@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sfbridge import load_soulsformats, read_binder  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-NR_CHR = ROOT / "nuxe_nr" / "chr"
+NR_CHR = ROOT / "data" / "nuxe_nr" / "chr"
 DSR_CHR = Path(r"F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\chr")
 DSR_BOSSES = {"c4100": "Artorias", "c2240": "Capra Demon", "c5260": "Gaping Dragon", "c5200": "Centipede Demon"}
 STR_RE = re.compile(rb"[A-Za-z_\[\]][\w \[\]\-.]{2,40}(?=\x00)")

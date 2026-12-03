@@ -2,9 +2,9 @@
 
 Stan 2026-11-14. Dotyczy paczki `dist\mods\bossy_nightreign\files_c4100_v2` (`launch_nr_artorias_v2.bat`). Zmiany w paczce lub AI → poprawić tę mapę.
 
-**Jak czytać:** „oglądane" = obejrzane jako arkusz póz szkieletu (`work\boss_views\*.png`); „z liczb" = opis wywnioskowany z ruchu postaci, czasów trafień i AI, bez oglądania. Gracz rozpoznaje ruchy po wyglądzie, nie po numerach — w rozmowie zawsze podawać opis obok ID.
+**Jak czytać:** „oglądane" = obejrzane jako arkusz póz szkieletu (`work\analizy\boss_views\*.png`); „z liczb" = opis wywnioskowany z ruchu postaci, czasów trafień i AI, bez oglądania. Gracz rozpoznaje ruchy po wyglądzie, nie po numerach — w rozmowie zawsze podawać opis obok ID.
 
-**Podgląd:** `python work\boss_views\render_anim.py dsr a00_3008.hkx out.png 12` (jedna animacja), `python work\boss_views\anim_rows.py sheet out.png 3000 3001 …` (wiersz na animację), `python work\boss_views\anim_rows.py table [ID…]` (tabela liczb niżej). Pliki: DSR `work\boss_port\dsr_c4100\anibnd\`, przeniesione z NR `work\boss_port\nr_ported\c4100_v2\`, NR `work\boss_port\nr_c7720\anibnd\` (zestaw a001 = faza 2 w NR, włączany SpEffectem 5401). Miecz = oś −Z kości `R_weapon` (skalibrowane na 3000), 1,4 m.
+**Podgląd:** `python work\analizy\boss_views\render_anim.py dsr a00_3008.hkx out.png 12` (jedna animacja), `python work\analizy\boss_views\anim_rows.py sheet out.png 3000 3001 …` (wiersz na animację), `python work\analizy\boss_views\anim_rows.py table [ID…]` (tabela liczb niżej). Pliki: DSR `work\boss_port\dsr_c4100\anibnd\`, przeniesione z NR `work\boss_port\nr_ported\c4100_v2\`, NR `work\boss_port\nr_c7720\anibnd\` (zestaw a001 = faza 2 w NR, włączany SpEffectem 5401). Miecz = oś −Z kości `R_weapon` (skalibrowane na 3000), 1,4 m.
 
 ## Ruchy
 
@@ -42,7 +42,7 @@ Stan 2026-11-14. Dotyczy paczki `dist\mods\bossy_nightreign\files_c4100_v2` (`la
 | ID NR | co to jest | uwagi |
 |---|---|---|
 | 3016 (a001) | buff fazy 2 = ruch 3013 (bez własnego HKX) z innymi efektami na mieczu, 5 pociskami przy 5,40 s (420, 421, 950, 425, 427) i znacznikiem fazy 5401 | w NR przejście fazy: AI akcja 21 przy HP < 65% |
-| 4100 (a001) | **chwyt (udany)**: boss ląduje ze skoku, gracz nabity na miecz wbity pionowo w ziemię, boss klęczy na mieczu i wstaje, przy 3,4 s ponowny przysiad z wybuchem (pocisk 605), wyrwanie miecza, zamachy, niski wypad, powrót do postawy (8,7 s) | oglądane (`work\boss_views\nr_4100_przejscie.png`); rozpoznanie gracza 2026-11-13: odpala się, gdy trafi skok 3027 / 3028 w fazie 2 |
+| 4100 (a001) | **chwyt (udany)**: boss ląduje ze skoku, gracz nabity na miecz wbity pionowo w ziemię, boss klęczy na mieczu i wstaje, przy 3,4 s ponowny przysiad z wybuchem (pocisk 605), wyrwanie miecza, zamachy, niski wypad, powrót do postawy (8,7 s) | oglądane (`work\analizy\boss_views\nr_4100_przejscie.png`); rozpoznanie gracza 2026-11-13: odpala się, gdy trafi skok 3027 / 3028 w fazie 2 |
 | 4101 (a001) | krótka (18 zdarzeń) | nieznane — może koniec / chybienie chwytu |
 | 3022 | HKX bez wpisu w TAE | nieznane |
 | 3005, 3026, 3027, 3028 (a001) | wersje fazy 2 z pociskiem-wybuchem przy lądowaniu (355, 465, 475, 485) | w nich zmiana AOE z fazy 2 |

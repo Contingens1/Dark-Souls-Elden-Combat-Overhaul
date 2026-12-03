@@ -1,169 +1,66 @@
-# Testy do zrobienia
+# Testy: co masz zrobić
 
-Stan: 2026-11-17 (ok. 11:40), nocna DLL = `main` + diagnostyka. Wydanie 0.5.6 opublikowane: namierzanie v3.8d, sprint przy namierzeniu do v3.7d i poprawki skoku z punktów 0 i 1 są już w głównym modzie (ini i pliki). **Do sprawdzenia przy okazji: paczka 0.5.6 w grze** (`Launch_ER-Inspired_DSR_Remake.bat` po instalacji): namierzanie bez przeskoków, sprint przy namierzeniu, skok w sprincie na klawiaturze. **To jedyna aktualna lista testów.** Po każdym teście poprawiam ten plik.
+Stan: 2026-12-03. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
-## Jak uruchomić
+| Nr | Co | Czas | Kiedy |
+|---|---|---|---|
+| 1 | Pomiar skoku w Elden Ringu | 30–40 min | teraz, to jedyne pilne |
+| 2 | Gwyn: przejście do fazy 2 | 10–15 min | kiedy chcesz |
+| 3 | Centipede: czy mackę da się trafić | 5 min | kiedy chcesz |
+| – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
-- **Prawie wszystko:** `dist\mods\bossy_nightreign\launch_test_all.bat`.
-  - DLL ma to samo co wydanie 0.5.5, plus diagnostykę, F8, sprint przy namierzeniu v3.5 (punkt 0) i poprawki skoku (punkt 1).
-  - F8 działa tylko tu i w paczce wydania przez `Launch_with_logs.bat` (od 0.5.5). Zwykłe launchery wydań nie zapisują logu.
-  - Zawiera wszystkich przerobionych bossów: Artoriasa, Capra, Gaping, Centipede, Stray i Gwyna.
-- **Wyjątek, punkt 3 (Centipede):** `dist\mods\c0000_er_engine\launch_er_engine.bat` (sam mod, bez bossów).
-- Gdy coś jest nie tak: **F8** od razu (zapisuje log). W wiadomości napisz mniej więcej godzinę.
+Obecnego skoku w DSR już nie testujemy ani nie stroimy (03.12): następny test skoku będzie po nowym module lotu.
 
-## Do przetestowania
+## TERAZ
 
-0. **Sprint przy namierzeniu — TERAZ: przycisk uniku na padzie + pomiar kamery (nocna DLL z 17.11 10:19, `launch_test_all.bat`).** Przy zawieszeniu od razu F8.
-   - **Zgłoszenie (17.11 rano, pad): przy namierzeniu sprint nie wchodził, potem zaczął; w prawo kilka razy unik od razu.** Log: DLL zna przycisk uniku / sprintu tylko z nauki i pamiętała jeden — w pliku był przycisk myszy `0x006` z sesji na klawiaturze. B na padzie (`0x10D`) nie był dla niej unikiem, więc przy namierzeniu unik w bok / do tyłu wychodził przy wciśnięciu (jak w grze bez moda), a sprint przy namierzeniu nie startował (47, 52, 87, 144, 154 s). 90–115 s na myszy działało; w 157,6 s DLL nauczyła się B i od 159,6 s pad działał.
-   - **Poprawka:** osobny wyuczony przycisk dla klawiatury / myszy i dla pada (pad domyślnie B), aktywny ten, który wciśnięto ostatnio — w tej samej klatce, przed obsługą wejścia. Plik `er_engine_rollkey.txt` ma teraz trzy liczby (ostatni, klawiatura / mysz, pad); stary format z jedną liczbą działa. W nocnym folderze wpisane `269 6 269` (pad B, mysz 0x006). Sprawdź: na padzie od pierwszego wciśnięcia przy namierzeniu przytrzymanie = sprint w każdą stronę, krótkie wciśnięcie = unik po puszczeniu; potem zmiana na mysz i z powrotem bez „nauki”. W logu `roll key: 0x006 -> 0x10D (pad)`.
-   - **Test gracza 17.11 ok. 10:25: pad i mysz działają** (przełączanie przycisku uniku OK).
-   - **Kamera — pierwszy pomiar (17.11 10:25):** przeskok widoczny głównie w sprincie i tylko przy kilku przeciwnikach. Log: w 4 zdjęciach namierzenia w sprincie gracz nie wciskał namierzenia — gra sama zgubiła cel w trakcie sprintu DLL (`target lost`), a 5–9 klatek wcześniej kamera skręciła o ok. 40° (8–10° na klatkę). Dwa razy przy namierzeniu wstrzymanym w sprincie kamera skakała tam i z powrotem po 12–22° na klatkę, potem cel zgubiony. Wniosek: cel przełącza się sam / jest gubiony, gdy sprint oddala postać od celu i obraca ją tyłem; przy jednym przeciwniku nie ma na kogo przełączyć. **Wymaganie gracza:** na padzie cel może się zmienić tylko ruchem prawej gałki; na myszy wyraźnym ruchem myszy. Pola ChrFollowCam z tabeli CE okazały się innymi polami (pozycje); kierunek kamery bierzemy z macierzy aktualnej kamery.
-   - **Drugi pomiar (nocna DLL 17.11 10:29):** w logu `lock target: point moved X m in one frame (another target?)` (z odległością, prawą gałką i stanem DLL) oraz `lock target: lost at X m`; w `cam_probe.log` punkt namierzenia, odległość i prawa gałka co klatkę. Do zrobienia: kilka przeciwników, namierzenie i sprint od celu / w bok, bez ruszania prawą gałką; przy przeskoku F8.
-   - **Wynik drugiego pomiaru (17.11 ok. 10:35):** cel przeskakiwał sam między dwoma przeciwnikami (10,9 m od siebie) bez ruchu prawej gałki (0,00 / 0,01), raz 4 razy w 200 ms, zawsze w sprincie DLL przy 11–12 m od postaci, potem `lost at 11–12 m`. Zasięg `LockCamParam.chrLockRangeMaxRadius` = 15 m (nie zmieniany przy porcie kamery z ER). Hipoteza: gra mierzy zasięg od kamery, która przy namierzeniu stoi za postacią po przeciwnej stronie niż cel (ok. +3,8 m), więc przy sprincie od celu wypada on z zasięgu, gra bierze bliższego kamerze przeciwnika, kamera się obraca i tak w kółko. W kodzie: setter namierzenia gracza `FUN_140322200` (flaga PlayerIns `+0x1A0`, woła przełącznik trybu `0x37AC00`); wyboru celu jeszcze nie znaleziono.
-   - **Test 17.11 ok. 10:50: „niewiele się zmieniło”, przeskoki dalej przy 11–12 m — zmiana nie była załadowana:** `launch_test_all.bat` bierze GameParam z `bossy_nightreign\files_bosses_param` (budowany z GameParam głównego moda przez `tools\boss_gameparam.py`), nie z paczki nocnej.
-   - **(Wycofane, bez wpływu; skrypt `set_lock_range.py` usunięty — zasięg ustawia DLL, v3.8c) GameParam bossów 17.11 ~11:00:** zasięg namierzenia ×4/3 względem gry: 15 → 20 m (31 wierszy), 7 → 9,3 m (7 wierszy, ciasne miejsca), w `files_bosses_param` (`--bosses`) i w paczce nocnej. Skrypt `tools\set_lock_range.py` (zawsze od wartości z gry; `--main` dla głównego moda dopiero po teście; ponowne zbudowanie GameParam bossów bez `--main` gubi zmianę). Migawka: `work\LOCKRANGE_BEFORE_2026-11-17_STABLE\`. Sprawdź przy kilku przeciwnikach: sprint od celu i w bok bez prawej gałki — cel nie powinien przeskakiwać ani znikać przy ~12 m; czy nie jest za daleko przy zwykłym namierzaniu (nowy cel do 20 m). W logu `lock target:`. Następny krok, jeśli przeskoki zostaną na granicy zasięgu: blokada samoczynnej zmiany celu (tylko prawą gałką / ruchem myszy).
-   - **Test 17.11 ok. 10:55 (zasięg 20 m załadowany): „dalej źle”, zasięg się nie zmienił; na stojąco po przeniesieniu celu prawą gałką cel po 3 klatkach (47 ms) wraca sam na tego, na którego patrzę** (log: co ~400 ms para przeskoków A→B, B→A przy 11,7–11,9 m). Zasięg z `LockCamParam` nie jest tym ograniczeniem.
-   - **TERAZ v3.8 `LockOnTargetGuard=1` (nocna DLL 17.11 10:53):** blokada samoczynnej zmiany celu. Każda zmiana celu w grze idzie przez jedną funkcję (`PadManipulator::SetLockTarget`, RVA `0x391970`, uchwyt celu w `manip+0x220`); DLL przepuszcza: nowe namierzenie, zdjęcie, ten sam cel, zmianę, gdy stary cel zginął / zniknął, i **jedną zmianę na jedno wychylenie prawej gałki / ruch myszy od spoczynku**. Resztę odrzuca (cel zostaje). Sprawdź: (1) kilku przeciwników, sprint od celu i w bok bez prawej gałki — cel się nie zmienia, kamera nie skacze; (2) na stojąco przeniesienie celu prawą gałką w lewo / w prawo — zostaje na nowym; (3) mysz: wyraźny ruch przenosi cel; (4) zabicie celu przy kilku przeciwnikach — jak w grze. W logu `lock target guard: switch … let through (powód) / refused`. Migawka: `work\LOCKTARGET_BEFORE_2026-11-17_STABLE\`. Porównanie: `LockOnTargetGuard=0`.
-   - **Test v3.8 (17.11 ok. 11:00): „nic się nie zmieniło”.** Log: hook działał, ale przepuścił wszystkie 37 zmian jako „stary cel zniknął” — wyszukiwanie postaci po uchwycie (`FUN_140371B50`) przyjmuje identyfikatory sieciowe, nie uchwyty `0x1002xxxx`, więc nic nie znajdowało. Widać też, że przy trzymanej prawej gałce gra przełącza A→B i po 16–30 ms B→A, co ~400 ms.
-   - **TERAZ v3.8b (nocna DLL 17.11 11:00):** martwy cel rozpoznawany przez przejrzenie listy postaci (uchwyt = `ChrIns+8`, HP `+0x3E8`); nieznaleziony liczy się jak żywy (zmiana tylko gałką / myszą). Zasięg 20 m wycofany (bez wpływu: cel dalej ginął przy 11–12 m) — oba GameParamy przywrócone z `work\LOCKRANGE_BEFORE_2026-11-17_STABLE\`. Utrata celu przy ~12 m to osobna sprawa (nie `LockCamParam`; `NpcParam.lockDist` = 0 u 506 z 556 wierszy) — do zbadania po blokadzie. Sprawdź jak w v3.8; w logu `lock target guard: … refused (…, old target alive / not found …)`.
-   - **Test v3.8b (17.11 ok. 11:05): „bardzo podobnie albo tak samo”; problem tylko na granicy zasięgu, blisko sprint nic nie psuje.** Log: hook odrzucał każdą zmianę (gra chciała zmienić cel w każdej klatce), a punkt namierzenia i kamera i tak szły na drugiego przeciwnika — gra trzyma cel także w menedżerze celu, uchwyt w manipulatorze to kopia.
-   - **Przyczyna granicy ~12 m (Ghidra):** menedżer celu `LockTgtManImp` (`[exe+0x1C7A138]`, pola nazwane w jego menu debug `FUN_14040D7D0`) ma własne, stałe zasięgi: od kamery 15 m w stożku ±60° (`+0x1550`), od postaci 15 m w stożku ±30° (`+0x1538`), dookoła postaci 4 m (`+0x1530`), max 15 m (`+0x152C`), oraz włącznik automatycznej zmiany celu (`+0x1571`). W sprincie od celu cel jest za plecami, trzyma go tylko stożek kamery, a kamera stoi ~3,8 m za postacią → 15 m od kamery = 11–12 m od postaci. `LockCamParam` tego nie zmienia.
-   - **TERAZ v3.8c (nocna DLL 17.11 11:07):** `LockOnTargetGuard=1` wyłącza w menedżerze automatyczną zmianę celu (co klatkę), `LockOnRange=20` podnosi zasięgi od kamery i od postaci do 20 m (tylko w górę). Hook zmiany celu tylko loguje (`WITHOUT camera input` = zmiana bez gałki/myszy, nie powinna się już pojawiać). Sprawdź: (1) sprint od celu przy kilku przeciwnikach — cel trzyma się dłużej (do ~16 m od postaci), bez przeskoków, na końcu zwykła utrata; (2) na stojąco przeniesienie celu prawą gałką — zostaje; (3) mysz; (4) zabicie celu przy kilku przeciwnikach (możliwe, że teraz namierzenie się zwolni zamiast przejść na kolejnego — powiedz, czy to OK). W logu na starcie `lock target manager …` z wartościami gry.
-   - **Test v3.8c (17.11 ok. 11:12): zasięg większy (cel trzyma się do ~17 m), po zabiciu celu namierzenie się zwalnia (gracz: OK, lepiej bez samoczynnego przeskoku, jak w ER bez auto-locka), ale na nowej granicy przeskok dalej jest** (mniej rażący). Log: 11 zmian bez gałki, zawsze przy ~17 m.
-   - **Przyczyna (Ghidra, `FUN_14040B0F0`):** co klatkę menedżer ocenia kandydatów w zasięgu (`FUN_14040BE00`) i bierze najlepszego; aktualny cel ma ocenę maksymalną, ale tylko w zasięgu — po wyjściu wygrywa najlepszy inny. Ręczna zmiana (`FUN_14040C2C0`) tylko przenosi flagę „aktualny” na nowego (bez oceny).
-   - **Test gracza v3.8d (17.11 ok. 11:20): „w końcu działa”.** Log: 0 zmian celu bez gałki / myszy, 14 ręcznych zmian przeszło, namierzenie zwalnia się na granicy 16,9–17,3 m (`lock released by the game`), po zabiciu celu też zwolnienie. W wydaniu 0.5.6: `LockOnTargetGuard=1` i `LockOnRange=20` w ini głównego moda (w kodzie domyślnie 0).
-   - **v3.8d (nocna DLL 17.11 11:14):** gdy cel jest namierzony, ocena innych kandydatów w pętli wyboru (tylko wywołanie z `0x40BBBA`) zwraca −FLT_MAX: wygrać może tylko aktualny cel; gdy wyjdzie z zasięgu, gra sama zwalnia namierzenie (swoją ścieżką). Sprawdź: (1) sprint od celu przy kilku przeciwnikach — na granicy (~17 m) namierzenie się zwalnia, bez przeskoku; (2) ręczna zmiana gałką / myszą — działa; (3) nowe namierzenie po zwolnieniu — łapie normalnie. W logu `lock target guard: lock released by the game (N rival ratings blocked …)`, `target rating hook @0x40BE00: MH_OK`.
-   - **Pomiar kamery (tylko nocna DLL, `ER_DIAG=1`):** przy każdym założeniu / zdjęciu namierzenia DLL zapisuje kamerę od 15 klatek przed do 60 po do `cam_probe.log` (obok logu), a w logu jedną linię `cam probe #N` z największą zmianą na klatkę po i przed. Do zrobienia: kilka razy zdjąć namierzenie w sprincie do tyłu i w bok, kilka razy w zwykłym biegu, najlepiej przy kilku przeciwnikach i z celem daleko / wysoko; napisz mniej więcej, kiedy przeskok był wyraźny.
-   - **Test gracza v3.7d (17.11 ok. 01:00): ignorowania inputu nie zauważył.** Log: poprawka zadziałała raz (135,8 s: namierzenie w sprincie wstrzymane, zmiana kierunku → stan DLL od razu oddany grze, potem patrzenie szło za gałką). W tej samej sytuacji gra raz puściła swój zawrót 610 (zawrócenie gałki w ruchu swobodnym przy wstrzymanym przełączeniu, poza oknem v3.7) — gracz nie zgłaszał, do obserwacji.
-   - **Test gracza v3.7c (17.11 ok. 02:00): zawrót przy zdjęciu namierzenia w sprincie przestał się odtwarzać** (log: 10 razy wyłączony, w oknie żadnego `TURN CLIP`). Dwa zawroty gry ok. 0,9 s po zdjęciu namierzenia (poza oknem, postać już w stronę biegu) — do obserwacji.
-   - **Zgłoszenie: czasem input jest ignorowany** („biegłem w lewo, dałem S, postać biegła dalej w lewo”, skończyło się upadkiem). Log: namierzenie włączone w trakcie sprintu (107,1 s) → przełączenie wstrzymane (v3.5), a przez 2,3 s kierunek ruchu stał na 156° mimo zmian A / S / D. Przyczyna w DLL: przy wstrzymanym przełączeniu gra jest w ruchu swobodnym, gdzie sprint biegnie w stronę patrzenia, a gra skręca postać do gałki; DLL weszła w swój stan sprintu i co krok fizyki trzymała patrzenie, więc nic nie mogło skręcić postaci. Tak samo w trzech innych wstrzymaniach w tej sesji (0,8–1,7 s).
-   - **v3.7d:** przy wstrzymanym przełączeniu sprintem steruje gra (DLL nie wchodzi w swój obrót / sprint); po sprincie DLL jak dotąd obraca postać do celu i puszcza przełączenie. Sprawdź: włącz namierzenie w trakcie sprintu i zmieniaj kierunek — postać ma skręcać za gałką; po puszczeniu sprintu obrót do celu.
-   - **Zgłoszenie: kamera przeskakuje** przy zdjęciu namierzenia w sprincie (do tyłu najbardziej) i przy zmianie celu (duże przeskoki). **Doprecyzowanie gracza:** to nie obrót kamery o 180°, tylko lekki, szybki przeskok; przy zwykłym biegu go nie ma, więc powód jest związany ze sprintem przy namierzeniu. Wnioski (bez pomiaru): w biegu nie działa nic z DLL, a w sprincie w klatce zdjęcia namierzenia naraz kończą się stany DLL (trzymanie patrzenia w kroku fizyki, próg prędkości), gra zeruje rozpęd sprintu (DLL go przywraca) i wyłączany jest zawrót; w logu v3.7c postać bywała wtedy 6–28° od kierunku gałki (raz 141° w trakcie obrotu), więc gra mogła ją dokręcić w kilka klatek, a kamera za nią. Do pomiaru: kąt i pozycja kamery oraz patrzenie i prędkość postaci ±15 klatek wokół zdjęcia namierzenia, bieg i sprint dla porównania; potem złagodzenie. Przeskoki przy zmianie celu: sprawdzić, czy tak jest w grze bez moda. **Test gracza 17.11 ok. 01:00 (boss, jeden przeciwnik):** przeskoku prawie nie czuć. Hipoteza gracza: kamera po zdjęciu namierzenia wraca do ustawienia domyślnego, a przy jednym przeciwniku i biegu w miarę prosto różnica między kadrem namierzenia a domyślnym jest mała. Pomiar ma to rozstrzygnąć (kąt pionowy, odległość i FOV kamery przed i po zdjęciu namierzenia).
-   - **Test gracza v3.7b (17.11 ok. 01:30):** zdjęcie namierzenia w zwykłym biegu OK (postać obraca się w stronę biegu, kamera stoi). W sprincie prosto do tyłu nadal bardzo niepłynny obrót, po skosie do tyłu czasem nadal zawrót. Log: zawrót (610 / 640) 16 razy, zawsze przy zdjęciu namierzenia w sprincie 126–179° od celu; poprawka v3.7b zadziałała raz. W klatce zdjęcia namierzenia gra ma zerowy kierunek ruchu (`TURN CLIP`: `sprinting 0`, `move dir -1`), więc v3.7b uznawała, że gałka stoi, i zostawiała zawrót gry. Niepłynny obrót to właśnie ten zawrót: animacja obraca postać o 180°, choć ta już patrzy w stronę biegu, i potem postać wraca.
-   - **v3.7c:** zawrót wyłączony zawsze, gdy obracaniem postaci steruje DLL (obrót i sprint przy namierzeniu, powrót do celu), oraz przez 0,8 s po zdjęciu / założeniu namierzenia w trakcie sprintu DLL (postać już patrzy w stronę gałki). Poza tym w oknie sprawdzenie z v3.7b, z ostatnim kierunkiem gałki sprzed 150 ms. Zwykły zawrót gry (zawrócenie gałki w biegu bez namierzenia) bez zmian. W logu każdy „large turn” gracza z decyzją i powodem.
-   - **v3.7 (`LockOnTurnClipOff=1`):** przy założeniu albo zdjęciu namierzenia z wychyloną gałką gra przez 0,8 s nie dostaje animacji obrotu w miejscu (602–605, 620), więc obraca postać płynnie. To samo w trakcie obrotu i sprintu DLL przy namierzeniu. DLL tylko na chwilę podmienia ich ID na −1; nie pomija żadnej animacji i nie dotyka sterowania ruchem (przyczyny zawieszeń w v3.3 i v3.6). Na stojąco (gałka puszczona) bez zmian.
-   - **Test gracza v3.7 (17.11 ok. 01:00): sprint bokiem OK, przy sprincie do tyłu zawrót dalej.** Log: przy zdjęciu namierzenia w sprincie zawrót (610, raz 640) za każdym razem, gdy postać biegła 134–179° od celu (10 razy), nigdy przy 98–104° (bokiem, 4 razy); dwa razy też przy założeniu namierzenia po obrocie do celu (postać już 9–11° od celu). ID wyłączane w v3.7 to inne obroty. Zawrót 610 / 640 gra automat stanów gracza, gdy gra uzna, że kierunek, w który postać chce iść, zmienił się w ostatnich klatkach o ponad 105°. Przy zmianie namierzenia ten kierunek przeskakuje z celu na gałkę (albo odwrotnie), choć postać już tam patrzy, bo DLL obróciła ją wcześniej.
-   - **v3.7b:** w tym samym oknie zawrót zostaje tylko wtedy, gdy postać naprawdę ma do obrócenia ponad 105° (do gałki bez namierzenia, do celu z namierzeniem). Zwykły zawrót gry, np. zawrócenie gałki w biegu bez namierzenia, bez zmian.
-   - **Sprawdź:**
-     - zdjęcie namierzenia w sprincie do tyłu, bokiem i po skosie do tyłu: bez zawrotu, bez zatrzymania, bez zawieszenia;
-     - zdjęcie namierzenia w zwykłym biegu: bez zmian względem v3.7b (gracz: OK);
-     - założenie namierzenia w biegu z celem z boku i za plecami; puszczenie sprintu przy namierzeniu (obrót do celu);
-     - na stojąco: obrót do celu jak w grze;
-     - przy okazji: przewrót i atak zaraz po zdjęciu / założeniu namierzenia.
-   - W logu: `turn clips: large turn (U-turn clip) turned off (powód) / kept: facing …, stick/target …, … deg left`, `mode switch … (… during the DLL sprint 1)`, `window over`; wpis `TURN CLIP` = zawrót, który przeszedł.
-   - Porównanie: `LockOnTurnClipOff=0` w nocnym ini = v3.5. Migawki: przed v3.7 `work\LOCKSPRINT_TURNCLIP_BEFORE_2026-11-17_STABLE\`, v3.7 `work\LOCKSPRINT_V37_2026-11-17\`, v3.7b `work\LOCKSPRINT_V37B_2026-11-17\`.
-   - Co jest w v3.5 (bez zmian w v3.7):
-     - **start:** gałka w bok / po skosie — bieg bokiem przez rozpęd (0,4 s), potem obrót i sprint; do tyłu obrót od 0,2 s; prędkość nie spada w trakcie obrotu (DLL tylko ją podnosi);
-     - **namierzenie w trakcie sprintu:** sprint leci dalej, gra przechodzi w tryb namierzenia dopiero, gdy postać po sprincie patrzy na cel (< 20°); przewrót w tym czasie to zwykły przewrót w stronę gałki.
-   - Wyniki: v3.2 „lepiej, fajnie wygląda”; v3.4/v3.5 „wejście w sprint działa”. v3.3 (pomijanie klipu obrotu) i v3.6 (wyłączanie bajtu `ChrCtrl+0x1B0`) dawały zawieszenia — wycofane. Ten bajt to włącznik całego sterowania ruchem, nie samych zawrotów.
-   - **Znane w v3.5 (cel v3.7):** przy zdjęciu namierzenia w ruchu (sprint, bieg bokiem, tyłem) gra puszcza zawrót (animacja obrotu ok. 0,7 s z automatu stanów gracza).
-   - Porównanie w `dist\mods\c0000_er_engine_night\bin\er_engine.ini`: `LockOnSprintLockGuard=0` (bez wstrzymania przy namierzeniu w sprincie), `LockOnSprintSpeedHold=0` i `LockOnSprintBackAngle=0` (= v3.1 z wydania 0.5.5).
-1. **Skok: kurz, sprint, lądowanie — TERAZ (nowe 16.11 noc, paczka nocna, `launch_test_all.bat`).** Zgłoszenie gracza: od 0.5.3 przy lądowaniu pył z dźwiękiem, skok w sprincie rozpędza się od nowa (małe hamowanie), z kilku schodków od razu długie lądowanie.
-   - Co zmienione:
-     - **pył i dźwięk:** z lądowania w bieg / sprint (904/905) usunięte pył i dźwięki lądowania skopiowane z lądowania DS1; z klipów skoku (900–902) usunięte zdarzenia lądowania DS1 od 0,65 s (od 0.5.3 klip gra do końca, więc odpalały przy dotknięciu ziemi);
-     - **skok w sprincie:** sprint przy lądowaniu rozpoznawany też po stanie gry (licznik trzymania klawisza, flaga sprintu), więc działa na klawiaturze i na padzie (wcześniej tylko wyuczony klawisz — w logu przez 340 s pad zamiast klawiatury); przy lądowaniu w sprint DLL trzyma pełny rozpęd sprintu gry, więc po oddaniu sterowania gra już sprintuje;
-     - **lekkie lądowanie (1750, postać staje):** od 3,5 m spadania zamiast 2 m (`c0000.esd` w paczce nocnej). Średnie (6 m) i ciężkie (12 m) bez zmian.
-   - Sprawdź:
-     - skok w biegu i w sprincie po płaskim, na klawiaturze: bez pyłu i dźwięku lądowania, po skoku w sprincie sprint leci dalej bez zwolnienia;
-     - zeskok z kilku schodków (1,5–3 m) w biegu: płynny bieg dalej, bez zatrzymania;
-     - wyższy zeskok (ok. 4–5 m): krótkie lądowanie gry jak dotąd;
-     - przy okazji: skok z miejsca, z marszu, zaraz po lądowaniu unik / atak / puszczenie gałki.
-   - **F8 po kilku skokach.** W logu: `land-to-run: 905 ... sprint key 1: learned …, game hold …` i `sprint ramp`.
-   - **Test gracza 16.11 ok. 23:00 (klawiatura): „wygląda w miarę ok”.** Log (sesja z 3×F8):
-     - wszystkie 14 lądowań ze sprintu jako 905, a ze skoków z biegu jako 904; przy każdym lądowaniu ze sprintu licznik trzymania gry > 0 (1,8–7,5 s) i flaga sprintu 1, przy skokach z biegu 0 — rozpoznanie nie zależy już od wyuczonego klawisza (w tej sesji wyuczony był akurat klawisz klawiatury 0x06);
-     - rozpęd sprintu gry przy dotknięciu ziemi zawsze 0,00 → DLL 0,40, przy oddaniu sterowania nadal 0,40;
-     - zeskoki 2,8 i 3,4 m (od początku spadania): bieg / sprint dalej bez zatrzymania; 4,0 m: lekkie lądowanie gry (1750) — próg 3,5 m działa; ciężkie lądowanie (1760) raz, po zbiegnięciu z krawędzi z ~12 m (z utratą HP) — zgodnie z grą;
-     - **zostaje:** ok. 1,05 s po lądowaniu ze sprintu, jeśli sprint trwa, prędkość spada na 2 klatki do 2,42 m/s (40% z 6,06). Profil prędkości po oddaniu sterowania jest za każdym razem identyczny co do klatki, także przed zmianą: to ruch z klipu 905, który gra do swojego końca (~1,35 s) mimo zakończenia go przez DLL, a dwie ostatnie klatki mają 40% prędkości. Rozpęd sprintu tego nie zmienia (wcześniejsze przypuszczenie o ponownym starcie sprintu gry było błędne). Przy skoku z biegu (904) koniec klipu przechodzi płynnie w bieg 4,15.
-   - **v1 (16.11 ok. 23:10):** stały próg 5,5 m/s po lądowaniu ze sprintu. **Test gracza ~23:15:** zwolnienia już nie ma, skok w sprincie działa, ale po skoku trochę w dół czasem lekki poślizg (sprint i bieg); skok z biegu ma lekkie „przyciąganie”. Log (4×F8): przy skoku w dół (zbocze, schody) trzymanie prędkości z 0.5.3 (`LandRunRootHold`, 130 ms z prędkością pionową −0,16 m/s) unosiło postać poziomo nad terenem, gra wchodziła w spadanie na 0,2–0,5 s, a po nim ruszała z miejsca (4,0 → 1,0 m/s i 0,4 s rozpędu = „przyciąganie”); próg v1 podbijał to ruszanie do 5,5 m/s (11 kroków = poślizg). Koniec klipu 904 ma ten sam spadek co 905: 4,15 → 1,20 m/s na 2 klatki.
-   - **v2 do testu (16.11 ok. 23:20, nocna DLL; migawka v1: `work\JUMP_FLOOR_V1_2026-11-16\`):**
-     - trzymanie prędkości po dotknięciu ziemi ustawia tylko prędkość poziomą (w kroku fizyki), pionową zostawia grze — postać idzie w dół za zboczem i schodami;
-     - zamiast progu `[Jump] LandDropBridge=1`: przez 0,9 s po oddaniu sterowania (bieg i sprint) nagły spadek prędkości (poniżej 60% poprzedniej klatki, postać na ziemi od ≥ 0,1 s) jest podtrzymany najwyżej 3 klatki. Ruszanie z miejsca po spadaniu, zatrzymanie na ścianie i lot zostają bez zmian.
-   - Sprawdź: skoki w biegu i w sprincie w dół zbocza / schodów (bez poślizgu, bez „przyciągania”), po płaskim (bez szarpnięcia ok. 1 s po lądowaniu), kilka skoków jeden po drugim, skok pod ścianę. F8 po kilku skokach — w logu `speed bridge off … bridged N physics steps` (spodziewane: 2 kroki przy końcu klipu). Porównanie: `LandDropBridge=0`.
-   - Niezałatwione: gdy po lądowaniu postać naprawdę zejdzie z krawędzi (spadanie gry), po drugim dotknięciu gra rusza z miejsca — wtedy trzeba by puścić lądowanie w bieg drugi raz.
-   - **Test gracza v2 (16.11 ok. 23:30): zsuwanie zniknęło.** Zostało „minimalne szarpnięcie przy prawie każdym skoku (poza w miejscu)”, akceptowalne. Log (45 lądowań, 2×F8): mostek działa (1–2 klatki przy końcu klipu, najniższa 1,20 / 2,46). Szarpnięcie = koniec 130 ms trzymania prędkości: od ok. 150 ms po dotknięciu ziemi ruch przejmuje sam klip lądowania — bieg 4,60 → 3,90 → 4,25 → 4,54 → 4,77 m/s (wahanie ±0,35–0,7 m/s przez 200 ms, w prawie każdym lądowaniu z biegu), sprint 5,2–6,0 → 6,37 w jednej klatce (gdy w powietrzu był wolniejszy). Do tego przy puszczonym sprincie tuż przed lądowaniem pierwsza klatka 6,95 → 4,60. Pomysł (mały, ten sam hak): od dotknięcia ziemi do końca okna mostka prędkość pozioma zmienia się najwyżej o ~0,15 m/s na klatkę, a trzymanie startuje od prędkości z powietrza.
-   - **v3 do testu (16.11 ok. 23:30, nocna DLL; migawka v2: `work\JUMP_BRIDGE_V2_2026-11-16_STABLE\`):** `[Jump] LandSmoothRate=15` — od dotknięcia ziemi do 0,9 s po oddaniu sterowania prędkość pozioma zmienia się najwyżej o 0,15 m/s na klatkę (~9 m/s², jak rozpęd biegu w grze), kierunek zostaje gry; trzymanie po dotknięciu ziemi zaczyna od prędkości z lotu. Mostek dalej łapie nagłe spadki najpierw. Nie działa w powietrzu, przy ścianie (< 0,5 m/s), po puszczeniu gałki ani przy żadnej akcji (skok, unik, atak, spadanie). Sprawdź: skoki z biegu i w sprincie po płaskim i w dół — bez szarpnięcia ok. 0,15 s po lądowaniu; puszczenie sprintu tuż przed lądowaniem (płynne zwolnienie do biegu w ~0,25 s); skok pod ścianę; unik / atak zaraz po lądowaniu. F8 — w logu `speed bridge off … smoothed N steps, largest cut …`. Porównanie: `LandSmoothRate=0` (= v2).
-   - **Test gracza v3 (16.11 ok. 23:40): „nadal czuć lekkie przyciąganie, szczególnie przy biegu bez sprintu; poza tym ok”.** Log (21 lądowań, F8): zmiany prędkości już najwyżej 0,15 m/s na klatkę (szarpnięcia zniknęły; unik 710 i atak zaraz po lądowaniu kończą okno poprawnie). Zostaje fala prędkości z samego klipu ER: bieg 4,60 → 4,22 → 4,75 → (po oddaniu sterowania) spadek do 4,15 przez 0,4 s — klip ER „Land_To_Run” prowadzi do biegu ER (~4,7 m/s), a bieg DSR to 4,15, więc po rozpędzeniu gra ściąga postać z powrotem (to jest „przyciąganie”). Sprint podobnie (klip ~6,5–6,9, sprint DSR 6,06), ale różnica względnie mniejsza. Pomysł v4: w oknie trzymać prędkość biegu / sprintu DSR (4,15 / 6,06) z tym samym limitem zmian, kierunek z gry; gdy prędkość gry odbiega o > 1 m/s (gracz zmienia tempo, ściana) i w ostatnich 0,3 s okna — za grą.
-   - **Gracz: „to wygląda na przyciąganie w dół, nie do tyłu”.** Przyczyna (klipy ER, wysokość miednicy w modelu): oba klipy lądowania ER zaczynają się głębokim przysiadem — miednica 0,93 m w locie → 0,54 m w 0,07–0,13 s, prosto dopiero ok. 0,47 s. Lądowanie w bieg startowało od 0,15 s (miednica ~0,56 m: ciało spadało o 37 cm w 0,1 s przejścia), w sprint od 0,30 s (~16 cm) — stąd „w dół”, mocniej przy biegu. Skok z miejsca kończy się lądowaniem gry, bez tego klipu. Wybicie też ma dołek (−0,30 m w 0,13 s, z miejsca −0,34 m), ale tam gracz go nie czuje. v4 (prędkość pozioma) odłożone — nie o to chodziło.
-   - **Do testu (16.11 ok. 23:50, tylko nocne ini, bez przebudowy DLL):** `LandRunStart=350`, `LandDashStart=350` (było 150 / 300): przysiad przy lądowaniu ok. 17 cm w biegu i 13 cm w sprincie; prędkość klipu w tym miejscu to już bieg / sprint. Sprawdź: skoki z biegu i w sprincie — czy zniknęło przyciąganie w dół, czy lądowanie nie jest za „sztywne” (bez żadnego ugięcia). Jeśli za mało ugięcia: 300; jeśli dalej ciągnie: 400 (ok. 11–12 cm).
-   - **Test gracza (16.11 ok. 23:45): przyciąganie w dół zniknęło („nie przyciąga całego modelu”).** Zostało: patrząc z tyłu, przy lądowaniu z biegu i sprintu ręce „przyciągane do ciała” — mignięcie jak dawniej w locie (900 → 1550). Z marszu i z miejsca nie ma (lądowanie gry, ręce wracają powoli). Przyczyna (pomiar klipów ER, dłonie względem szyi): w pętli lotu (1550 ← `202040`) ręce rozłożone, dłonie ok. 1,0 m od siebie, przy bokach; w 904 / 905 od 0,35 s ręce już przy ciele w ruchu biegu (0,65 m, prawa dłoń 0,42–0,51 m w przód; od 0,15 s było 0,77 m). Przejście 100 ms przesuwało prawą dłoń o ok. 45 cm, ok. 3,5× szybciej niż w samym klipie ER.
-   - **Do testu (16.11 ok. 23:55, tylko nocne ini):** `LandRunBlendIn=250` (było 100) i `LandRunRootHold=250` (było 130, trzymanie prędkości na całe przejście). Ręce przechodzą z pozy lotu w ok. 0,25 s, mniej więcej w tempie klipu ER. Przysiad wychodzi jeszcze płytszy (ok. 2–6 cm). Sprawdź z tyłu: skoki z biegu i ze sprintu — czy ręce nie migają, czy lądowanie nie jest za „sztywne” i czy nie wraca ślizganie (trzymanie prędkości dłużej). Za sztywne: `LandRunStart` / `LandDashStart` 300. Ręce dalej za szybko: `LandRunBlendIn` 300 (i `LandRunRootHold` tyle samo). W logu z tego testu jeden skok ze sprintu (prędkość 6,5) wylądował w bieg (904), bo sprint był puszczony w powietrzu — jak w ER.
-   - **Test gracza 250 ms (16.11 ok. 23:55): „wygląda lepiej, ale nadal trochę przeskakuje, absolutnie akceptowalne”.** Ślizganie nie wróciło, lądowanie nie jest za sztywne, puszczony sprint w powietrzu → lądowanie w bieg (sprawdzone celowo, OK).
-   - **Do testu (tylko nocne ini):** `LandRunBlendIn=350`, `LandRunRootHold=350` (sam klip ER przenosi ręce w ok. 0,35 s; oddanie sterowania grze i tak dopiero po 450 / 500 ms). Sprawdź z tyłu ręce, a do tego nogi w pierwszych krokach — dłuższe przejście może dać „pływające” nogi (poza nóg z lotu miesza się dłużej z biegiem). Jeśli nogi pływają albo lądowanie robi się za miękkie: wróć do 250 albo 300 (oba klucze tyle samo).
-   - **Test gracza 350 ms (16.11 ok. 23:55): fizyka dobra, nic nie pływa; w sprincie nadal minimalny przeskok rąk, przy skoku w górę (na wyższy poziom) wyraźny.** Log (50 lądowań): wszystkie 7 skoków w górę (+0,4 do +1,3 m) lądują w 688–704 ms, gdy klip skoku jeszcze gra; gra w tej samej klatce kończy warstwy 7/23 (`-1`), czyli zdejmuje dopiero co puszczone 904 / 905, a DLL puszcza je ponownie klatkę później („started again”). Przez tę klatkę widać pozę biegu gry, a nowe przejście startuje już z niej, nie z pozy skoku — stąd wyraźny przeskok. Przy lądowaniu z pętli lotu gra kończy wcześniej tylko warstwy 8/24 i tego nie ma. 4 z tych 7 skoków to sprint, więc część „minimalnego” przeskoku w sprincie to pewnie to samo.
-   - **Do testu (16.11 ok. 23:59, nocna DLL przebudowana, 314 368 B; migawka sprzed: `work\JUMP_ARMS_BEFORE_2026-11-16_STABLE\`):** `[Jump] LandKeepOnGameEnd=1` — w ciągu 200 ms od startu lądowania DLL nie przepuszcza `-1` gry na warstwach 7/23, a gra dostaje taki wynik, jaki sama by zwróciła (`{-1, warstwa}`, z dekompilacji `FUN_14037a040` / `FUN_140439c90`). Stan gry jest jak przy zwykłym lądowaniu z pętli lotu, klip lądowania zostaje, a przejście idzie z pozy skoku. Sprawdź: skoki z biegu i ze sprintu na wyższy poziom (schodek, skrzynia, ok. 0,5–1,3 m), patrząc z tyłu — czy zniknął przeskok rąk; czy zaraz po takim lądowaniu działają unik, atak, puszczenie gałki i kolejny skok (bez zawieszenia). F8 — w logu `land-to-run: the game's end of layers 7/23 … skipped` zamiast `started again`. Porównanie: `LandKeepOnGameEnd=0`.
-   - **Test gracza (17.11 ok. 00:03): „nie widzę szczególnej różnicy”.** Bieg po płaskim idealnie; przy skoku w górę (bieg i sprint) dalej lekki przeskok rąk, w sprincie po płaskim lekko zauważalny. Log (49 lądowań): poprawka działa technicznie — 11 skoków w górę, za każdym razem `-1` gry pominięte, ani jednego `started again`; bez zawieszeń po tych lądowaniach (jedna naprawa flagi ruchu 52 s po zwykłym lądowaniu, niezwiązana). Poza rąk w klipie skoku w chwili lądowania (0,69 s: dłonie 0,95 m od siebie, prawa 0,15–0,2 m w przód) jest prawie taka jak w pętli lotu, więc różnica to raczej sposób przejścia: po płaskim lądowanie wchodzi na pustą warstwę 7, a pod nim gaśnie pętla lotu na warstwie 8; przy skoku w górę lądowanie zastępuje klip skoku na tej samej warstwie 7. W sprincie klip 905 od 0,35 s ma prawą dłoń w najdalszym wymachu w przód (0,51 m), który zaraz wraca — wygląda jak machnięcie.
-   - Dalsze pomysły (niepewny efekt, na później): przy skoku w górę przełożyć pozę skoku na warstwę 8/24 i wygasić ją jak pętlę lotu (kilka klatek sterowania warstwami); albo przerobić początek klipów 904/905 (płytszy przysiad, ręce bez zmian) i startować je wcześniej.
-   - Powrót: `work\JUMP_DUST_BEFORE_2026-11-16_STABLE\` (pliki ruchu paczki nocnej, DLL, kod, narzędzia); próg lądowania = usunąć `files_c0000_night\chr\c0000.esd.dcx`.
-2. **Gwyn: dwie fazy** (Kiln of the First Flame, nowe 15.11 w nocy). Faza 1 to Gwyn z DS1 (stare ruchy i stare AI), faza 2 to ruchy i AI z Soul of Cinder (te z testu 15.11).
-   - Test 15.11 w nocy, pierwsza próba: faza 1 w porządku. Przy 0 HP Gwyn został na 1 HP, ale przejście się nie zaczęło (AI go nie zleciło), a po 20 s zginął. Poprawione.
-   - Druga próba: **przejście działa** (klęk, wbicie miecza, fala, pełny pasek HP). Fala z bliska jeszcze nie sprawdzona.
-   - Z logu (16.11): w fazie 2 grają ruchy SoC (inne czasy i zasięgi niż w fazie 1, takie same jak w teście paczki SoC). Na oko różnią się mało; wyraźna różnica przyjdzie z nowymi atakami.
-   - Poprawione 16.11: przejście czekało 0–11 s, bo zwykła reakcja z fazy 1 (np. na łyk Estusa) wypychała je z kolejki. **Teraz ma ruszyć zaraz po ciosie, który właśnie trwa (1–2 s).**
-   - **Przejście przy 0 HP:** Gwyn nie ginie. Cofa się i opada na kolano z lewą ręką na ziemi, wstaje, unosi miecz oburącz i wbija go w ziemię. W chwili wbicia: wybuch ognia przy mieczu, fala światła wokół niego (jak cud Wrath of the Gods, ok. 4 m), a pasek HP wraca do pełna w około sekundę.
-   - Sprawdzić przejście:
-     - startuje raz, przy 0 HP;
-     - w trakcie boss nie traci HP i nie da się go przerwać;
-     - fala trafia tylko w zasięgu widocznego efektu, a przewrót we właściwej chwili albo odejście ją omija (trafienie powala).
-   - **Znak fazy 2 (nowe 16.11, decyzja gracza „dodaj znak”):** od wbicia miecza do końca walki:
-     - ogień na całym ostrzu (dotąd Gwyn ma płomień tylko przy rękojeści; dochodzi ten sam płomień w połowie ostrza i na czubku);
-     - czerwona poświata z piersi, jak z Red Tearstone Ring.
-     - Ocenić każdą część osobno: widać, ładne, za mało, za dużo, zostawić czy usunąć. Jeśli którejś nie widać, też napisać.
-   - Sprawdzić fazę 2:
-     - reakcje na trafienie i śmierć wyglądają normalnie;
-     - chwyt i rzut działają;
-     - (przy okazji) włosy i broda.
-   - Długość walki: każdy pasek ma teraz 900 HP zamiast jednego 1550. Czy razem nie wychodzi za długo albo za krótko?
-   - Nowych ataków SoC (piorun, włócznia, burza, kombinacja z wybuchem) jeszcze nie ma: to kolejne etapy.
-   - F8 po walce.
-3. **Centipede Demon: test rozstrzygający** (Demon Ruins), z `launch_er_engine.bat`, **bez paczek bossów**.
-   - Czy w oryginale da się trafić wyciągniętą mackę, zwłaszcza jej koniec z paszczą.
-   - Od tego zależy, czy problem jest w naszych zmianach, czy w samej grze.
-4. **Linux (nowe 16.11, paczka 0.5.5):** skrypt `setup/Setup.sh` (eksperymentalny, nigdy nie uruchomiony na Linuksie).
-   - Kroki:
-     1. Rozpakuj paczkę poza folderem gry, np. `~/Games/`. Mod Engine 2 z obsługą DSR rozpakuj obok, np. `~/Games/ModEngine2`.
-     2. W Steamie wymuś Proton dla gry i uruchom ją raz do menu.
-     3. `bash ~/Games/ER-Inspired_DSR_Remake_v0.5.5/setup/Setup.sh` (albo z `--me2 <folder>`); skrypt wypisze linię do Opcji uruchamiania: `"/ścieżka/Launch_ER-Inspired_DSR_Remake.sh" %command%`.
-     4. Graj. Mod działa, jeśli przy namierzeniu przewrót idzie w każdą stronę.
-   - Kontrola bez gry: `Launch_ER-Inspired_DSR_Remake.sh --dry-run <coś> .../DarkSoulsRemastered.exe` wypisze przepisaną komendę.
-   - Wariant z logiem: `--logs` przed `%command%`; F8 zapisuje `bin/er_engine.log`.
-   - Gdy gra startuje bez moda albo jest błąd `Couldn't create process: 2e4`: spróbuj też z `--no-game-path`, a wyjście Steama uruchomionego z terminala (`steam`) zachowaj dla mnie.
-   - Największa niewiadoma: czy launcher ME2 pod Protonem przyjmie ścieżkę gry (`-p`). Dlatego jest opcja `--no-game-path`.
+### 1. Pomiar skoku w Elden Ringu
+- **Instrukcja krok po kroku:** `GRACZ\modele\pomiar_skoku_er\URUCHOM.md`.
+- **Skrót:** gra offline → `1_kalibracja.bat` → `2_pomiar.bat` i seria skoków.
+- **Oddajesz:** wiadomość „zrobiłem pomiar”. Jeśli kalibracja nie pokaże `OK`, wyślij komunikat zamiast mierzyć.
 
-## Na bieżąco, przy zwykłej grze
+## Później (bez pośpiechu)
 
-- **Zawieszenie postaci** (stoi w miejscu mimo wciśniętego kierunku): F8 od razu.
-- **Paczka 0.5.5:** jeśli zagrasz z zainstalowanej paczki (launcher wydania zaproponuje aktualizację), napisz, czy wszystko działa jak w wersji testowej. Nowe w niej: sprint w każdą stronę przy namierzeniu (v3.1), Gwyn z dwiema fazami (w fazie testów), `Launch_with_logs.bat` (log i F8 dla testerów), skrypt pod Linuksa. Przy okazji sprawdź raz `Launch_with_logs.bat`: F8 w grze, potem czy `bin\er_engine.log` powstał i ma wpisy z gry.
+### 2. Gwyn: przejście do fazy 2
+- **Uruchom:** `GRACZ\uruchom\test_nocny.bat`, walka w Kiln of the First Flame.
+- **Odpowiedz tak / nie:**
+  - Klęk rusza od razu, także w środku kombinacji i w trakcie odskoku?
+  - Miecz wchodzi w ziemię ostrzem w dół, a wybuch jest przy ziemi?
+  - Obracanie miecza w dłoniach wygląda naturalnie?
+  - Wejście w klęk wygląda płynnie (bez przeskoku pozy)?
+  - Po klęku zawsze jest wbicie miecza, pełny pasek HP i faza 2, bez powtórki klęku?
+  - W fazie 2 Gwyn normalnie ginie przy 0 HP?
+- **Jeśli zauważysz:** czy fala przy wbiciu rani tylko w zasięgu efektu; czy chwyt działa; czy walka nie jest za długa.
+- **Na koniec:** F8.
 
-## Znane problemy (nie trzeba zgłaszać)
+### 3. Centipede: czy mackę da się trafić
+- **Uruchom:** `GRACZ\uruchom\glowny_mod.bat` (bez przeróbek bossów), Demon Ruins.
+- **Odpowiedz:** czy w grze bez naszych zmian bossa da się trafić wyciągniętą mackę, zwłaszcza koniec z paszczą?
 
-- **Zawieszenie w arenie Stray Demona** (test 15.11: wiele razy, gdzie indziej rzadko). Przyczyna jest w logu do zbadania; na razie odłożone.
-- **Stray Demon ma tylko 2 ataki:** paczka zmienia tylko animacje, AI jest z gry. Nowe ataki wymagają pracy nad AI (na później).
-- **Lądowanie po ataku z wyskoku: przeskok pozy** (biodra i nogi w dół, przy katanie też ręce), poza R2 młota. Próba z 15.11 w nocy (szybsze opadanie, żeby ziemia przyszła przed uderzeniem) wyłączona: łuk wyglądał na ściągnięty w dół. Druga próba (wolniejszy zamach w powietrzu) też wyłączona: lądowanie wypadało we właściwej chwili, a przeskok przy R2 katany został i doszło mignięcie na początku zamachu. Temat odłożony.
-- Broń wchodzi w teren przy R2 ze sprintu i z wyskoku (koszt tego, że się nie odbija; w ER tak samo).
+### Paczka wydania 0.5.8 (launcher)
+Czeka do zamknięcia tematu skoku (decyzja 03.12). Nową paczkę i kroki testu dostaniesz wtedy.
+
+### Linux
+Tylko gdy będziesz mieć Linuksa pod ręką: rozpakuj paczkę poza folderem gry, uruchom `setup/Setup.sh` i sprawdź, czy
+mod działa (przy namierzeniu przewrót w każdą stronę). Pełne kroki: [TESTY_TECH.md](TESTY_TECH.md).
+
+## Przy zwykłej grze
+- Postać stoi mimo wciśniętego kierunku: **F8 od razu**.
+- Coś innego jest nie tak: F8 i napisz mniej więcej godzinę.
+- F8 działa w `test_nocny.bat` i w paczce wydania przez `Launch_with_logs.bat`.
+
+## Nie zgłaszaj (znane)
+- Zawieszenia w arenie Stray Demona; Stray ma tylko 2 ataki.
+- Przeskok pozy przy lądowaniu po ataku z wyskoku (poza R2 młota).
+- Broń wchodzi w teren przy R2 ze sprintu i z wyskoku.
 - Przedmiot, którego masz już 99, zostaje na ziemi bez komunikatu (tak działa gra).
 
-## Decyzje bez gry
+## Decyzje bez gry (odpowiedz, kiedy chcesz; bez odpowiedzi obowiązuje domyślna)
 
-- **Gwyn, faza 2** (gracz 15.11: „jak najbardziej za”): nowe ataki SoC (piorun w ziemię, włócznia pioruna, burza piorunów, kombinacja z wybuchem).
-  - Decyzje 15.11: faza 1 = Gwyn z DS1, faza 2 = cały SoC, przejście przy 0 HP z odnowieniem paska.
-  - Etap 0 zrobiony bez gry. Launcher bierze parametry bossów ze wspólnego pliku `files_bosses_param`.
-  - Etap 1 (dwie fazy, przejście, bez nowych ataków) jest w teście: punkt 2.
-  - Otwarte pytania:
-    - kolor piorunów (złoty Sunlight Spear czy niebieski);
-    - rozmiar wybuchów (11,5 m jak w DS3 czy dopasowany do efektu);
-    - burza: 12 czy 24 pioruny;
-    - dodatki (doskok, ciosy z opóźnieniem, buff po chwycie);
-    - czy Gwyn ma wejść do wydania.
-- **Postura i cios krytyczny po przełamaniu** (jak w ER): czy zaczynamy od Black Knighta? Wynik analizy: animacja 2100 Black Knighta ma w TAE zdarzenia JumpTable 41 i typ 67, których zwykłe animacje nie mają. Hipoteza: „można wykonać ripostę”. Test: przełącznik w nocnej DLL, który po kilku trafieniach zleca 2100 najbliższemu Black Knightowi.
-
-## Zaliczone ostatnio
-
-- 17.11 (wydanie 0.5.7): kamera przy dużych wrogach i obrażenia od upadku.
-  - **Kamera:** `[Camera] PushOut=0` łata test flagi pod RVA `0x23A023`, więc gra nie wypycha kamery przez strefę wokół dużych wrogów. Gracz: nie ma przeskakiwania, jest dużo lepiej. Kamera nadal czasem na krótko wchodzi w wroga tuż przy niej. Ukrywanie przez ChrFlags1 `0x800000` nie działa i jest usunięte; płynne wygaszanie (trop `camouflage`) na później.
-  - **Upadek:** `[Fall] DamagePercent=60`, `DeathHeight=26` i ESD gracza z progiem śmierci 26 m (`tools\esd_fall_death.py`). Log: 21,1 m −779 HP (1327 → 548) i przeżycie; przy ×0,5 11,4 m −190, 17,7 m −455. Ubytek HP = wynik wzoru gry × maks. HP, co do punktu.
-- 16.11 (na `main`): sprint przy namierzeniu w każdą stronę, wersja 3.1. Gracz: hamowanie i powrót do celu bardzo dobre, obroty w trakcie sprintu bardzo dobre, różne kąty bez błędów. Start jeszcze trochę drewniany: postać od razu się obraca i zwalnia (z logu: przy zmianie animacji biegu tyłem → bokiem → przodem prędkość spada z ~4 do 2,3–3 m/s, sprint dochodzi do 6 m/s dopiero po ~0,3 s). Poprawka startu: następna wersja.
-- 15.11 noc (na `main`, wejdzie do następnego wydania): sterowanie w powietrzu przy dalekim skoku w dół. Postać obraca się do gałki przez cały lot, wolno jak w ER (60°/s); gracz: „na początku większa sterowność, potem mniejsza, ale działa”.
-- 15.11 noc: Capra Demon jako Omen Killer w porządku. Gaping Dragon bez krytycznych problemów (gracz chce do niego kiedyś wrócić, ma potencjał).
-- 15.11 wieczór (weszło do 0.5.3): skok z lądowaniem w bieg i w sprint, bez hamowania, bez poślizgu (także po skoku na wyższe), bez przeskoku rąk i broni w locie.
-- 15.11 (decyzja): wstawanie po powaleniu zostaje jak w DSR. Pierwszy unik i ruch są w tych samych chwilach co w ER; ER różni się tylko wyglądem (postać wstaje ~0,3 s wcześniej) i krótszą nietykalnością na ziemi.
-- 15.11 (po południu): bronie z unikalnym zestawem ruchów (Quelaag's Furysword, Dark Silver Tracer). Zwykłe ataki zostają unikalne, dodane (z wyskoku, ze sprintu) są z grupy broni, atak po przewrocie dobry. Atak z biegu Dark Silver Tracer wygląda jak R2: to oryginał DS1 (w DSR to sztylet, grupa 20; klip `a20_4500` jest taki sam w plikach gry). R2 ze sprintu w stylu ER mają na razie tylko młoty (grupy 33 i 35).
+| Pytanie | Domyślnie |
+|---|---|
+| Gwyn faza 2: kolor piorunów? | złoty |
+| Gwyn faza 2: rozmiar wybuchów? | dopasowany do efektu |
+| Gwyn faza 2: burza 12 czy 24 pioruny? | 12 |
+| Gwyn faza 2: dodatki (doskok, ciosy z opóźnieniem, buff po chwycie)? | później |
+| Postura i cios krytyczny jak w ER, najpierw na Black Knighcie? | później |

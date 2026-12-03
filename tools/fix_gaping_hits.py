@@ -45,7 +45,7 @@ def main(argv=None) -> int:
     path = args.anibnd.resolve()
     if "steamapps" in str(path).lower() or "c0000_er_engine" in str(path):
         sys.exit("ERROR: only test packages are patched")
-    backup = ROOT / "work" / f"{path.stem.split('.')[0]}.anibnd.{path.parent.parent.name}_PRE_HITFIX_STABLE.dcx"
+    backup = ROOT / "work" / "snapshots" / f"{path.stem.split('.')[0]}.anibnd.{path.parent.parent.name}_PRE_HITFIX_STABLE.dcx"
     if not backup.exists():
         shutil.copyfile(path, backup)
         print(f"backup: {backup}")

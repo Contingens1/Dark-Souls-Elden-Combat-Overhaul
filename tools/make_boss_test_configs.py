@@ -1,9 +1,10 @@
-"""Generuje konfiguracje ModEngine2 i pliki .bat dla moda testowego bossa (dist/mods/boss_asylum_test).
+"""Generuje konfiguracje ModEngine2 i pliki .bat dla moda testowego bossa (G:/Projekty/archiwum/ds1-elden-port/dist/mods/boss_asylum_test).
 Mod gracza (er_engine) jest dolaczany bez zmian z ../c0000_er_engine.
 """
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "dist" / "mods" / "boss_asylum_test"
+# Archived 2026-12-02; the "../c0000_er_engine" paths in its configs only work after moving the mod back to dist/mods.
+ROOT = Path(r"G:\Projekty\archiwum\ds1-elden-port\dist\mods\boss_asylum_test")
 OMNI = ("C:/Users/nemos/workspace/toolsy/ModEngine2 Version - DSR Omni-Directional Rolling 1378 1.01 "
         "2026-07-24T21-39Z 8HOjd3zer/dllMods/DSROmniRoll/DSROmniRoll.dll")
 LAUNCHER = "C:/Users/nemos/workspace/toolsy/ModEngine2/modengine2_launcher.exe".replace("/", chr(92))

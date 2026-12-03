@@ -15,10 +15,10 @@ one script with both AIs. The DS1 script becomes FirewoodKing537000P1*, the SoC 
 small dispatcher keeps the goal name the game calls (FirewoodKing537000Battle_*):
   - phase 2 = SpEffect 53701 (animIdOffset 10000 -> the SoC clips 130xx), given at the sword plunge of 3029
     (tools/gwyn_phase2.py);
-  - end of phase 1 at HP <= 1 % (the DLL keeps the boss alive with NoDead, as for Artorias): the transition 3028
-    (kneel), then 3029 (sword into the ground, HP refill, phase 2), each an AttackTunableSpin as Artorias' 3016;
-    from then until SpEffect 53700 shows it is playing, no phase-1 reaction may replace it, every new Activate asks
-    for it and Update asks again every 2 s (timer 1) (see DISPATCH);
+  - end of phase 1 at HP <= 1 % (the DLL keeps the boss alive with NoDead, as for Artorias): the map script
+    (tools/gwyn_event.py) forces the transition 3028 (kneel), then 3029 (sword into the ground, HP refill, phase 2),
+    cutting the running attack; the AI clears its queue and waits until phase 2. Fallback after 3 s without the
+    transition: the AI asks for 3028 and 3029 itself, each an AttackTunableSpin as Artorias' 3016 (see DISPATCH);
   - the goal has an Update now (the DS1 one was registered without), so it ends when its sub-goals are done.
 
   python tools/make_gwyn_ai.py          # SoC moves over the whole fight (files_c5370_soc)
@@ -44,7 +44,8 @@ OUT_P2 = PKG / "files_c5370_p2" / "script" / "m18_00_00_00.luabnd.dcx"
 
 SP_TRANSITION, SP_PHASE2 = 53700, 53701   # tools/gwyn_phase2.py (53700: given at the start of 3028 and of 3029)
 ANIM_KNEEL, ANIM_PLUNGE = 3028, 3029
-TIMER_RETRY, RETRY_S = 1, 2             # ai:SetTimer slot (both scripts use only timer 0, the grab cooldown)
+TIMER_FALLBACK, FALLBACK_S = 1, 3       # ai:SetTimer slots (both scripts use only timer 0, the grab cooldown)
+TIMER_RETRY, RETRY_S = 2, 2
 
 # Test 2026-11-15 night (log): at HP 1 the first version never asked for 3028 (20 s of phase-1 attacks, then the
 # DLL fail-safe let Gwyn die). It differed from the tested Artorias transition in two things: a one-shot
@@ -57,6 +58,11 @@ TIMER_RETRY, RETRY_S = 1, 2             # ai:SetTimer slot (both scripts use onl
 # queued 3028 was replaced by a phase-1 reaction while the timer blocked a new request. An unset timer reads as
 # finished (the 0 s case asked at once). Now: while the transition is due and not playing, Interupt never hands over
 # to the phase-1 reactions, Activate always asks, and Update asks again every RETRY_S s.
+# Test 3 (v3, 2026-11-16): 2.3 s and 0 s - but the kneel looks like a hit reaction and must cut the running attack,
+# which an AI request cannot do. v4: the map script starts the transition (tools/gwyn_event.py, forced 3028 -> 3029
+# at HP <= 1 %); the AI only stops: while the transition is due or playing it clears its sub-goals and waits. Timer
+# TIMER_FALLBACK is re-armed every tick while HP is above 1 %, so it runs out FALLBACK_S s after the end of phase 1;
+# if the transition has not started by then (no event, e.g. the map script of another mod), the AI asks for it as v3.
 DISPATCH = f"""
 -- (mod) ===== phase dispatcher (tools/make_gwyn_ai.py --p2) =====
 -- phase 2 = SpEffect {SP_PHASE2} (animIdOffset 10000: the Soul of Cinder clips 130xx), given at the sword plunge of
@@ -84,8 +90,47 @@ function FirewoodKing537000_TransitionDue(ai)
     return due
 end
 
--- kneel {ANIM_KNEEL}, then sword into the ground {ANIM_PLUNGE} (no damage taken, HP refilled, phase 2 from the plunge).
--- The kneel starts when the animation playing now ends (an AI request cannot cut it).
+-- transition held by the AI: the map script (tools/gwyn_event.py) forces it; the AI only waits
+function FirewoodKing537000_InPhaseEnd(ai)
+    local held = false
+    if FirewoodKing537000_Phase2(ai) == false then
+        if FirewoodKing537000_InTransition(ai) then
+            held = true
+        elseif ai:GetHpRate(TARGET_SELF) <= 0.01 then
+            held = true
+        end
+    end
+    return held
+end
+
+-- phase 1 above 1 % HP: re-arm the fallback timer (it runs out {FALLBACK_S} s after the end of phase 1)
+function FirewoodKing537000_ArmFallback(ai)
+    if FirewoodKing537000_Phase2(ai) == false then
+        if ai:GetHpRate(TARGET_SELF) > 0.01 then
+            ai:SetTimer({TIMER_FALLBACK}, {FALLBACK_S})
+        end
+    end
+end
+
+-- due and the map script has not started it within {FALLBACK_S} s
+function FirewoodKing537000_FallbackDue(ai)
+    local due = false
+    if FirewoodKing537000_TransitionDue(ai) then
+        if ai:IsFinishTimer({TIMER_FALLBACK}) == true then
+            due = true
+        end
+    end
+    return due
+end
+
+-- no attack: drop the queued phase-1 attacks and wait
+function FirewoodKing537000_Hold(ai, goal)
+    goal:ClearSubGoal()
+    goal:AddSubGoal(GOAL_COMMON_Wait, 0.1, TARGET_ENE_0, 0, 0, 0)
+end
+
+-- fallback (v3): kneel {ANIM_KNEEL}, then sword into the ground {ANIM_PLUNGE} as AI requests; they wait for the
+-- animation playing now (an AI request cannot cut it)
 function FirewoodKing537000_Transition(ai, goal)
     ai:SetTimer({TIMER_RETRY}, {RETRY_S})
     goal:ClearSubGoal()
@@ -94,8 +139,13 @@ function FirewoodKing537000_Transition(ai, goal)
 end
 
 function FirewoodKing537000Battle_Activate(ai, goal)
-    if FirewoodKing537000_TransitionDue(ai) then
+    FirewoodKing537000_ArmFallback(ai)
+    if FirewoodKing537000_FallbackDue(ai) then
         FirewoodKing537000_Transition(ai, goal)
+        return
+    end
+    if FirewoodKing537000_InPhaseEnd(ai) then
+        FirewoodKing537000_Hold(ai, goal)
         return
     end
     if FirewoodKing537000_Phase2(ai) then
@@ -106,13 +156,26 @@ function FirewoodKing537000Battle_Activate(ai, goal)
     return
 end
 
--- while due: ask again every {RETRY_S} s, or at once when the queued request is gone
+-- end of phase 1: before the fallback the queue is cleared every tick (the map script cuts the running attack, the
+-- AI must not queue the next one); after it the v3 requests (again every {RETRY_S} s, or when the queue is gone);
+-- while the transition plays the queue is left alone (it may hold the fallback {ANIM_PLUNGE}) and refilled with waits
 function FirewoodKing537000Battle_Update(ai, goal)
-    if FirewoodKing537000_TransitionDue(ai) then
+    FirewoodKing537000_ArmFallback(ai)
+    if FirewoodKing537000_FallbackDue(ai) then
         if ai:IsFinishTimer({TIMER_RETRY}) == true then
             FirewoodKing537000_Transition(ai, goal)
         elseif goal:GetSubGoalNum() <= 0 then
             FirewoodKing537000_Transition(ai, goal)
+        end
+        return GOAL_RESULT_Continue
+    end
+    if FirewoodKing537000_TransitionDue(ai) then
+        FirewoodKing537000_Hold(ai, goal)
+        return GOAL_RESULT_Continue
+    end
+    if FirewoodKing537000_InPhaseEnd(ai) then
+        if goal:GetSubGoalNum() <= 0 then
+            FirewoodKing537000_Hold(ai, goal)
         end
         return GOAL_RESULT_Continue
     end
@@ -126,16 +189,16 @@ function FirewoodKing537000Battle_Terminate(ai, goal)
     return
 end
 
--- while due or playing, no phase-1 reaction (they clear the sub-goals and would drop the queued transition)
+-- end of phase 1 and the transition: no phase-1 reaction (they would queue attacks or drop the fallback request)
 function FirewoodKing537000Battle_Interupt(ai, goal)
-    if FirewoodKing537000_TransitionDue(ai) then
+    if FirewoodKing537000_FallbackDue(ai) then
         if ai:IsFinishTimer({TIMER_RETRY}) == true then
             FirewoodKing537000_Transition(ai, goal)
             return true
         end
         return false
     end
-    if FirewoodKing537000_InTransition(ai) and FirewoodKing537000_Phase2(ai) == false then
+    if FirewoodKing537000_InPhaseEnd(ai) then
         return false
     end
     if FirewoodKing537000_Phase2(ai) then

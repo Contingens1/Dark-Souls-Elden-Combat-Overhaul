@@ -3,7 +3,7 @@ tej animacji na nowy czas (odcinkami liniowo miedzy punktami kotwiczacymi stary_
 
   python tools/boss_anim_install.py c2230 3003 work/boss_port/ported/a00_3003.hkx \
       --anchor 2.03:1.10 --anchor 2.33:1.33 --anchor 5.43:3.13 --anchor 5.57:3.67 \
-      --out dist/mods/boss_asylum_test/files_anim
+      --out G:/Projekty/archiwum/ds1-elden-port/dist/mods/boss_asylum_test/files_anim
 
 Czyta oryginal z katalogu gry, pisze tylko do --out.
 """

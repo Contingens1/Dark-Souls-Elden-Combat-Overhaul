@@ -4,7 +4,7 @@ fix_er_jump_height.py - wysokosc skoku z ER w DSR: bez przysiadu w ruchu postaci
 Root motion y w animacjach wybicia ER najpierw spada (przysiad, do ~-0.32 m), potem rosnie (~1.16 m).
 DSR nie pozwala zejsc pod ziemie, wiec spadek przepada, a kazdy przyrost od dolka juz unosi postac:
 start za wczesnie i skok o ~0.3 m za wysoki. Ustawiamy y = max(0, y - prog) / (szczyt - prog) * szczyt * skala (prog: ER podnosi root przed oderwaniem stop).
-UWAGA: uruchamiac na kopii sprzed poprawki (work/c0000_a00_lo.before_jump_height.dcx).
+UWAGA: uruchamiac na kopii sprzed poprawki (work/snapshots/c0000_a00_lo.before_jump_height.dcx).
 Dziala na a00_0900/0901/0902.hkx w files/chr/c0000_a00_lo.anibnd.dcx (po port_er_anims.py --groups jump).
 
 Uzycie (CMD): python tools\\fix_er_jump_height.py [--scale 1.0]
