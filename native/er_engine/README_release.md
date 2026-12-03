@@ -49,7 +49,7 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 Wersja testowa (pre-release).
 
 - **Dwa warianty moda do wyboru w `Setup.bat`** (zakładka „Rozgrywka”):
-  - **Normal** — ruch z Elden Ringa i przerobieni bossowie (Artorias, Gwyn, Capra Demon, Gaping Dragon), jak dotąd;
+  - **Normal** — ruch z Elden Ringa i przerobieni bossowie (Artorias, Gwyn, Capra Demon, Gaping Dragon, od 0.5.8 też Centipede Demon i Stray Demon);
   - **Easy** — tylko ruch z Elden Ringa, bossowie jak w oryginalnej grze.
 - **Obrażenia od upadku 75%** obrażeń z gry (było 60%; np. z 21 m ok. 970 HP przy 1300 HP). Upadek zabija od 26 m. Przy dużym obciążeniu same obrażenia mogą zabić wcześniej. Pole „Obrażenia od upadku” (niżej) daje 100% i śmierć od 20 m jak w grze.
 - **„Przywróć z oryginalnej gry”** (zakładka „Rozgrywka”) — każde pole przywraca całą funkcję z gry: kamerę (namierzanie: dystans, FOV, wysokość; wypychanie kamery przy dużych wrogach), picie Estusa (w miejscu, całym ciałem), skok i lądowanie (skok tylko ze sprintu, animacje z gry, bez ataków z wyskoku), tempo ataków, obrażenia od upadku (100%, śmierć od 20 m), przewroty przy namierzeniu, namierzanie, staminę przy sprincie i podnoszenie przedmiotów. Szczegóły pokazują się po najechaniu na pole. Drobne ustawienia zostają w `bin\er_engine.ini` (przycisk otwiera plik).
@@ -117,7 +117,9 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - **Capra Demon** (Miasto Nieumarłych, niższa część) — część ciosów zastąpiona atakami Omen Killera z Elden Ringa (m.in. cios oboma tasakami); ogon porusza się jak w oryginale. AI z Dark Souls.
 - **Gaping Dragon** (Głębiny) — nowe AI na wzór Nightreign: atak dobierany do odległości i strony gracza, przerwy między atakami, obrót w trakcie ataku, plucie kwasem poniżej 70% HP. Fala po skoku trafia w chwili uderzenia, szarża rani raz.
 - **Gwyn, Pan Popiołu** *(od 0.5.5)* (Piec Pierwszego Płomienia) — dwie fazy. Faza 1 to Gwyn z Dark Souls. Przy 0 HP Gwyn nie ginie: cofa się, opada na kolano, wbija miecz w ziemię (wybuch ognia i fala wokół niego, ok. 4 m — przewrót albo odejście ją omija) i odzyskuje pełny pasek HP. W fazie 2 walczy ruchami Soul of Cinder z Dark Souls III; płomień na całym ostrzu i czerwona poświata na piersi oznaczają fazę 2. Każdy pasek ma mniej HP niż oryginalny, razem walka jest trochę dłuższa.
-- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon) albo `c5370.anibnd.dcx` razem z `files\bosses\script\m18_00_00_00.luabnd.dcx` (Gwyn; do tego `GwynPhase2=0` w `bin\er_engine.ini`). Aktualizator przywróci pliki przy następnej aktualizacji.
+- **Centipede Demon** *(od 0.5.8)* (Ruiny Demonów) — ataki z Nightreign. Znany błąd: w trakcie ataków mackami nie da się go trafić.
+- **Stray Demon** *(od 0.5.8)* (Azyl Nieumarłych, powrót) — część ciosów zastąpiona ciosami Avatara z Nightreign. AI jest z gry, więc nowych ataków nie ma, a zmiana jest niewielka.
+- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede), `c2230.anibnd.dcx` (Stray), `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon) albo `c5370.anibnd.dcx` razem z `files\bosses\script\m18_00_00_00.luabnd.dcx` (Gwyn; do tego `GwynPhase2=0` w `bin\er_engine.ini`). Aktualizator przywróci pliki przy następnej aktualizacji.
 
 ## Nowe w 0.5.3
 

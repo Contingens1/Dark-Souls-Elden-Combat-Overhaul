@@ -69,21 +69,11 @@ Stan na 2026-11-15 (po wydaniu 0.5.2). Skrócona wersja: tylko to, co jest aktua
 - **Szablony paczki:** `native\er_engine\setup\Setup.ps1` (okno „konfiguracja", launcher), `setup\Update.ps1`, `README_release.md` (placeholdery `{VERSION}`, `{REPO}`, `{EXE_SHA256}`).
 - **Mod dev:** `dist\mods\c0000_er_engine\` — `files\chr\` (anibnd gracza, `c0000.esd.dcx`), `files\param\GameParam\` (lockcam), `bin\er_engine.dll` + `er_engine.ini` (ini nie jest w repo), start `launch_er_engine.bat` (offline, ME2 z `toolsy\ModEngine2`).
 - **Log (dev):** `dist\mods\c0000_er_engine\bin\er_engine.log`; bufor 6000 linii × 240 znaków, F8 = znacznik + zrzut. Diag: F5 OmniRoll, F6 bufor uniku, F7 rozpęd w skoku, F8 znacznik, F9 `ForceEndPlayerAnim`.
-- **Launcher testowy (od 2026-11-14 popołudnie, jedyny): `dist\mods\bossy_nightreign\launch_test_all.bat`** (`config_test_all.toml`).
-  - **Co ładuje:**
-    - nocną DLL (F5–F9, `HangRepairV2`, log w `c0000_er_engine_night\bin\`);
-    - testowe pliki ruchu gracza `files_c0000_night`: tu najpierw trafiają nowe poprawki ruchu, więc testy bossów zawsze mają aktualny movement;
-    - pliki głównego moda;
-    - bossów: Artorias (`files_c4100_v2_test`), Capra jako Omen Killer (`files_c2240_omen`), Gaping Dragon z AI NR (`files_c5260_ai`), Centipede wariant A (`files_c5200_night`).
-  - **Zasady:**
-    - Boss, który psuje grę: `enabled = false` w jego linii.
-    - Nowy launcher tylko z konkretnego powodu (kolizja plików, porównanie wariantów), zawsze z opisem testów.
-    - Stare launchery są w `G:\Projekty\archiwum\ds1-elden-port\dist\mods\_archive_2026-11-14\` (`folder__nazwa.bat`), Stray poza paczką (zmiana bez poprawy).
-  - Wydanie / dev bez bossów testowych: `dist\mods\c0000_er_engine\launch_er_engine.bat`.
-- **Paczki testowe (od 2026-11-13 noc):**
-  - **Artorias:** (dawniej `launch_nr_artorias_test.bat`, teraz w `launch_test_all.bat`) ładuje `files_c4100_v2_test`, budowane przez `nr_boss_port.py … --tag _v2_test`, `artorias_phase2.py --tag _v2_test [--easy]` i `make_artorias_ai.py --tag _v2_test`.
-  - **DLL:** z `dist\mods\c0000_er_engine_night\bin\` (`build.bat <folder>`, ini z `[Fixes] HangRepairV2=1`), **log też tam**.
-  - **Stan:** kod `HangRepairV2` jest w `er_engine.cpp` i domyślnie wyłączony (ini 0), więc wydanie bez zmian. Niezacommitowany do testu w grze — plan nocy, punkt 1.
+- **Jedna wersja robocza (od 2026-12-03, R-20; nocna scalona z główną):** DLL i ini tylko w `dist\mods\c0000_er_engine\bin\` (build dev `ER_DIAG=1`: log + F8 + klawisze dev; ini = nocne + `[Original]` + `WallClip`, bez martwych `JumpAtk*`, `CollisionProbe=0`, `HangRepairV2=1`), pliki gracza tylko w `c0000_er_engine\files\`. Log testów: `c0000_er_engine\bin\er_engine.log`. Wydanie bierze ini z tego folderu.
+  - **Launchery** (odpowiadają presetom wydania): `GRACZ\uruchom\normal.bat` = ruch + bossowie (`bossy_nightreign\launch_test_all.bat`, `config_test_all.toml`; główny do pracy), `GRACZ\uruchom\easy.bat` = sam ruch (`c0000_er_engine\launch_er_engine.bat`).
+  - **Bossowie w `config_test_all.toml`:** Artorias (`files_c4100_v2`), Capra jako Omen Killer (`files_c2240_omen`), Gaping Dragon z AI NR (`files_c5260_ai`), Centipede wariant A (`files_c5200_night`), Stray (`files_c2230_night`), Gwyn dwufazowy (`files_c5370_p2`). Od 0.5.8 Centipede i Stray idą też do wydania (`build_release.ps1`).
+  - **Zasady:** boss, który psuje grę: `enabled = false` w jego linii; nowy launcher tylko z konkretnego powodu, zawsze z opisem testów. Narzędzia w `tools\` piszą domyślnie do `c0000_er_engine\files`.
+  - **Archiwum** (`G:\Projekty\archiwum\ds1-elden-port\scalenie_2026-12-03\`): `files_c0000_night` (identyczny z `files`), `files_c4100_v2_test` (identyczny z `_v2`), `files_B`, `files_rollA/B`, stare `config_*.toml`; po zakończeniu automatu także `c0000_er_engine_night` (`GRACZ\uruchom\po_automacie_scalenie.bat`). Migawka sprzed scalenia: `work\snapshots\SCALENIE_PRZED_2026-12-03\`. Starsze launchery: `archiwum\...\dist\mods\_archive_2026-11-14\`.
 - **Migawki (folder `work\snapshots\`; powrót = skopiować `files\`, `bin\` → `dist\mods\c0000_er_engine\`, `native\` → `native\er_engine\`, `tools\` → `tools\`):** zostały tylko aktualne (porządki 2026-12-02): skok (`JUMP*_BEFORE_*`), launcher (`LAUNCHER_BEFORE_2026-11-23_STABLE`), namierzanie i sprint (`LOCKSPRINT_V37D_2026-11-17`, `LOCKRANGE_…`, `LOCKTARGET_…`), kamera i upadek (`CAMCOLL_…`, `FALLDEATH_…`), wydanie (`RELEASE_0.5.6_ESD_INI_…`, `c0000_er_engine_before_0.5.6_STABLE`) oraz ostatnie migawki bossów. Starsze migawki wymieniane w historii niżej (V10–V13, `DLL_*`, `LOCKSPRINT_*` poza V37D, `JUMP_*` sprzed 23.11, `*.JUMPATK_V29.*`) usunięto.
 - **Dokumentacja:** `docs\artorias_anim_map.md` (mapa animacji Artoriasa DSR + NR: opis, łańcuchy, liczby), `docs\weapon_groups_dsr_er.md` (grupy ataków DSR ↔ ER), `docs\er_anim_a000.md` (72 KB, tylko grep), `docs\ref_DSR-Gadget_DSROffsets.cs`.
 
@@ -267,7 +257,7 @@ Cel gracza: Artorias jako szczytowy boss — szybszy, trudniejszy do unikania, d
   Artorias zajmuje SpEffect 5512–5515, 5531–5533 i SpEffectVfx 220–231, 241.
 - **Wspólny GameParam bossów (15.11):**
   - Problem: ME2 bierze cały `GameParam.parambnd.dcx` z pierwszego folderu na liście (bez scalania), a paczka Artoriasa ma własny.
-  - `python tools\boss_gameparam.py` = GameParam głównego moda (lockcam) + `artorias_phase2.apply_params` (opcje `files_c4100_v2_test`) + `gwyn_phase2.apply_params`, z kontrolą kolizji wierszy i listą `boss_rows.txt`; `--check <plik>` porównuje.
+  - `python tools\boss_gameparam.py` = GameParam głównego moda (lockcam) + `artorias_phase2.apply_params` (opcje `files_c4100_v2`) + `gwyn_phase2.apply_params`, z kontrolą kolizji wierszy i listą `boss_rows.txt`; `--check <plik>` porównuje.
   - Zapis: `dist\mods\bossy_nightreign\files_bosses_param\`, **pierwszy** w `config_test_all.toml`.
   - Od 15.11 wieczorem = GameParam testowy Artoriasa + wiersze Gwyna (sprawdzone `--check`: wiersze Artoriasa bez zmian). HP Gwyna (900) wchodzi tylko, gdy launcher ładuje `files_c5370_p2`.
   - Uruchamiać po każdej zmianie GameParam głównego moda, Artoriasa albo Gwyna oraz po przełączeniu paczki Gwyna w `config_test_all.toml`.

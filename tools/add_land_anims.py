@@ -19,7 +19,7 @@ the DS1 landing events from ~0.65 s (foot dust and the landing sound at 0.67 s, 
 plays the ER jump clip to its end (0.74-0.84 s) instead of cutting it at 0.66 s, so those fired at the touchdown too.
 They are dropped from the jump clips (the ER clip has no landing; 904/905 or the game's landing follow).
 
-Works on mod files only. Default target: the night package (dist/mods/bossy_nightreign/files_c0000_night/chr); a
+Works on mod files only. Default target: the main mod's files (dist/mods/c0000_er_engine/files/chr); a
 file missing there (c0000_a00_lo) is taken from the main mod (dist/mods/c0000_er_engine/files/chr). Re-running
 replaces the entries it added.
 
@@ -39,7 +39,7 @@ from sfbridge import load_soulsformats, read_binder, read_file, to_memory  # noq
 
 ROOT = Path(__file__).resolve().parent.parent
 MAIN_CHR = ROOT / "dist/mods/c0000_er_engine/files/chr"
-NIGHT_CHR = ROOT / "dist/mods/bossy_nightreign/files_c0000_night/chr"
+NIGHT_CHR = ROOT / "dist/mods/c0000_er_engine/files/chr"
 REPO = Path(r"C:\Users\nemos\workspace\toolsy\Player Animations Repository"
             r"\(ER) c0000 Tarnished_c0000 Chosen Undead-748-ER-1-001-1723291686"
             r"\Base Game\2016 (DSR)\a000 - Base Movement")

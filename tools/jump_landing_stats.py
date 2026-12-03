@@ -6,7 +6,7 @@ in the first 0.3 s. Speed = position change of the "fiz" probe lines (x/z) per s
 Used for the player report 2026-11-14: "after a sprint jump the model slides briefly without stepping, after a run
 jump the character slows down".
 
-  python tools/jump_landing_stats.py dist/mods/c0000_er_engine_night/bin/er_engine.log [--last 40]
+  python tools/jump_landing_stats.py dist/mods/c0000_er_engine/bin/er_engine.log [--last 40]
 """
 from __future__ import annotations
 

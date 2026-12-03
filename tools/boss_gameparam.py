@@ -18,7 +18,7 @@ Writes (never a game folder):
   dist/mods/bossy_nightreign/files_bosses_param/param/GameParam/GameParam.parambnd.dcx
   dist/mods/bossy_nightreign/files_bosses_param/boss_rows.txt
 
-  python tools/boss_gameparam.py                                  # artorias (as files_c4100_v2_test) + gwyn
+  python tools/boss_gameparam.py                                  # artorias (as files_c4100_v2) + gwyn
   python tools/boss_gameparam.py --only artorias --artorias-tag _v2 --dry-run \
          --check dist/mods/bossy_nightreign/files_c4100_v2/param/GameParam/GameParam.parambnd.dcx
 --check REF: report the params (and rows) that differ from REF; with --dry-run nothing is written.
@@ -127,8 +127,8 @@ SOURCES = {"artorias": src_artorias, "gwyn": src_gwyn}
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="+", choices=sorted(SOURCES), default=["artorias", "gwyn"])
-    ap.add_argument("--artorias-tag", choices=sorted(ARTORIAS_TAGS), default="_v2_test",
-                    help="which Artorias package's options (the test launcher loads files_c4100_v2_test)")
+    ap.add_argument("--artorias-tag", choices=sorted(ARTORIAS_TAGS), default="_v2",
+                    help="which Artorias package's options (both launchers load files_c4100_v2)")
     ap.add_argument("--artorias-hp", type=int, default=880)
     ap.add_argument("--artorias-anim-offset", type=int, default=0)
     ap.add_argument("--artorias-easy", type=lambda s: s.lower() in ("1", "true", "yes"), default=None,

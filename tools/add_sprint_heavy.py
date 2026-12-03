@@ -11,7 +11,7 @@ that animation's events. HKX: the repository's DSR conversion of the ER clip (sa
 er_engine.dll plays the new animation instead of the R2 when the game's sprint flag was on just before the press
 (native/er_engine/sprint_heavy_table.h, written here).
 
-  python tools\\add_sprint_heavy.py --groups a33 a35 --chr dist\\mods\\bossy_nightreign\\files_c0000_night\\chr
+  python tools\\add_sprint_heavy.py --groups a33 a35 --chr dist\\mods\\c0000_er_engine\\files\\chr
 Every run rewrites sprint_heavy_table.h from the groups given, so always pass all groups.
 """
 from __future__ import annotations
@@ -33,7 +33,7 @@ PAIRS = [(3300, 3320, 30210), (4300, 4320, 32210)]
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--groups", nargs="+", default=["a33", "a35"])
-    ap.add_argument("--chr", type=Path, default=ROOT / "dist/mods/bossy_nightreign/files_c0000_night/chr",
+    ap.add_argument("--chr", type=Path, default=ROOT / "dist/mods/c0000_er_engine/files/chr",
                     help="folder written to; files missing there are read from the main mod, then from the game")
     args = ap.parse_args(argv)
     out_dir = args.chr.resolve()

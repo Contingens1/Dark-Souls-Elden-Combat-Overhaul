@@ -9,7 +9,7 @@ A row allows a kind of attack only when every BehaviorParam_PC row its GG animat
 (100000000 + behaviorVariationId * 1000 + judge) exists for every weapon of the category - otherwise the swing
 would deal no damage. Unique attacks mostly use the group's judges anyway (Great Club R2: 100/101, 300/301 as a35).
 
-  python tools\\sp_atk_table.py [--anibnd dist\\mods\\bossy_nightreign\\files_c0000_night\\chr\\c0000.anibnd.dcx]
+  python tools\\sp_atk_table.py [--anibnd dist\\mods\\c0000_er_engine\\files\\chr\\c0000.anibnd.dcx]
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from sfbridge import load_soulsformats, read_binder, read_file  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 GAME = Path(r"F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED")
 MOD_PARAM = ROOT / "dist/mods/c0000_er_engine/files/param/GameParam/GameParam.parambnd.dcx"
-NIGHT_ANI = ROOT / "dist/mods/bossy_nightreign/files_c0000_night/chr/c0000.anibnd.dcx"
+NIGHT_ANI = ROOT / "dist/mods/c0000_er_engine/files/chr/c0000.anibnd.dcx"
 DEFS = Path(r"C:\Users\nemos\workspace\toolsy\Smithbox_2_2_6_2026_09_20_b\Assets\PARAM\DS1R\Defs")
 HDR = ROOT / "native/er_engine/sp_atk_group_table.h"
 # flag -> the group animations that kind of attack plays (swing and landing with a hit)

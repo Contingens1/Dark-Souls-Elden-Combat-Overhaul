@@ -13,7 +13,7 @@ no float literal in any comparison; if f224 returns whole metres, 3.5 acts as 4)
 
 Usage (CMD, from ds1-elden-port):
     python tools\\esd_land_threshold.py [--height 3.5] [--src <c0000.esd.dcx>] [--out <c0000.esd.dcx>]
-Default: the main mod's ESD -> the night package (dist\\mods\\bossy_nightreign\\files_c0000_night\\chr).
+Default: the main mod's ESD, in place (dist\\mods\\c0000_er_engine\\files\\chr).
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from sfbridge import load_soulsformats, net_bytes, read_file  # noqa: E402
 
 ROOT = TOOLS_DIR.parent
 DEFAULT_SRC = ROOT / "dist/mods/c0000_er_engine/files/chr/c0000.esd.dcx"
-DEFAULT_OUT = ROOT / "dist/mods/bossy_nightreign/files_c0000_night/chr/c0000.esd.dcx"
+DEFAULT_OUT = ROOT / "dist/mods/c0000_er_engine/files/chr/c0000.esd.dcx"
 LIGHT_LANDING_STATE = 31
 # <Bx> && (f224() >= 2): cached value 0xB0..0xBF, 0xA6 (short-circuit), int 224, call/0, int 2, '>=', '&&', end
 OLD = re.compile(rb"^([\xb0-\xbf])\xa6\x82\xe0\x00\x00\x00\x84\x42\x92\x98\xa1$")

@@ -13,7 +13,7 @@ er_engine.ini equal to this height (the DLL moves the same limit in the damage f
 
 Usage (CMD, from ds1-elden-port):
     python tools\\esd_fall_death.py --height 26 [--src <c0000.esd.dcx>] [--out <c0000.esd.dcx>]
-Default: the night package's ESD in place (dist\\mods\\bossy_nightreign\\files_c0000_night\\chr).
+Default: the main mod's ESD in place (dist\\mods\\c0000_er_engine\\files\\chr).
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ sys.path.insert(0, str(TOOLS_DIR))
 from sfbridge import load_soulsformats, net_bytes, read_file  # noqa: E402
 
 ROOT = TOOLS_DIR.parent
-DEFAULT_ESD = ROOT / "dist/mods/bossy_nightreign/files_c0000_night/chr/c0000.esd.dcx"
+DEFAULT_ESD = ROOT / "dist/mods/c0000_er_engine/files/chr/c0000.esd.dcx"
 DEATH_STATE = 97
 F224 = b"\x82\xe0\x00\x00\x00\x84"  # int 224, call with 0 args
 OP_GE = 0x92

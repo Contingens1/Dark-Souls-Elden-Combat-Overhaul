@@ -12,6 +12,8 @@
 # Since 0.5.5: Gwyn with two phases as a third boss in testing (files_c5370_p2: anibnd + the Kiln map AI script
 # m18_00; the DLL turns phase 2 on when files\chr\c5370.anibnd.dcx is present), so the GameParam now comes from the
 # shared boss package files_bosses_param (main GameParam + Artorias rows + Gwyn rows, tools\boss_gameparam.py).
+# Since 0.5.8: Centipede Demon (files_c5200_night, Nightreign attacks, variant A) and Stray Demon (files_c2230_night,
+# Avatar strikes on the game's attack IDs, the game's AI) in testing, anibnd only.
 # Also since 0.5.5 a tester DLL bin\er_engine_diag.dll (/DER_DIAG=2: log + F8, no developer keys, no .text dump) with
 # its own config ER-Inspired_DSR_Remake_logs.toml and launcher Launch_with_logs.bat; the main DLL stays /DER_DIAG=0.
 # setup\Setup.sh = the Linux setup (experimental, Steam + Proton).
@@ -53,6 +55,8 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
     'chr\c5370.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5370_p2'
     'script\m18_00_00_00.luabnd.dcx' = 'dist\mods\bossy_nightreign\files_c5370_p2'
     'event\m18_00_00_00.emevd.dcx'   ='dist\mods\bossy_nightreign\files_c5370_p2'   # Gwyn: forced transition (tools\gwyn_event.py)
+    'chr\c5200.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5200_night'   # Centipede Demon, variant A (0.5.8)
+    'chr\c2230.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c2230_night'   # Stray Demon (0.5.8)
 }
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }

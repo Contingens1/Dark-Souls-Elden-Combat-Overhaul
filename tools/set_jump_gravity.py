@@ -6,8 +6,8 @@ ja tylko, gdy w TAE trwa JT27 "Ignore Gravity" (wanilia: 0-0.1 s; mod Realistic 
 Ustawiamy koniec JT27 na czas animacji ER wybicia; potem grawitacja i ladowanie DSR.
 
 Uzycie (CMD): python tools\\set_jump_gravity.py   (dziala na files/chr/c0000.anibnd.dcx moda)
-Only the JT27 end (night package, ER clip played to its end by er_engine.dll [Jump] JumpClipToEnd):
-    python tools\\set_jump_gravity.py --chr dist\\mods\\bossy_nightreign\\files_c0000_night\\chr --jt27-end 900=0.64,901=0.76,902=0.64
+Only the JT27 end (main mod files, ER clip played to its end by er_engine.dll [Jump] JumpClipToEnd):
+    python tools\\set_jump_gravity.py --chr dist\\mods\\c0000_er_engine\\files\\chr --jt27-end 900=0.64,901=0.76,902=0.64
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ CANCELS = {4, 11, 16, 22, 26, 29, 31, 32}  # okna przerwan: atak, ruch, blok, pr
 
 def jt27_only(chr_dir: Path, ends: dict[int, float]) -> int:
     """--jt27-end mode (2026-11-15): change only the end of JT27 (Ignore Gravity) of the given jumps in chr_dir.
-    Used for the night package: gravity (and the DLL's fall momentum) takes over at the old cut time, so the
+    Used for the main mod files: gravity (and the DLL's fall momentum) takes over at the old cut time, so the
     ER jump clip can play to its end - its last pose is the first pose of the ER flight loop (1550)."""
     load_soulsformats()
     from SoulsFormats import BND3, TAE

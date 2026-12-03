@@ -9,7 +9,7 @@ first hit start to the last hit end, as in Elden Ring, where jump and running at
 
 Used by tools/add_jump_attacks.py and tools/add_sprint_heavy.py (cover_wall_clang) and on its own for an existing
 anibnd (only the ER attacks the generators add: x700 / x710 swings, x701 / x711 landings with a hit, x320 sprint R2):
-  python tools\\tae_wall_clang.py dist\\mods\\bossy_nightreign\\files_c0000_night\\chr\\c0000.anibnd.dcx [--dry-run]
+  python tools\\tae_wall_clang.py dist\\mods\\c0000_er_engine\\files\\chr\\c0000.anibnd.dcx [--dry-run]
 """
 from __future__ import annotations
 

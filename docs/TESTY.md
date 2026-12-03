@@ -19,10 +19,17 @@ Obecnego skoku w DSR już nie testujemy ani nie stroimy (03.12): następny test 
 - **Skrót:** gra offline → `1_kalibracja.bat` → `2_pomiar.bat` i seria skoków.
 - **Oddajesz:** wiadomość „zrobiłem pomiar”. Jeśli kalibracja nie pokaże `OK`, wyślij komunikat zamiast mierzyć.
 
+### 1b. Jedna wersja zamiast nocnej (po zakończeniu automatu modeli)
+- **Najpierw:** `GRACZ\uruchom\po_automacie_scalenie.bat` (raz; sam odmówi, jeśli automat jeszcze pracuje).
+- **Uruchom:** `GRACZ\uruchom\normal.bat` (zastępuje `test_nocny.bat`), zwykła gra przez kilka minut: bieg, przewroty,
+  skok, atak, namierzenie, Estus. Potem krótko `GRACZ\uruchom\easy.bat` (zastępuje `glowny_mod.bat`).
+- **Odpowiedz:** czy coś działa inaczej niż w dotychczasowym teście nocnym? Czy log powstaje w
+  `dist\mods\c0000_er_engine\bin\er_engine.log`, a F8 dopisuje znacznik?
+
 ## Później (bez pośpiechu)
 
 ### 2. Gwyn: przejście do fazy 2
-- **Uruchom:** `GRACZ\uruchom\test_nocny.bat`, walka w Kiln of the First Flame.
+- **Uruchom:** `GRACZ\uruchom\normal.bat`, walka w Kiln of the First Flame.
 - **Odpowiedz tak / nie:**
   - Klęk rusza od razu, także w środku kombinacji i w trakcie odskoku?
   - Miecz wchodzi w ziemię ostrzem w dół, a wybuch jest przy ziemi?
@@ -34,7 +41,7 @@ Obecnego skoku w DSR już nie testujemy ani nie stroimy (03.12): następny test 
 - **Na koniec:** F8.
 
 ### 3. Centipede: czy mackę da się trafić
-- **Uruchom:** `GRACZ\uruchom\glowny_mod.bat` (bez przeróbek bossów), Demon Ruins.
+- **Uruchom:** `GRACZ\uruchom\easy.bat` (bez przeróbek bossów), Demon Ruins.
 - **Odpowiedz:** czy w grze bez naszych zmian bossa da się trafić wyciągniętą mackę, zwłaszcza koniec z paszczą?
 
 ### Paczka wydania 0.5.8 (launcher)
@@ -47,7 +54,7 @@ mod działa (przy namierzeniu przewrót w każdą stronę). Pełne kroki: [TESTY
 ## Przy zwykłej grze
 - Postać stoi mimo wciśniętego kierunku: **F8 od razu**.
 - Coś innego jest nie tak: F8 i napisz mniej więcej godzinę.
-- F8 działa w `test_nocny.bat` i w paczce wydania przez `Launch_with_logs.bat`.
+- F8 działa w `normal.bat` / `easy.bat` i w paczce wydania przez `Launch_with_logs.bat`.
 
 ## Nie zgłaszaj (znane)
 - Zawieszenia w arenie Stray Demona; Stray ma tylko 2 ataki.

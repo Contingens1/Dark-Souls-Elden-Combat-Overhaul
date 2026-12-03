@@ -49,7 +49,7 @@ An update changes only the files in the mod folder — it does not touch the gam
 Test version (pre-release).
 
 - **Two mod variants to choose in `Setup.bat`** (tab "Rozgrywka"):
-  - **Normal** — Elden Ring movement and the reworked bosses (Artorias, Gwyn, Capra Demon, Gaping Dragon), as before;
+  - **Normal** — Elden Ring movement and the reworked bosses (Artorias, Gwyn, Capra Demon, Gaping Dragon, since 0.5.8 also Centipede Demon and Stray Demon);
   - **Easy** — Elden Ring movement only, the bosses as in the original game.
 - **Fall damage 75%** of the game's (was 60%; e.g. about 970 HP from 21 m at 1300 HP). A fall kills from 26 m. With a heavy load the damage alone can kill earlier. The box "Obrażenia od upadku" (below) gives the game's 100% and death from 20 m.
 - **"Przywróć z oryginalnej gry"** (restore from the original game, tab "Rozgrywka") — each box brings a whole feature back to the game's: the camera (lock-on distance, FOV, height; camera push-out at large enemies), Estus drinking (standing, full body), jump and landing (jump only from a sprint, the game's clips, no jump attacks), attack speed, fall damage (100%, death from 20 m), lock-on rolls, lock-on, sprint stamina and item pick-up. Hover over a box for details. Fine settings stay in `bin\er_engine.ini` (the button opens the file).
@@ -119,7 +119,9 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - **Capra Demon** (Lower Undead Burg) — some strikes replaced with Omen Killer attacks from Elden Ring (among them the strike with both cleavers); the tail moves as in the original. AI from Dark Souls.
 - **Gaping Dragon** (Depths) — a new AI modelled on Nightreign: the attack is chosen by the player's distance and side, pauses between attacks, turning during an attack, acid spit below 70% HP. The wave after a jump hits at the moment of impact, the charge hurts once.
 - **Gwyn, Lord of Cinder** *(since 0.5.5)* (Kiln of the First Flame) — two phases. Phase 1 is the Dark Souls Gwyn. At 0 HP he does not die: he steps back, drops to one knee, drives his sword into the ground (a fire burst and a wave around him, about 4 m — a roll at the right moment or stepping away avoids it) and gets his full HP bar back. In phase 2 he fights with the Soul of Cinder moves from Dark Souls III; fire along the whole blade and a red glow on his chest mark phase 2. Each bar has less HP than the original one; together the fight is a bit longer.
-- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon), or `c5370.anibnd.dcx` together with `files\bosses\script\m18_00_00_00.luabnd.dcx` (Gwyn; also set `GwynPhase2=0` in `bin\er_engine.ini`). The updater restores the files on the next update.
+- **Centipede Demon** *(since 0.5.8)* (Demon Ruins) — attacks from Nightreign. Known bug: during the tentacle attacks it cannot be hit.
+- **Stray Demon** *(since 0.5.8)* (Undead Asylum, return) — some strikes replaced with Avatar strikes from Nightreign. The AI is the game's, so there are no new attacks and the change is small.
+- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) or `c2230.anibnd.dcx` (Stray) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon), or `c5370.anibnd.dcx` together with `files\bosses\script\m18_00_00_00.luabnd.dcx` (Gwyn; also set `GwynPhase2=0` in `bin\er_engine.ini`). The updater restores the files on the next update.
 
 ## New in 0.5.3
 

@@ -16,7 +16,7 @@
 - Do not read `docs\archive\` unless asked. `docs\er_anim_a000.md` (72 KB): grep only.
 - Never dump raw Ghidra output, decompilation logs, binaries or whole directories (`work\`, `dist\`, `toolsy\`,
   `gemini\`) into context.
-- **Logs:** never load a whole log. The night log (`dist\mods\c0000_er_engine_night\bin\er_engine.log`) has hundreds
+- **Logs:** never load a whole log. The test log (`dist\mods\c0000_er_engine\bin\er_engine.log`; the night build was merged into the main mod on 2026-12-03) can have hundreds
   of thousands of lines. Find the session (its `config:` line), count before listing (`grep -c`), cap every listing
   (`head`, `cut -c1-200`), filter the event with a script (reusable ones in `work\log_tools\`). Never print per-frame
   `fiz +` lines or a whole F8 dump unless that exact window is the question.

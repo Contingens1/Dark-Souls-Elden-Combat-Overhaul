@@ -46,7 +46,7 @@ def jt_id(ev) -> int | None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Early-cancellable item pick-up (TAE).")
     ap.add_argument("--src", type=Path, default=Path("dist/mods/c0000_er_engine/files/chr/c0000.anibnd.dcx"))
-    ap.add_argument("--out", type=Path, default=Path("dist/mods/bossy_nightreign/files_c0000_night/chr/c0000.anibnd.dcx"))
+    ap.add_argument("--out", type=Path, default=Path("dist/mods/c0000_er_engine/files/chr/c0000.anibnd.dcx"))
     ap.add_argument("--start", type=float, default=0.5, help="cancel windows open at this time (s)")
     ap.add_argument("--anims", type=int, nargs="+", default=[7412])
     ap.add_argument("--walk-clone", type=int, default=0, metavar="N", help="add walkable copies ID+N (0 = none)")
