@@ -8,7 +8,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 1x | **Skok z miejsca: czy przeskok nóg zniknął (eksperyment A)** | 5 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
-| 2 | Gwyn: przejście do fazy 2 | 10–15 min | kiedy chcesz |
 | 4 | Panel debugowy: reset areny z bossem (Ctrl+Alt+9) | 3 min | kiedy chcesz |
 | 3 | Centipede: czy mackę da się trafić | 5 min | kiedy chcesz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
@@ -64,18 +63,6 @@ długi bardzo niski = nie udało się lub niedostępne. Ekranu panel nie ma.
 
 Ctrl+Alt+2 (hitboxy) jest wyłączony: daje tylko długi niski sygnał.
 
-### 2. Gwyn: przejście do fazy 2
-- **Uruchom:** `GRACZ\uruchom\normal.bat`, walka w Kiln of the First Flame.
-- **Odpowiedz tak / nie:**
-  - Klęk rusza od razu, także w środku kombinacji i w trakcie odskoku?
-  - Miecz wchodzi w ziemię ostrzem w dół, a wybuch jest przy ziemi?
-  - Obracanie miecza w dłoniach wygląda naturalnie?
-  - Wejście w klęk wygląda płynnie (bez przeskoku pozy)?
-  - Po klęku zawsze jest wbicie miecza, pełny pasek HP i faza 2, bez powtórki klęku?
-  - W fazie 2 Gwyn normalnie ginie przy 0 HP?
-- **Jeśli zauważysz:** czy fala przy wbiciu rani tylko w zasięgu efektu; czy chwyt działa; czy walka nie jest za długa.
-- **Na koniec:** F8.
-
 ### 3. Centipede: czy mackę da się trafić
 - **Uruchom:** `GRACZ\uruchom\easy.bat` (bez przeróbek bossów), Demon Ruins.
 - **Odpowiedz:** czy w grze bez naszych zmian bossa da się trafić wyciągniętą mackę, zwłaszcza koniec z paszczą?
@@ -88,6 +75,7 @@ Tylko gdy będziesz mieć Linuksa pod ręką: rozpakuj paczkę poza folderem gry
 mod działa (przy namierzeniu przewrót w każdą stronę). Pełne kroki: [TESTY_TECH.md](TESTY_TECH.md).
 
 ## Przy zwykłej grze
+- Gwyn (Kiln): przy wbiciu miecza ostrze idzie teraz łukiem do pionu (przed wbiciem lekko do przodu). Jeśli wygląda źle, napisz.
 - Postać stoi mimo wciśniętego kierunku: **przytrzymaj gałkę jeszcze ok. 2 s, potem F8**, dopiero potem unik
   (przy trzymanej gałce log sam zapisuje stan postaci).
 - Coś innego jest nie tak: F8 i napisz mniej więcej godzinę.

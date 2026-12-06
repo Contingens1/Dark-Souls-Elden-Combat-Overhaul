@@ -1810,8 +1810,27 @@ static void BossPhaseTick(BossPhase& b, DWORD now) {
                 b.phase = 2;
                 Log("[%7lu ms] %s: fail-safe - no transition in %lu s, NoDead off", now - g_t0, b.name, kBossStuckMs / 1000);
             }
-        } else if (!low) {
-            b.lowSince = 0;
+        } else if (!low && b.lowSince) {
+            // Gwyn's transition is forced by the map script (m18_00 event 11805800), which does not go through
+            // layer 7 PlayAnim, so BossOnPlayAnim never sees it (test 5, 2026-12-06: phase 2 stayed "phase 0"
+            // with NoDead on, and at 0 HP he waited 20 s for the fail-safe). The transition refills the HP: back
+            // above half after the end of phase 1 = the transition ran -> phase 2. The rest of the transition is
+            // protected by its own data (no-damage SpEffect). Between 1 % and 1/2 keep waiting (refill in progress).
+            // Also in phase 1 while its last part has not been seen on layer 7 (AI fallback 3028, then the map
+            // script's or a later 3029); not after it, so a one-part transition (Artorias) ends as before.
+            int lastPart = b.anims[1] ? b.anims[1] : b.anims[0];
+            bool waiting = b.phase == 0 || (b.phase == 1 && b.lastTrans != lastPart);
+            if (waiting && hp * 2 > maxHp) {
+                if (fresh) {
+                    *flags &= ~kChrNoDead;
+                    Log("[%7lu ms] %s: hp refilled to %d/%d without a layer-7 transition end (map script) -> phase 2, "
+                        "NoDead off (was phase %d)", now - g_t0, b.name, hp, maxHp, b.phase);
+                    b.phase = 2;
+                    b.lowSince = 0;
+                }
+            } else if (!waiting) {
+                b.lowSince = 0;
+            }
         }
         if (b.phase == 1 && fresh && now - b.transSince > kBossTransitionMaxMs) {
             *flags &= ~kChrNoDead;
@@ -1871,6 +1890,13 @@ static void BossOnPlayAnim(BossPhase& b, void* ctx, int anim) {
         } else if (b.phase == 1 && anim < 0 && b.lastTrans != last) {
             Log("[%7lu ms] %s: transition %d done, waiting for %d (hp %d/%d)", GetTickCount() - g_t0, b.name,
                 b.lastTrans, last, hp, maxHp);
+        } else if (b.phase == 1 && b.lastTrans != last && hp * 100 <= maxHp) {
+            // Test 6 (2026-12-06): after the AI's fallback 3028 Gwyn played 3015, not 3029; ending the transition
+            // here dropped NoDead at 1 HP and the next hit killed him with no phase 2. Before the last part has
+            // started another animation does not end it: the AI asks again, the HP refill (BossPhaseTick) or the
+            // kBossTransitionMaxMs fail-safe ends it.
+            Log("[%7lu ms] %s: anim %d before transition %d started (hp %d/%d) - still waiting, NoDead stays",
+                GetTickCount() - g_t0, b.name, anim, last, hp, maxHp);
         } else if (b.phase == 1) {
             *reinterpret_cast<DWORD*>(b.chr + 0x524) &= ~kChrNoDead;
             b.phase = 2;

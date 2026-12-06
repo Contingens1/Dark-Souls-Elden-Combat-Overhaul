@@ -4,6 +4,7 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 06.12, **2 (Gwyn: przejście do fazy 2, testy 5–8):** test 8 zaliczony: klęk po ciosie (z lekkim opóźnieniem po reakcji na trafienie, do przyjęcia), wbicie, wybuch, pełny pasek, faza 2, śmierć przy 0 HP; miecz przed Gwynem, nie w spódnicy. Po teście dodany łuk ostrza do pionu przy wbiciu (nie sprawdzony w grze, tylko Blender). Po drodze: test 5 (DLL nie widziała przejścia ze skryptu mapy, brak śmierci w fazie 2), testy 6–7 (reakcja na trafienie odrzucała wymuszony klęk; skrypt ponawia go teraz, aż ruszy).
 - 06.12, **4 (panel debugowy):** zaliczone w grze: noclip (wejście, pion, wyjście, szybkość x1–x16 w obie strony),
   flagi 3–6, zapis i teleport pozycji, Ctrl+Alt+9 bez bossa (warp do ogniska), zapis stanu. Hitboxy wyłączone w buildzie
   (Ctrl+Alt+2 tylko sygnał). Zostaje: reset areny z pokonanym bossem.

@@ -53,7 +53,8 @@ DEFS = Path(r"C:\Users\nemos\workspace\toolsy\Smithbox_2_2_6_2026_09_20_b\Assets
 NPC_ID, HP = 537000, 900
 SP_NEUTRAL, SP_OFFSET = 5400, 5401        # vanilla: endless, no stats / "weapon change, anim ID offset 10000"
 SP_TRANSITION, SP_PHASE2, SP_HEAL = 53700, 53701, 53703   # free rows 53700-53719 (PLAN_GWYN_FAZA2 §3.3)
-TRANSITION_TIME = 8.2                     # s; given at the start of 3028 and again of 3029 (7.97 s)
+KNEEL_MARK_S = 0.1                       # 53700 in 3028 from here (gwyn_event.py checks it at KNEEL_CHECK_S)
+TRANSITION_TIME = 8.2                    # s; given at the start of 3028 and again of 3029 (7.97 s)
 HEAL_TIME, HEAL_INTERVAL, HEAL_RATE = 1.2, 0.1, -10.0      # % of max HP per tick (negative = heal)
 ATK_SRC, ATK_WAVE = 537026, 537035        # Gwyn's grab explosion (fire, no spheres) -> the wave
 WAVE_FIRE, WAVE_STAM, WAVE_SA, WAVE_LEVEL = 179, 100, 70, 10   # DS3 bullet 5280904: 179 fire, level 10 knockdown
@@ -260,7 +261,9 @@ def build_anibnd(sf) -> object:
     jt(a, 0.0, KNEEL_TURN[0], 7)
     jt(a, KNEEL_TURN[1], end, 7)
     add_event(sf, a, KNEEL_TURN[0], KNEEL_TURN[1], t[224], floats={0: KNEEL_TURN[2]})
-    add_event(sf, a, 0.0, 0.033, t[401], {0: SP_TRANSITION})
+    # 53700 a little after the start: the map script (tools/gwyn_event.py) reads it as "the forced kneel really
+    # plays"; a forced 3028 cut by a hit reaction in its first frame (tests 6 and 7, 2026-12-06) must not give it
+    add_event(sf, a, KNEEL_MARK_S, KNEEL_MARK_S + 0.033, t[401], {0: SP_TRANSITION})
     jt(a, 3.533, end, 79)
     jt(a, 3.667, end, 23)
     jt(a, 3.667, end, 78)

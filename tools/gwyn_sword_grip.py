@@ -42,6 +42,17 @@ DS3_DIR = ROOT / "work" / "boss_port" / "nr_ds3c5280" / "anibnd"
 CLIP_DSR, CLIP_DS3 = "a00_3029.hkx", "a000_020005.hkx"
 DSR_HAND, DSR_SWORD = "R Hand", "R_weapon"
 DS3_HAND, DS3_SWORD = "R_Hand", "R_Weapon001"
+TILT_DEG = 40.0                 # tip forward (Blender: 20 too little, 30 partial, 35-40 clears the skirt; player test 7: 35 still looked back)
+TILT_MID_S = 1.75               # mid-hold frame that defines the tilt axis
+PLUNGE_DEG, PLUNGE_ARC = 24.0, (3.2, 3.73)  # player 2026-12-06: start slightly forward, the tip comes toward him
+                                           # during the drive (hands top ~3.2 s) so the plunge (3.73 s) is vertical
+                                           # (the untilted blade leans ~23.6 deg back there); vertical afterwards
+TILT_IN, TILT_OUT = (0.6, 1.0), (5.4, 6.0)  # ramps (s); kept through the plunge (~3.73 s, player test 7: it looked driven in backward), off before the turn back (6.0-7.0 s)
+
+
+def smoothstep(a: float, b: float, t):
+    x = np.clip((t - a) / (b - a), 0.0, 1.0)
+    return x * x * (3.0 - 2.0 * x)
 
 
 def load_clip(cls, path, comp=None):
@@ -53,6 +64,7 @@ def load_clip(cls, path, comp=None):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--tilt", type=float, default=TILT_DEG, help="hold tilt, tip forward (deg); 0 = turn only")
     args = ap.parse_args(argv)
 
     load_havok()
@@ -104,14 +116,39 @@ def main(argv=None) -> int:
         before = float(np.degrees((Gd0.inv() * R.from_quat(Q[:, ds])).magnitude()).max())
         Gd = K.inv() * Ge * Ge[0].inv() * K * Gd0
         turn = np.degrees((Gd0.inv() * Gd).magnitude())
+        # blade direction in model space: the blade dummypolys 11 -> 12 run along -Z in the bind pose (flver)
+        _, rRot = to_model_space(dp, dref[0][None], dref[1][None])
+        blade_local = rRot[ds][0].inv().apply([0.0, 0.0, -1.0])
+        # Hold tilt (player test 5, 2026-12-06): while he holds the reversed sword before the plunge (~0.7-2.8 s)
+        # the blade leans ~22 deg back toward his legs and sits in the skirt (Blender check,
+        # work/blender/gwyn_3029_skirt/reports/skirt.md). Tip forward by args.tilt deg in model space, about the
+        # axis that turns the mid-hold blade toward straight down (Havok model space is Y-up), so 35 deg ends
+        # ~13 deg forward of vertical. Weight 0 at the plunge (3.73 s), so the plunge stays as it was.
+        kmid = int(round(TILT_MID_S * 30))
+        bmid = (dRot[dh][kmid] * Gd[kmid]).apply(blade_local)
+        axis = np.cross(bmid, [0.0, -1.0, 0.0])
+        axis /= np.linalg.norm(axis)
+        tt = np.arange(F) / 30.0
+        w = np.minimum(smoothstep(TILT_IN[0], TILT_IN[1], tt), 1.0 - smoothstep(TILT_OUT[0], TILT_OUT[1], tt))
+        deg = args.tilt + (PLUNGE_DEG - args.tilt) * smoothstep(PLUNGE_ARC[0], PLUNGE_ARC[1], tt)
+        Rt = R.from_rotvec(np.outer(w * np.radians(deg), axis))
+        Gd = dRot[dh].inv() * Rt * dRot[dh] * Gd
+        hback = np.array([bmid[0], 0.0, bmid[2]])
+        hback /= np.linalg.norm(hback)
+        print(f"hold tilt {args.tilt:.0f} deg, ramps {TILT_IN} / {TILT_OUT} s; lean = deg from straight down, "
+              f"+ back toward the legs, - forward")
+        for k in list(range(0, F, 15)):
+            if not 0.5 <= k / 30 <= 4.0:
+                continue
+            for tag, g in (("before", Rt[k].inv() * dRot[dh][k] * Gd[k]), ("now", dRot[dh][k] * Gd[k])):
+                b = g.apply(blade_local)
+                lean = np.degrees(np.arctan2(float(np.dot(b, hback)), -b[1]))
+                print(f"  t={k / 30:4.2f} s w={w[k]:.2f} {tag:6s} lean {lean:+6.1f} deg, up-component {b[1]:+.2f}")
         print(f"{CLIP_DSR}: {F} frames; hand offset DS3->DSR constant within {spread:.2f} deg; "
               f"{DSR_SWORD} turn in the hand before: max {before:.1f} deg, now: max {turn.max():.1f} deg "
               f"(at {np.argmax(turn) / 30:.2f} s)")
         if spread > 3.0:  # a plain port: 0.5 deg; after this script's own spline pass 1.0 deg
             raise RuntimeError("hand offset is not constant - the clip is not a plain port of " + CLIP_DS3)
-        # blade direction in model space: the blade dummypolys 11 -> 12 run along -Z in the bind pose (flver)
-        _, rRot = to_model_space(dp, dref[0][None], dref[1][None])
-        blade_local = rRot[ds][0].inv().apply([0.0, 0.0, -1.0])
         for k in list(range(0, F, 30)) + [int(round(3.73 * 30))]:
             old = (dRot[dh][k] * Gd0).apply(blade_local)
             new = (dRot[dh][k] * Gd[k]).apply(blade_local)
