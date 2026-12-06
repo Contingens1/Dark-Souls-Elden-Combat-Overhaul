@@ -4,6 +4,8 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 06.12, **1t (przysiad na kości Master):** gracz: przysiad wygląda lepiej. Wysokość bez zmian (1,14 / 1,17 m).
+  Przeskok stopy przy szczycie zostaje, także przy skoku z miejsca, zawsze w tym samym miejscu.
 - 06.12, **1s (skok: TakeoffDip i wysokość z tabeli klipu):** wysokość 1,14 / 1,17 / 1,17 m (z miejsca / bieg /
   sprint; ER 1,13 / 1,17 / 1,18), oderwanie ok. 0,22 s. Gracz: wysokość lepsza. Zostaje: początek wznoszenia z
   miejsca wygląda źle (stopy w przysiadzie, W-40) i przeskok stopy przy szczycie.
