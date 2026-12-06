@@ -291,7 +291,12 @@ static void PhysProbeTick();            // nizej, sonda fizyki skoku (tylko odcz
 static void EnemyProbeTick();           // below: enemy attack probe (read-only, ER_DIAG)
 #if ER_DIAG == 1
 static void FallProbeTick();            // below: fall damage probe (read-only, dev builds)
-namespace dbgpanel { static void Tick(float dt); }  // debug_panel.h (Ctrl+Alt+digit test panel, ER_DIAG=1 only)
+#endif
+#if ER_DIAG != 0
+// debug_panel.h: Ctrl+Alt+digit test panel. Dev builds: always on; tester build (ER_DIAG=2): only with [Debug] Panel=1
+// (cheats and the arena reset change the save). Never in the release DLL.
+namespace dbgpanel { static void Tick(float dt); }
+static bool g_debugPanelOn = ER_DIAG == 1;
 #endif
 static void HangProbeTick(const BYTE* ctx, void* p3);  // below: frozen-player probe (read-only, ER_DIAG)
 static void HangRepairTick(void* p3);                    // below: move-flag watch and repair ([Fixes] HangRepair)
@@ -908,6 +913,10 @@ static void LoadConfigIni() {
     g_pickupMoveOn = GetPrivateProfileIntA("Items", "PickupWhileMoving", 0, iniPath) != 0;
     g_drinkStageBlendMs = GetPrivateProfileIntA("Items", "DrinkStageBlend", -1, iniPath);
     Log("config: PickupWhileMoving=%d DrinkStageBlend=%d ms", g_pickupMoveOn ? 1 : 0, g_drinkStageBlendMs);
+#if ER_DIAG != 0
+    g_debugPanelOn = GetPrivateProfileIntA("Debug", "Panel", ER_DIAG == 1 ? 1 : 0, iniPath) != 0;
+    Log("config: [Debug] Panel=%d (Ctrl+Alt+digit test panel)", g_debugPanelOn ? 1 : 0);
+#endif
     g_hangRepairOn = GetPrivateProfileIntA("Fixes", "HangRepair", 1, iniPath) != 0;
     g_hangRepairV2On = GetPrivateProfileIntA("Fixes", "HangRepairV2", 0, iniPath) != 0;
     g_attackFaceOn = GetPrivateProfileIntA("Roll", "AttackFaceTarget", 0, iniPath) != 0;
@@ -2312,7 +2321,9 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     if (kDiag) { PhysProbeTick(); EnemyProbeTick(); HangProbeTick(static_cast<const BYTE*>(ctx), p3); }
 #if ER_DIAG == 1
     FallProbeTick();
-    dbgpanel::Tick(dt);
+#endif
+#if ER_DIAG != 0
+    if (g_debugPanelOn) dbgpanel::Tick(dt);
 #endif
     if (!g_origJump) AirAttackTick(dt);
     if (kDiag) {  // F8 = znacznik w logu (podzial testu na kroki)
@@ -5023,7 +5034,7 @@ static DWORD WINAPI PadDiagThread(LPVOID) {
     }
 }
 
-#if ER_DIAG == 1
+#if ER_DIAG != 0
 #include "debug_panel.h"
 #endif
 

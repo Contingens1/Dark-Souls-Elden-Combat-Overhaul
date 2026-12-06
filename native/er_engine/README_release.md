@@ -56,6 +56,7 @@ Wersja testowa (pre-release).
 - **Przenikanie przez ściany na początku skoku** jest teraz przełącznikiem i domyślnie jest **wyłączone**. Skok zaczęty tuż przy ścianie przechodził przez nią (także przez zamknięte drzwi i mgłę bossa). Kto chce tego używać do skrótów, włącza je w `Setup.bat`.
 - **Zakładka „Inne mody”** — dodajesz folder moda graficznego (albo innego moda do Mod Engine 2) lub jego DLL i gra ładuje go razem z tym modem. Narzędzie pokazuje, czy oba mody zmieniają te same pliki. Wtedy gra bierze je z tego moda. Mody graficzne (tekstury, modele) zwykle nie mają wspólnych plików z tym modem.
 - Pliki moda leżą teraz w folderach `files\movement` (ruch), `files\bosses` (bossowie), `files\params` i `files\player` (warianty dla pól „przywróć z oryginalnej gry”).
+- **Panel testowy** dla trybu z logiem (`Launch_with_logs.bat`): skróty Ctrl+Alt+cyfra, domyślnie wyłączony. Opis w sekcji „Zgłaszanie błędów”.
 - Aktualizacja z 0.5.7: ustawienie `DamagePercent` znika, obrażenia od upadku zmieniają się na 75%. Pozostałe Twoje ustawienia zostają, wariant to Normal.
 
 ## Nowe w 0.5.7
@@ -94,6 +95,21 @@ Gdy coś działa źle (np. postać się zawiesza), uruchom grę plikiem **`Launc
 2. Po wyjściu z gry wyślij plik **`bin\er_engine.log`** z folderu moda (np. w zgłoszeniu na GitHubie) i napisz, co się stało i mniej więcej kiedy. Poprzednie uruchomienie zostaje w `bin\er_engine.prev.log`.
 
 Log zawiera tylko zdarzenia z gry (animacje, przyciski, pozycje postaci), bez danych osobistych. `Launch_with_logs.bat` korzysta z Mod Engine 2 wskazanego w `Setup.bat`, więc najpierw raz uruchom `Setup.bat`.
+
+### Panel testowy *(od 0.5.8, tylko z `Launch_with_logs.bat`)*
+
+Skróty do szybkiego sprawdzania rzeczy w grze. Domyślnie wyłączony: włącz go w `bin\er_engine.ini`, sekcja `[Debug]`, `Panel=1`. **Uwaga:** nieśmiertelność, zabijanie jednym ciosem i reset areny zmieniają Twój zapis gry (np. pokonany boss wraca). Najlepiej używaj panelu na osobnej postaci.
+
+Wszystkie skróty to **Ctrl+Alt+cyfra**, przy aktywnym oknie gry. Ekranu panel nie ma, potwierdza dźwiękiem: wysoki = włączone lub zrobione, niski = wyłączone, długi bardzo niski = nie udało się.
+
+| Skrót | Co robi |
+|---|---|
+| Ctrl+Alt+1 | latanie przez ściany (noclip); `PageUp` w górę, `PageDown` w dół, `Home` szybciej, `End` wolniej |
+| Ctrl+Alt+3 / 4 | postać nie umiera / każdy cios zabija |
+| Ctrl+Alt+5 / 6 | wrogowie stoją w miejscu / wrogowie nie atakują |
+| Ctrl+Alt+7 / 8 | zapisz pozycję / wróć na zapisaną pozycję (na tej samej mapie) |
+| Ctrl+Alt+9 | reset areny: pokonany boss wraca, przeniesienie do ostatniego ogniska |
+| Ctrl+Alt+0 | zapisz stan panelu w logu |
 
 ## Linux *(eksperymentalnie, od 0.5.5)*
 

@@ -1,4 +1,5 @@
-// Debug panel for player tests (ER_DIAG=1 builds only; included from er_engine.cpp, never in release).
+// Debug panel for player tests (included from er_engine.cpp in ER_DIAG=1 and ER_DIAG=2 builds, never in release;
+// the tester build ER_DIAG=2 runs it only with [Debug] Panel=1 in er_engine.ini).
 // Keyboard only: every shortcut is Ctrl+Alt+<key>, active while the game window has focus.
 //   1 noclip (gravity scale 0 + no map collision + height lock; PageUp / PageDown = up / down while on)
 //   2 hitboxes, PAUSED (kHitboxEnabled = false: only reports "unavailable"; the game's own debug draw: CHR DBG object byte "All Draw Hit" + ChrFlags2.DrawHit on the player and every EnemyIns)
