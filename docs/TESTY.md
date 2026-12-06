@@ -1,6 +1,6 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-05. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-06. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
@@ -10,8 +10,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 2 | Gwyn: przejście do fazy 2 | 10–15 min | kiedy chcesz |
 | 3 | Centipede: czy mackę da się trafić | 5 min | kiedy chcesz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
-
-Obecnego skoku w DSR już nie testujemy ani nie stroimy (03.12): następny test skoku będzie po nowym module lotu.
 
 ## TERAZ
 

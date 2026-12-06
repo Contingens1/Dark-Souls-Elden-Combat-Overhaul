@@ -4,6 +4,9 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 06.12, **1s (skok: TakeoffDip i wysokość z tabeli klipu):** wysokość 1,14 / 1,17 / 1,17 m (z miejsca / bieg /
+  sprint; ER 1,13 / 1,17 / 1,18), oderwanie ok. 0,22 s. Gracz: wysokość lepsza. Zostaje: początek wznoszenia z
+  miejsca wygląda źle (stopy w przysiadzie, W-40) i przeskok stopy przy szczycie.
 - 05.12, **1f (wybór przeciwnika):** `c4050` (gracz: Kaiden Sellsword). `c4200` i `c5240`: skrypt AI odczytany
   niedokładnie, ich analizom nie ufać.
 - 05.12, **test 1u (drugi unik po poprawce):** gracz: kolejkowanie działa. Bez DLL 9/10 szybkich kliknięć na końcu

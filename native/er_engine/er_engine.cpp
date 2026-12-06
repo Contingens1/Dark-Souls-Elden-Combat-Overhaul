@@ -823,6 +823,11 @@ static float g_jumpFallG = 16.f;
 static float JumpFallGFor(int) { return g_jumpFallG > 0.f ? g_jumpFallG : 0.f; }
 static int g_jumpReleaseMs = 400;       // [Jump] ReleaseBrake: ms from full horizontal speed down to ReleaseKeep (stick released)
 static float g_jumpReleaseKeep = 0.4f;  // [Jump] ReleaseKeep: share of a run / sprint jump's speed kept with the stick released
+// [Jump] TakeoffDip (2026-12-05, W-29): the ER clips 900-902 first drop the root ~0.3 m (crouch) and lift off when it
+// is back at 0 (~0.233 s; ER 0.21 s, peak 1.13 m). In DSR the ground blocks the drop, so the clip's rise started from
+// the ground at ~0.12 s and peaked at ~1.38 m. On: the vertical speed stays 0 while the summed clip root y is below
+// 0, at the crossing only the surplus goes through (see JumpClipFallBrake).
+static bool g_jumpTakeoffDip = true;
 
 // [Bosses] two-phase bosses (see BossPhasesTick): phase 1 ends at HP 0, the DLL keeps the boss alive until the
 // transition animations of its package have played.
@@ -999,8 +1004,9 @@ static void LoadConfigIni() {
         int keep = GetPrivateProfileIntA("Jump", "ReleaseKeep", 40, iniPath);
         g_jumpReleaseKeep = (keep < 0 || keep > 100 ? 40 : keep) / 100.f;
     }
-    Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 ReleaseBrake=%d ms ReleaseKeep=%.0f%%", g_jumpAirModeOn ? 1 : 0,
-        g_jumpFallG, g_jumpReleaseMs, g_jumpReleaseKeep * 100.f);
+    g_jumpTakeoffDip = GetPrivateProfileIntA("Jump", "TakeoffDip", 1, iniPath) != 0;
+    Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 ReleaseBrake=%d ms ReleaseKeep=%.0f%% TakeoffDip=%d",
+        g_jumpAirModeOn ? 1 : 0, g_jumpFallG, g_jumpReleaseMs, g_jumpReleaseKeep * 100.f, g_jumpTakeoffDip ? 1 : 0);
     {   // [Original]: whole features back to the game (launcher switches); they override the detailed keys above.
         auto orig = [&](const char* key) { return GetPrivateProfileIntA("Original", key, 0, iniPath) != 0; };
         const bool cam = orig("Camera"), roll = orig("LockOnRoll"), lock = orig("LockOn"), stam = orig("Stamina"),
@@ -3686,7 +3692,38 @@ struct JumpFallState {
     float h;          // kept share of the root motion's horizontal speed (ReleaseBrake)
     float raw[3];     // the clip's root-motion velocity of the last step, before h, u and the parabola
     float u[2];       // air-control velocity (x, z)
+    float dipY;       // TakeoffDip: summed clip root y (m) since the jump start
+    bool dipDone;     // TakeoffDip: crossed 0 (or timed out); the clip's vertical motion goes through
+    float clk;        // TakeoffDip: s since the jump start, summed physics steps (GetTickCount is too coarse)
+    float y0;         // TakeoffDip: character y at the first step (ground height of the take-off)
+    bool y0Ok;
+    bool riseOff;     // TakeoffDip: the rise stopped following the clip table (blocked, see JumpClipFallBrake)
 };
+constexpr DWORD kTakeoffDipMaxMs = 450;  // TakeoffDip gives up after this (clips cross 0 at ~233 ms)
+
+// Root y (m) of the ER jump clips at 30 Hz, Havok frame i at i/30 s (work\log_tools\er_clip_gravity.py on
+// c0000_a00_lo.anibnd.dcx, 06.12, minus the extra leading 0 of motion_run(): Blender check 06.12, blender_skok.md).
+// Test 1s (06.12, W-39): after the lift-off the game passed only ~4.5 m/s of 901's 9.7 m/s (0.23-0.36 s), peak 0.64 m
+// instead of 1.13 m; 900 / 902 went through (1.08 m). From the lift-off to the apex the DLL now follows this table.
+constexpr int kJumpClipFrames = 16;  // up to the peak (frame 15 = 0.50 s)
+static const float kJumpClipY[3][kJumpClipFrames] = {
+    {0.000f, -0.113f, -0.223f, -0.279f, -0.294f, -0.216f, -0.010f, 0.221f, 0.456f, 0.678f, 0.877f, 1.018f, 1.099f,
+     1.146f, 1.164f, 1.164f},  // 900 sprint
+    {0.000f, -0.128f, -0.282f, -0.338f, -0.362f, -0.319f, -0.095f, 0.230f, 0.548f, 0.784f, 0.948f, 1.033f, 1.084f,
+     1.115f, 1.129f, 1.133f},  // 901 standing
+    {0.000f, -0.150f, -0.286f, -0.321f, -0.308f, -0.224f, -0.012f, 0.294f, 0.575f, 0.801f, 0.967f, 1.065f, 1.115f,
+     1.148f, 1.164f, 1.162f},  // 902 run
+};
+// clip root y at s seconds (linear between frames); false past the table or for another anim
+static bool JumpClipY(int anim, float s, float* out) {
+    if (anim < 900 || anim > 902 || s < 0.f) return false;
+    float f = s * 30.f;
+    int i = static_cast<int>(f);
+    if (i >= kJumpClipFrames - 1) return false;
+    const float* y = kJumpClipY[anim - 900];
+    *out = y[i] + (y[i + 1] - y[i]) * (f - i);
+    return true;
+}
 static JumpFallState g_jf = {};
 
 static bool JumpFallCurrent() { return g_momJumpAt && g_jf.jumpAt == g_momJumpAt; }
@@ -5119,6 +5156,7 @@ static void JumpClipFallBrake(BYTE* posData, float* out) {
         auto v = reinterpret_cast<float*>(proxy + 0x60);
         g_jf.raw[0] = v[0]; g_jf.raw[1] = v[1]; g_jf.raw[2] = v[2];
         g_jf.rawOk = true;
+        if (!g_jf.y0Ok) { g_jf.y0 = PhysF(posData, 0x14); g_jf.y0Ok = true; }
         DWORD t = GetTickCount() - g_momJumpAt;
         float h = JumpReleaseStep(dt);
         if (t >= kAirFromMs) JumpAirCtlStep(PhysF(posData, 0x4), dt);  // not in the take-off crouch
@@ -5133,9 +5171,42 @@ static void JumpClipFallBrake(BYTE* posData, float* out) {
             if (l > cap && l > 1e-4f) { v[0] *= cap / l; v[2] *= cap / l; }
         }
         if (out) { out[0] = v[0]; out[2] = v[2]; }
+        // TakeoffDip: hold the character on the ground through the clip's crouch, lift off where the clip's root is
+        // back at the start height (no-op for a clip that never dips)
+        if (g_jumpTakeoffDip && !g_jf.dipDone && !g_jf.apex) {
+            g_jf.dipY += g_jf.raw[1] * dt;
+            if (g_jf.dipY < 0.f && t < kTakeoffDipMaxMs) {
+                v[1] = 0.f;
+            } else {
+                if (g_jf.dipY > 0.f && g_jf.dipY < g_jf.raw[1] * dt) v[1] = g_jf.dipY / dt;  // surplus only
+                g_jf.dipDone = true;
+                if (kDiag)
+                    Log("[%7lu ms] jump takeoff dip: lift-off at +%lu ms (anim %d, clip vy %.2f, sent %.2f, sum %.3f m)",
+                        GetTickCount() - g_t0, t, g_jf.anim, g_jf.raw[1], v[1], g_jf.dipY);
+            }
+            if (out) out[1] = v[1];
+        } else if (g_jumpTakeoffDip && g_jf.dipDone && !g_jf.apex && !g_jf.riseOff && g_jf.y0Ok) {
+            // rise: follow the clip's height from the take-off ground (the game cut 901's rise, W-39)
+            float target = 0.f;
+            bool inTable = JumpClipY(g_jf.anim, g_jf.clk + dt, &target);
+            target = fmaxf(target, 0.f);  // the ground: a lift-off before the clip's crossing waits for it
+            float y = PhysF(posData, 0x14) - g_jf.y0;
+            if (!inTable || y < target - 0.35f) {  // past the table or blocked (ceiling / ledge): the clip again
+                g_jf.riseOff = true;
+                if (kDiag)
+                    Log("[%7lu ms] jump takeoff dip: rise by the clip ends at +%lu ms (height %.2f m, %s)",
+                        GetTickCount() - g_t0, t, y, inTable ? "blocked" : "end of the table");
+            } else {
+                v[1] = fminf(fmaxf((target - y) / dt, -2.f), 12.f);
+                if (out) out[1] = v[1];
+            }
+        }
+        g_jf.clk += dt;
         const float g = JumpFallGFor(g_jf.anim);
         if (g > 0.f && g_jumpAir) {
-            if (!g_jf.apex && t >= kJumpFallApexFromMs && v[1] <= 0.f) {
+            // the clip's own vertical speed (v[1] is 0 while TakeoffDip holds the crouch)
+            if (!g_jf.apex && t >= kJumpFallApexFromMs && g_jf.raw[1] <= 0.f &&
+                (!g_jumpTakeoffDip || g_jf.dipDone)) {
                 g_jf.apex = true;
                 g_jf.tau = 0.f;
                 if (kDiag)

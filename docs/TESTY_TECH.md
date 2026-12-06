@@ -3,7 +3,15 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
-## Opisy testów czekających (L, Gwyn, Centipede, Linux)
+## Opisy testów czekających (1s, L, Gwyn, Centipede, Linux)
+
+1s. **Skok: TakeoffDip (DLL dev 06.12, W-29).** Log: `config: ... TakeoffDip=1`; przy każdym skoku
+`jump takeoff dip: lift-off at +N ms` (oczekiwane N ok. 210-240, `sum` mały dodatni) i potem `jump fall gravity: apex`.
+Wysokość: `work\log_tools\jump_summary.py <log> <od> <do>`, oczekiwane ok. 1,13-1,16 m dla 900 / 901 / 902
+(pierwsza próba: 901 0,64 m, 900/902 1,08 m, W-39). Druga wersja: od oderwania do 0,5 s pion z tabeli klipu
+(`kJumpClipY`); wpis `rise by the clip ends at +N ms` normalnie ok. 500 ms; wcześniej = zablokowane (sufit). Jeśli stopy wiszą w
+przysiadzie (W-29, `work\analizy\wybicie_stopy\reports\stopy.md`): następny krok to spadek na miednicę w klipach
+900-902 (migawka i zgoda gracza). Wycofanie: `TakeoffDip=0` w ini.
 
 L. **Launcher z przełącznikami „przywróć z oryginalnej gry” — paczka 0.5.8 (nie nocna, przebudowana 23.11 wieczorem).** Rozpakuj `dist\release\ER-Inspired_DSR_Remake_v0.5.8.zip` do NOWEGO folderu (stary z poprzedniej 0.5.8 usuń), uruchom `Setup.bat`. Zaliczone 23.11: gra startuje (Normal), wykrywanie wspólnych plików z innym modem działa.
    - Okno: trzy zakładki (Mod Engine 2, Rozgrywka, Inne mody). W „Rozgrywka”: Normal / Easy, 9 pól „Przywróć z oryginalnej gry” (opis po najechaniu), „Przenikanie przez ściany na początku skoku”, aktualizacje.
