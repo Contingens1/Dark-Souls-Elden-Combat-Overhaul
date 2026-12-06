@@ -820,13 +820,16 @@ static bool g_origJump = false;         // [Original] Jump: no jump from standst
 static bool g_origAtkSpeed = false;     // [Original] AttackSpeed: no attack animation speed-up (AttackSpeedOnPlayAnim)
 static bool g_jumpWallClip = false;     // [Jump] WallClip: map collision off in the take-off crouch (walls / doors / fog can be passed)
 static bool g_jumpAirModeOn = true;     // [Jump] AirMode: Havok air movement during the ER jump (see PhysPrepDetour)
-// [Jump] FallGravity: one gravity (m/s^2) for the whole air phase of every jump (900 / 901 / 902 from the clip's apex
-// to the landing) and of the jump attacks (AirGravity), 0 = off (clip + engine, attacks kAirAtkGravity).
-// Test 30.11 01:12 with 12: the run jump landed as with the clip (1.03 s) but the sprint jump too late (1.06-1.08 s
-// instead of 0.89-0.91 s). User decision (30.11): one consistent gravity rather than one per jump; 16 = the jump
-// attacks' tested value (kAirAtkGravity).
+// [Jump] FallGravity: the gravity (m/s^2) of a free fall in the air: the jump's tail past its profile (see
+// JumpProfileVy) and the jump attacks (AirGravity); with FallCurve=0 also the parabola from the jump's apex.
+// 0 = off (FallCurve=0: clip + engine; attacks kAirAtkGravity). Test 30.11 01:12 with 12: the sprint jump landed
+// too late. User decision (30.11): one consistent gravity rather than one per jump; 16 = the jump attacks' tested
+// value (kAirAtkGravity).
 static float g_jumpFallG = 16.f;
-static float JumpFallGFor(int) { return g_jumpFallG > 0.f ? g_jumpFallG : 0.f; }
+// [Jump] FallCurve (2026-12-06, plan PLAN_KRZYWA_OPADANIA): 1 = the jump's height follows the ER clip from the
+// take-off to the end of its fall (a short hang at the apex, then 6-7 m/s down, as in Elden Ring: W-59), 0 = the
+// clip only up to the apex, then the FallGravity parabola (the behaviour of 0.5.8 before this).
+static bool g_jumpFallCurve = true;
 static int g_jumpReleaseMs = 400;       // [Jump] ReleaseBrake: ms from full horizontal speed down to ReleaseKeep (stick released)
 static float g_jumpReleaseKeep = 0.4f;  // [Jump] ReleaseKeep: share of a run / sprint jump's speed kept with the stick released
 // [Jump] TakeoffDip (2026-12-05, W-29): the ER clips 900-902 first drop the root ~0.3 m (crouch) and lift off when it
@@ -1015,8 +1018,10 @@ static void LoadConfigIni() {
         g_jumpReleaseKeep = (keep < 0 || keep > 100 ? 40 : keep) / 100.f;
     }
     g_jumpTakeoffDip = GetPrivateProfileIntA("Jump", "TakeoffDip", 1, iniPath) != 0;
-    Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 ReleaseBrake=%d ms ReleaseKeep=%.0f%% TakeoffDip=%d",
-        g_jumpAirModeOn ? 1 : 0, g_jumpFallG, g_jumpReleaseMs, g_jumpReleaseKeep * 100.f, g_jumpTakeoffDip ? 1 : 0);
+    g_jumpFallCurve = GetPrivateProfileIntA("Jump", "FallCurve", 1, iniPath) != 0;
+    Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 FallCurve=%d ReleaseBrake=%d ms ReleaseKeep=%.0f%% TakeoffDip=%d%s",
+        g_jumpAirModeOn ? 1 : 0, g_jumpFallG, g_jumpFallCurve ? 1 : 0, g_jumpReleaseMs, g_jumpReleaseKeep * 100.f,
+        g_jumpTakeoffDip ? 1 : 0, g_jumpTakeoffDip ? "" : " (no jump profile: TakeoffDip aligns it)");
     {   // [Original]: whole features back to the game (launcher switches); they override the detailed keys above.
         auto orig = [&](const char* key) { return GetPrivateProfileIntA("Original", key, 0, iniPath) != 0; };
         const bool cam = orig("Camera"), roll = orig("LockOnRoll"), lock = orig("LockOn"), stam = orig("Stamina"),
@@ -3700,14 +3705,15 @@ static bool g_momAtk = false;           // rozped przejety przez atak z wyskoku 
 static bool g_momAtkAir = false;        // po przejeciu postac byla juz w powietrzu (+0x32 = 0)
 static float g_momG = kMomGravity;
 
-// Jump physics after the test of 2026-11-30 (902 with the gravity-off window JT27 stretched to 0.72 s):
-// - FallGravity: the ER clip's descent is an animator curve keyed at 30 Hz (-1.0 -> -2.0 -> -3.3 -> -4.9 m/s in steps
-//   of 33 ms, 40-90 m/s^2), which looked jerky; the longer JT27 also let the game cut the clip at 0.687 s (the 0.70 s
-//   interrupt window with the stick held) 47 ms before the fall pose 1550 started, so the arms snapped to the base
-//   pose. JT27 is back at 0.64 s, and from the clip's apex the DLL sets the vertical speed itself: one parabola with
-//   g_jumpFallG until the landing (the clip keeps only the pose). Apex = first step from kJumpFallApexFromMs with
-//   the clip's vertical speed <= 0 (the take-off crouch also dips, ~vy -4 at +31 ms). Test 30.11 ~00:57: arms OK,
-//   effective gravity after the hand-over 12.9 m/s^2 (no engine gravity on top).
+// Jump physics (tests of 30.11 and 06.12):
+// - Vertical profile ([Jump] FallCurve, 06.12, W-59): in Elden Ring the jump's height over time is the clip's root
+//   motion (the ER movement recording matches it: a short hang at the apex, then 6-7 m/s down, back at the take-off
+//   height ~0.30 s after the apex). The DLL drives the vertical speed by one profile from the lift-off to the landing:
+//   the clip's table (jump_clip_table.h, tools/gen_jump_clip_table.py) on a monotone cubic, so the speed changes
+//   smoothly per physics step (the clip's own 30 Hz speed steps looked jerky in the test of 30.11), then a ballistic
+//   tail with FallGravity. Both places that write the vertical speed use it on one clock (g_jf.clk): JumpClipFallBrake
+//   while the game's gravity is off (JT27), AirMomentumTick after it. FallCurve=0 ends the table at the apex, so the
+//   tail is the FallGravity parabola of 0.5.8. The profile needs TakeoffDip (it aligns the clip with the lift-off).
 // - Air control by velocity: in air mode (+0x6D = 1) Havok integrates the proxy velocity and overwrites the position
 //   AirControlTick nudged (test 30.11: standing jump with W held from +172 ms, x / z unchanged until 0.73 s, then the
 //   momentum got the whole 2 m/s drift at once = "nothing, then a jump at the end"). Now u, an extra horizontal
@@ -3716,51 +3722,55 @@ static float g_momG = kMomGravity;
 // - ReleaseBrake / ReleaseKeep: the root motion of 900 / 902 kept the full distance with the stick released. h = the
 //   kept share of the root motion goes from 1 to g_jumpReleaseKeep over g_jumpReleaseMs (the first version went to 0
 //   in 300 ms: the character froze in the air) and back at half that rate when the stick is held again.
-constexpr DWORD kJumpFallApexFromMs = 250;
 constexpr float kJumpReleaseStick = 0.2f;
 constexpr float kAirCtlAccel = 6.0f;    // m/s^2 toward the stick's drift velocity
 constexpr float kAirCtlRelease = 3.0f;  // m/s^2 back to 0 with the stick released (a tap keeps drifting a little)
 struct JumpFallState {
     DWORD jumpAt;     // g_momJumpAt this state belongs to
     int anim;
-    bool apex;        // vertical speed set by the DLL from the apex on
     bool released;    // stick released at least once (log)
     bool rawOk;       // raw holds this jump's root motion (ChrVelDetour ran)
-    float tau;        // s since the apex
-    float vy;         // last vertical speed written
     float h;          // kept share of the root motion's horizontal speed (ReleaseBrake)
-    float raw[3];     // the clip's root-motion velocity of the last step, before h, u and the parabola
+    float raw[3];     // the clip's root-motion velocity of the last step, before h, u and the profile
     float u[2];       // air-control velocity (x, z)
     float dipY;       // TakeoffDip: summed clip root y (m) since the jump start
-    bool dipDone;     // TakeoffDip: crossed 0 (or timed out); the clip's vertical motion goes through
-    float clk;        // TakeoffDip: s since the jump start, summed physics steps (GetTickCount is too coarse)
-    float y0;         // TakeoffDip: character y at the first step (ground height of the take-off)
+    bool dipDone;     // TakeoffDip: crossed 0 (or timed out); the profile takes the vertical over
+    float clk;        // s since the jump start, summed physics / tick steps (GetTickCount is too coarse)
+    float y0;         // character y at the first step (ground height of the take-off)
     bool y0Ok;
-    bool riseOff;     // TakeoffDip: the rise stopped following the clip table (blocked, see JumpClipFallBrake)
+    // vertical profile (JumpProfileVy)
+    bool prof;        // the profile drives the vertical speed now
+    bool profUsed;    // it did in this jump (summary at the end)
+    bool tail;        // past the table (or blocked): ballistic with FallGravity
+    bool blocked;     // left the table early: the character fell behind it by kJumpProfBlockedM (ceiling, ledge)
+    int steps;        // profile steps written
+    float vy;         // last vertical speed written
+    float maxDv;      // largest change of vy between two steps, the lift-off step excluded (log)
+    float yMax;       // highest point above the take-off (log)
+    float tLift, tApex, tTail;  // clock at the lift-off, the highest point and the tail's start (log; tTail < 0: none)
 };
-constexpr DWORD kTakeoffDipMaxMs = 450;  // TakeoffDip gives up after this (clips cross 0 at ~233 ms)
+constexpr DWORD kTakeoffDipMaxMs = 450;    // TakeoffDip gives up after this (clips cross 0 at ~200 ms)
+constexpr float kJumpProfCorr = 3.0f;      // m/s: the position correction around the table's own speed
+constexpr float kJumpProfBlockedM = 0.35f; // m behind the table = blocked (the rise rule of 06.12)
+constexpr float kJumpProfMaxFall = 40.f;   // m/s
 
-// Root y (m) of the ER jump clips at 30 Hz, Havok frame i at i/30 s (work\log_tools\er_clip_gravity.py on
-// c0000_a00_lo.anibnd.dcx, 06.12, minus the extra leading 0 of motion_run(): Blender check 06.12, blender_skok.md).
-// Test 1s (06.12, W-39): after the lift-off the game passed only ~4.5 m/s of 901's 9.7 m/s (0.23-0.36 s), peak 0.64 m
-// instead of 1.13 m; 900 / 902 went through (1.08 m). From the lift-off to the apex the DLL now follows this table.
-constexpr int kJumpClipFrames = 16;  // up to the peak (frame 15 = 0.50 s)
-static const float kJumpClipY[3][kJumpClipFrames] = {
-    {0.000f, -0.113f, -0.223f, -0.279f, -0.294f, -0.216f, -0.010f, 0.221f, 0.456f, 0.678f, 0.877f, 1.018f, 1.099f,
-     1.146f, 1.164f, 1.164f},  // 900 sprint
-    {0.000f, -0.128f, -0.282f, -0.338f, -0.362f, -0.319f, -0.095f, 0.230f, 0.548f, 0.784f, 0.948f, 1.033f, 1.084f,
-     1.115f, 1.129f, 1.133f},  // 901 standing
-    {0.000f, -0.150f, -0.286f, -0.321f, -0.308f, -0.224f, -0.012f, 0.294f, 0.575f, 0.801f, 0.967f, 1.065f, 1.115f,
-     1.148f, 1.164f, 1.162f},  // 902 run
-};
-// clip root y at s seconds (linear between frames); false past the table or for another anim
-static bool JumpClipY(int anim, float s, float* out) {
-    if (anim < 900 || anim > 902 || s < 0.f) return false;
+#include "jump_clip_table.h"  // tools/gen_jump_clip_table.py
+
+// last table frame the profile follows: the end of the clip's fall (FallCurve=1) or its apex (FallCurve=0)
+static int JumpProfLast(int k) { return g_jumpFallCurve ? kJumpProfFrames[k] - 1 : kJumpProfApexFrame[k]; }
+
+// clip root y (m above the take-off) at s seconds since the jump start, monotone cubic between frames; false at or
+// past frame `last` (the caller's end of the table)
+static bool JumpProfAt(int k, float s, int last, float* out) {
+    if (k < 0 || k > 2 || s < 0.f) return false;
     float f = s * 30.f;
     int i = static_cast<int>(f);
-    if (i >= kJumpClipFrames - 1) return false;
-    const float* y = kJumpClipY[anim - 900];
-    *out = y[i] + (y[i + 1] - y[i]) * (f - i);
+    if (i >= last) return false;
+    float u = f - i, u2 = u * u, u3 = u2 * u;
+    const float* y = kJumpProfY[k];
+    const float* m = kJumpProfM[k];
+    *out = (2.f * u3 - 3.f * u2 + 1.f) * y[i] + (u3 - 2.f * u2 + u) * m[i] + (-2.f * u3 + 3.f * u2) * y[i + 1] +
+           (u3 - u2) * m[i + 1];
     return true;
 }
 static JumpFallState g_jf = {};
@@ -3773,6 +3783,65 @@ static void JumpFallBegin() {
     g_jf.jumpAt = g_momJumpAt;
     g_jf.anim = g_momAnim;
     g_jf.h = 1.f;
+    g_jf.tTail = -1.f;
+}
+
+// at the lift-off (TakeoffDip crossed the clip's 0): the profile takes the vertical over
+static void JumpProfileStart() {
+    if (!g_jumpTakeoffDip || !g_jf.y0Ok || g_jf.anim < 900 || g_jf.anim > 902) return;
+    if (!g_jumpFallCurve && g_jumpFallG <= 0.f) return;  // 0.5.8 with FallGravity=0: the clip and the engine only
+    g_jf.prof = g_jf.profUsed = true;
+    g_jf.tLift = g_jf.clk;
+}
+
+// One step of the jump's vertical profile: yRel = the character's height above the take-off now, dt = the step.
+// The clock g_jf.clk is the step's start; the caller advances it after. Writes *vy and returns true while the profile
+// drives; returns false (and ends it) when the tail has no gravity (FallGravity=0): the game takes the vertical over.
+static bool JumpProfileVy(float yRel, float dt, float* vy) {
+    const int k = g_jf.anim - 900;
+    float v = g_jf.vy;
+    if (!g_jf.tail) {
+        const int last = JumpProfLast(k);
+        float y1 = 0.f, yc = 0.f;
+        bool in = JumpProfAt(k, g_jf.clk + dt, last, &y1);
+        if (in && !JumpProfAt(k, g_jf.clk, last, &yc)) yc = y1;
+        float target = fmaxf(y1, 0.f);  // the ground: a lift-off before the clip's crossing waits for it
+        if (in && yRel >= target - kJumpProfBlockedM) {
+            float vt = (y1 - yc) / dt;  // the table's own speed over this step
+            v = fminf(fmaxf((target - yRel) / dt, vt - kJumpProfCorr), vt + kJumpProfCorr);
+        } else {
+            g_jf.tail = true;
+            g_jf.blocked = in;
+            g_jf.tTail = g_jf.clk;
+            // continuous from the last step; blocked in the rise (ceiling): from 0; FallCurve=0: the parabola from 0
+            v = g_jf.blocked ? fminf(g_jf.vy, 0.f) : (g_jumpFallCurve ? g_jf.vy : 0.f);
+            if (kDiag)
+                Log("[%7lu ms] jump profile: %s at +%.0f ms (height %.2f m, vy %.2f), tail g %.1f m/s2",
+                    GetTickCount() - g_t0, g_jf.blocked ? "blocked" : (g_jumpFallCurve ? "clip fall ends" : "apex"),
+                    g_jf.clk * 1000.f, yRel, v, g_jumpFallG);
+        }
+    }
+    if (g_jf.tail) {
+        if (g_jumpFallG <= 0.f) { g_jf.prof = false; return false; }
+        v = fmaxf(v - g_jumpFallG * dt, -kJumpProfMaxFall);
+    }
+    if (g_jf.steps > 1 && fabsf(v - g_jf.vy) > g_jf.maxDv) g_jf.maxDv = fabsf(v - g_jf.vy);
+    ++g_jf.steps;
+    g_jf.vy = v;
+    if (yRel > g_jf.yMax) { g_jf.yMax = yRel; g_jf.tApex = g_jf.clk; }
+    *vy = v;
+    return true;
+}
+
+// one line per jump at its end (AirMomentumEnd), to compare with ER (er_jump_fall.py: back at the take-off height
+// ~0.30 s after the apex, 6-7 m/s)
+static void JumpProfileSummary(const char* why) {
+    if (!kDiag || !JumpFallCurrent() || !g_jf.profUsed) return;
+    Log("[%7lu ms] jump profile: anim %d %s, lift-off +%.0f ms, apex +%.0f ms (%.2f m), %s, end +%.0f ms (%s), "
+        "apex to end %.0f ms, vy %.2f m/s, max dvy/step %.2f",
+        GetTickCount() - g_t0, g_jf.anim, g_jumpFallCurve ? "curve" : "parabola", g_jf.tLift * 1000.f,
+        g_jf.tApex * 1000.f, g_jf.yMax, g_jf.tTail < 0.f ? "no tail" : (g_jf.blocked ? "blocked" : "tail"),
+        g_jf.clk * 1000.f, why, (g_jf.clk - g_jf.tApex) * 1000.f, g_jf.vy, g_jf.maxDv);
 }
 
 static float StickNow() {
@@ -3833,6 +3902,7 @@ static void SetFallClamp(bool raised) {
 }
 
 static void AirMomentumEnd(const char* why) {
+    JumpProfileSummary(why);
     if (g_momActive)
         Log("[%7lu ms] rozped: koniec (%s) po %lu ms spadania", GetTickCount() - g_t0, why, GetTickCount() - g_momFallAt);
     bool landed = !g_momAtk && (strcmp(why, "ladowanie") == 0 || strcmp(why, "ladowanie bez spadania") == 0);
@@ -3984,10 +4054,7 @@ static void AirMomentumTick(float dt) {
                         if (l > cap && l > 1e-4f) { g_mom[0] *= cap / l; g_mom[1] *= cap / l; }
                     }
                 }
-                if (jfNow && g_jf.apex) {  // FallGravity: the parabola from the apex goes on
-                    vy0 = g_jf.vy;
-                    g_momG = JumpFallGFor(g_jf.anim);
-                }
+                if (jfNow && g_jf.prof) vy0 = g_jf.vy;  // the jump profile goes on below, on the same clock
                 float mag = sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]);
                 if (mag > 1.f) mag = 1.f;
                 if (!g_momAtk && !velCtl && mag >= 0.2f) {  // ciaglosc z dosuwaniem pozycji w locie (AirControlTick)
@@ -4052,12 +4119,19 @@ static void AirMomentumTick(float dt) {
                 *reinterpret_cast<float*>(ph + 0xD0) = g_mom[0];
                 *reinterpret_cast<float*>(ph + 0xD8) = g_mom[1];
                 if (g_momYCarry) {  // pion: ciag dalszy luku z animacji, dopoki silnik sam nie spada
-                    g_momVy -= g_momG * dt;
+                    float pv = 0.f;
+                    if (!g_momAtk && JumpFallCurrent() && g_jf.prof &&
+                        JumpProfileVy(PhysF(ph, 0x14) - g_jf.y0, dt, &pv)) {
+                        g_momVy = pv;  // the jump's vertical profile (JumpProfileVy), as in the air mode before
+                        g_jf.clk += dt;
+                    } else {
+                        g_momVy -= g_momG * dt;
+                    }
                     if (g_momVy < -40.f) g_momVy = -40.f;
                     v[1] = g_momVy;
                     *reinterpret_cast<float*>(ph + 0xD4) = g_momVy;
-                    // atak z wyskoku i FallGravity: pion nasz do ladowania
-                    if (ph[0x1F0] && !g_momAtk && !(JumpFallCurrent() && g_jf.apex)) g_momYCarry = false;
+                    // atak z wyskoku i profil skoku: pion nasz do ladowania
+                    if (ph[0x1F0] && !g_momAtk && !(JumpFallCurrent() && g_jf.prof)) g_momYCarry = false;
                 }
             }
         }
@@ -5186,9 +5260,9 @@ static void JumpWallDescent(BYTE* posData, float* out) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
-// The clip part of FallGravity / ReleaseBrake / air control (see JumpFallState): keeps the clip's root motion in
-// g_jf.raw, sets the horizontal velocity to raw * h + u and, from the apex, the vertical one to the parabola.
-// Runs before the Havok step.
+// The clip part of the jump while the game's gravity is off (see JumpFallState): keeps the clip's root motion in
+// g_jf.raw, sets the horizontal velocity to raw * h + u, holds the take-off crouch (TakeoffDip) and from the
+// lift-off sets the vertical velocity by the jump profile (JumpProfileVy). Runs before the Havok step.
 static void JumpClipFallBrake(BYTE* posData, float* out) {
     if (!JumpFallCurrent()) return;
     float dt = g_jumpAir ? g_jumpAirDt : 0.f;
@@ -5216,54 +5290,28 @@ static void JumpClipFallBrake(BYTE* posData, float* out) {
         if (out) { out[0] = v[0]; out[2] = v[2]; }
         // TakeoffDip: hold the character on the ground through the clip's crouch, lift off where the clip's root is
         // back at the start height (no-op for a clip that never dips)
-        if (g_jumpTakeoffDip && !g_jf.dipDone && !g_jf.apex) {
+        if (g_jumpTakeoffDip && !g_jf.dipDone) {
             g_jf.dipY += g_jf.raw[1] * dt;
             if (g_jf.dipY < 0.f && t < kTakeoffDipMaxMs) {
                 v[1] = 0.f;
             } else {
                 if (g_jf.dipY > 0.f && g_jf.dipY < g_jf.raw[1] * dt) v[1] = g_jf.dipY / dt;  // surplus only
                 g_jf.dipDone = true;
+                JumpProfileStart();
                 if (kDiag)
                     Log("[%7lu ms] jump takeoff dip: lift-off at +%lu ms (anim %d, clip vy %.2f, sent %.2f, sum %.3f m)",
                         GetTickCount() - g_t0, t, g_jf.anim, g_jf.raw[1], v[1], g_jf.dipY);
             }
             if (out) out[1] = v[1];
-        } else if (g_jumpTakeoffDip && g_jf.dipDone && !g_jf.apex && !g_jf.riseOff && g_jf.y0Ok) {
-            // rise: follow the clip's height from the take-off ground (the game cut 901's rise, W-39)
-            float target = 0.f;
-            bool inTable = JumpClipY(g_jf.anim, g_jf.clk + dt, &target);
-            target = fmaxf(target, 0.f);  // the ground: a lift-off before the clip's crossing waits for it
-            float y = PhysF(posData, 0x14) - g_jf.y0;
-            if (!inTable || y < target - 0.35f) {  // past the table or blocked (ceiling / ledge): the clip again
-                g_jf.riseOff = true;
-                if (kDiag)
-                    Log("[%7lu ms] jump takeoff dip: rise by the clip ends at +%lu ms (height %.2f m, %s)",
-                        GetTickCount() - g_t0, t, y, inTable ? "blocked" : "end of the table");
-            } else {
-                v[1] = fminf(fmaxf((target - y) / dt, -2.f), 12.f);
+        } else if (g_jf.prof && g_jumpAir) {
+            // the jump profile; after the game's gravity is back AirMomentumTick goes on with it
+            float vy = 0.f;
+            if (JumpProfileVy(PhysF(posData, 0x14) - g_jf.y0, dt, &vy)) {
+                v[1] = vy;
                 if (out) out[1] = v[1];
             }
         }
         g_jf.clk += dt;
-        const float g = JumpFallGFor(g_jf.anim);
-        if (g > 0.f && g_jumpAir) {
-            // the clip's own vertical speed (v[1] is 0 while TakeoffDip holds the crouch)
-            if (!g_jf.apex && t >= kJumpFallApexFromMs && g_jf.raw[1] <= 0.f &&
-                (!g_jumpTakeoffDip || g_jf.dipDone)) {
-                g_jf.apex = true;
-                g_jf.tau = 0.f;
-                if (kDiag)
-                    Log("[%7lu ms] jump fall gravity: apex at +%lu ms (anim %d, clip vy %.2f), g %.1f m/s2, kept %.0f%%, drift %.2f m/s",
-                        GetTickCount() - g_t0, t, g_jf.anim, v[1], g, h * 100.f,
-                        sqrtf(g_jf.u[0] * g_jf.u[0] + g_jf.u[1] * g_jf.u[1]));
-            }
-            if (g_jf.apex) {
-                g_jf.tau += dt;
-                g_jf.vy = -g * g_jf.tau;
-                v[1] = g_jf.vy;
-                if (out) out[1] = v[1];
-            }
-        }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 

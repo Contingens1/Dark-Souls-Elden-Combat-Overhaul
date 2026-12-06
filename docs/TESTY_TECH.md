@@ -3,7 +3,37 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
-## Opisy testów czekających (1s, L, Gwyn, Centipede, Linux)
+## Opisy testów czekających (1y, 1z, 1s, L, Gwyn, Centipede, Linux)
+
+1y. **Skok: profil pionu z klipu (DLL dev 06.12 19:26, W-59; plan `PLAN_KRZYWA_OPADANIA_2026-12-06.md`).**
+- **Log, start:** `config: [Jump] ... FallCurve=1 ... TakeoffDip=1`.
+- **Log, przy każdym skoku:**
+  - `jump takeoff dip: lift-off at +N ms` (bez zmian);
+  - `jump profile: clip fall ends at +N ms` (900 ok. 700, 901 ok. 800, 902 ok. 767; potem ogon g 16);
+  - na końcu jedna linia `jump profile: anim A curve, lift-off +…, apex +… (h m), tail, end +… (ladowanie), apex to
+    end … ms, vy …, max dvy/step …`.
+- **Oczekiwane z symulacji** (`work\analizy\opadanie_er\sym_profil_wynik.txt`, płasko):
+  - szczyt jak dotąd (900/902 +467 ms, 1,16 m; 901 +500 ms, 1,13 m);
+  - od szczytu do ziemi 275–350 ms (ER w grze ok. 300; dawna parabola 370–390);
+  - vy przy ziemi −7,4 do −8,3;
+  - max dvy/step w opadaniu ok. 1,0–1,3 przy 60 kl./s (to przyspieszenie z klipu ER, nie szarpnięcie; wznoszenie
+    bez zmian).
+- **`blocked`** = postać została 0,35 m za tabelą (sufit, półka) i od tej chwili spada balistycznie.
+- **Wyciąg z logu:** `grep "jump profile" er_engine.log`.
+- **Powrót bez nowego DLL:** `FallCurve=0`, czyli tabela do szczytu i parabola `FallGravity` jak przed 06.12.
+- Wpisy `jump fall gravity: apex` i `rise by the clip ends` już nie występują.
+
+1z. **Przeskok nóg przy zejściu z krawędzi, `[Original] Jump=1` (W-58, wskazówka gracza 06.12).**
+- `Jump=1` w zwykłym `normal.bat` wyłącza w DLL cały kod skoku i lądowania:
+  - `GroundSpeedSample`, `AirMomentumTick`, `LandRunTick`;
+  - hooki `ChrVel` i trybu lotu;
+  - most lądowania i wygładzanie (`g_landDropBridge`, `g_landSmoothStep`).
+- Pliki gry zostają moda, bo `Setup.bat` nie jest uruchamiany.
+- **Przeskok zniknie:** winny jest kod DLL wspólny dla każdego spadania (dalej: bisekcja kluczami `[Jump]`).
+- **Przeskok zostanie:** to gra albo klipy ruchu (chód/bieg ER 20000/20100 vs sprint 20200).
+- Gracz pamięta, że przeskok pojawił się przy pracach nad przenikaniem w skoku (TakeoffDip `d6c764b`, Master
+  `a9dbb83`). `diff_anibnd.py`: od migawki `PRZED_MASTER_SKOK` różnią się tylko `a00_0900–0902.hkx`, a zejście z
+  krawędzi ich nie gra, więc sama zmiana klipów tego nie tłumaczy.
 
 1s. **Skok: TakeoffDip (DLL dev 06.12, W-29).** Log: `config: ... TakeoffDip=1`; przy każdym skoku
 `jump takeoff dip: lift-off at +N ms` (oczekiwane N ok. 210-240, `sum` mały dodatni) i potem `jump fall gravity: apex`.

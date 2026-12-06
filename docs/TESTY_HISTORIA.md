@@ -4,6 +4,12 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 06.12, **1y (skok: opadanie po krzywej ER, DLL dev 19:26):** zawiśnięcie i szybszy spadek wyglądają dobrze, nic
+  nie szarpie; skok na stopień OK; atak z wyskoku chyba lepiej niż wcześniej. **Do poprawki:** pod niskim sufitem
+  postać odbija się, opada i wisi ok. 5 cm nad ziemią do końca klipu (log: przyziemienie w oknie lotu nie kończy
+  skoku, W-60). Przeskok nóg bez zmian.
+- 06.12, **1z (`[Original] Jump=1`, zejście z krawędzi chodem / biegiem):** przeskoku nóg **nie ma**. Przeskok
+  robi więc kod DLL skoku / lądowania.
 - 06.12, **1x (JT66 w skoku z miejsca przesunięte poza lot):** przeskok nóg bez zmian; eksperyment cofnięty. Nowe:
   przeskok jest też przy zejściu z krawędzi w chodzie / biegu; ze sprintu (skok i zejście) go nie ma.
 - 06.12, **2 (Gwyn: przejście do fazy 2, testy 5–8):** test 8 zaliczony: klęk po ciosie (z lekkim opóźnieniem po reakcji na trafienie, do przyjęcia), wbicie, wybuch, pełny pasek, faza 2, śmierć przy 0 HP; miecz przed Gwynem, nie w spódnicy. Po teście dodany łuk ostrza do pionu przy wbiciu (nie sprawdzony w grze, tylko Blender). Po drodze: test 5 (DLL nie widziała przejścia ze skryptu mapy, brak śmierci w fazie 2), testy 6–7 (reakcja na trafienie odrzucała wymuszony klęk; skrypt ponawia go teraz, aż ruszy).
