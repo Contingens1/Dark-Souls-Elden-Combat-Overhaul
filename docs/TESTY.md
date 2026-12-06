@@ -5,7 +5,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 1x | **Skok z miejsca: czy przeskok nóg zniknął (eksperyment A)** | 5 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | 4 | Panel debugowy: reset areny z bossem (Ctrl+Alt+9) | 3 min | kiedy chcesz |
@@ -13,17 +12,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
-
-### 1x. Skok z miejsca: przeskok nóg przy szczycie
-Zmienione tylko w skoku z miejsca: przesunąłem jedno zdarzenie animacji, które wypadało dokładnie w chwili przeskoku.
-- **Uruchom:** zamknij grę, jeśli jest włączona, potem `GRACZ\uruchom\normal.bat`. Płaskie miejsce.
-- **Zrób:** 3 skoki z miejsca, najlepiej nagrane z boku (OBS 60 kl./s). Potem 2 skoki w biegu i jedno zejście z
-  krawędzi (np. schodek albo murek).
-- **Odpowiedz:**
-  - przeskok nóg przy szczycie skoku z miejsca: jest taki sam / mniejszy / zniknął / przesunął się na później?
-  - zejście z krawędzi i lądowanie wyglądają jak wcześniej?
-- **Oddajesz:** odpowiedzi i, jeśli nagrywałeś, godzinę nagrania. Na koniec F8.
-
 
 ### 1k. Kamera: nagrania
 Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.

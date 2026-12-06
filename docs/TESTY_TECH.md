@@ -70,7 +70,9 @@ L. **Launcher z przełącznikami „przywróć z oryginalnej gry” — paczka 0
    - Gdy gra startuje bez moda albo jest błąd `Couldn't create process: 2e4`: spróbuj też z `--no-game-path`, a wyjście Steama uruchomionego z terminala (`steam`) zachowaj dla mnie.
    - Największa niewiadoma: czy launcher ME2 pod Protonem przyjmie ścieżkę gry (`-p`). Dlatego jest opcja `--no-game-path`.
 
-### Test 1x: eksperyment A, JT66 w skoku z miejsca (2026-12-06)
+### Test 1x: eksperyment A, JT66 w skoku z miejsca (2026-12-06) — WYNIK: bez zmian, cofnięte
+- Wynik (gracz, 18:4x): przeskok bez zmian; jest też przy zejściu z krawędzi w chodzie / biegu, nie ma go ze sprintu.
+  JT66 wykluczone; plik przywrócony z migawki. Log: `work\analizy\wybicie_stopy\log_1x_2026-12-06.txt`.
 - Zmiana: `c0000.anibnd.dcx` TAE anim 901, okno JT66 (Special Transition) 0,567–0,600 s -> 1,000–1,033 s (po
   lądowaniu, czyli poza lotem); drugie JT66 (1,733–2,667) i JT51 (0–0,567) bez zmian. Narzędzie:
   `python tools/jump_jt51_end.py --jt 66 --only-start 0.567 --start 1.0 --end 1.033 --anims 901`.
