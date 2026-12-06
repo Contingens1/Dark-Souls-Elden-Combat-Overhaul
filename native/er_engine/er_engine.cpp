@@ -291,6 +291,7 @@ static void PhysProbeTick();            // nizej, sonda fizyki skoku (tylko odcz
 static void EnemyProbeTick();           // below: enemy attack probe (read-only, ER_DIAG)
 #if ER_DIAG == 1
 static void FallProbeTick();            // below: fall damage probe (read-only, dev builds)
+namespace dbgpanel { static void Tick(float dt); }  // debug_panel.h (Ctrl+Alt+digit test panel, ER_DIAG=1 only)
 #endif
 static void HangProbeTick(const BYTE* ctx, void* p3);  // below: frozen-player probe (read-only, ER_DIAG)
 static void HangRepairTick(void* p3);                    // below: move-flag watch and repair ([Fixes] HangRepair)
@@ -2311,6 +2312,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     if (kDiag) { PhysProbeTick(); EnemyProbeTick(); HangProbeTick(static_cast<const BYTE*>(ctx), p3); }
 #if ER_DIAG == 1
     FallProbeTick();
+    dbgpanel::Tick(dt);
 #endif
     if (!g_origJump) AirAttackTick(dt);
     if (kDiag) {  // F8 = znacznik w logu (podzial testu na kroki)
@@ -5020,6 +5022,10 @@ static DWORD WINAPI PadDiagThread(LPVOID) {
         Sleep(5000);
     }
 }
+
+#if ER_DIAG == 1
+#include "debug_panel.h"
+#endif
 
 // Szybkie wyjscie do pulpitu: Ctrl+Q przytrzymane 1 s, gdy okno gry jest aktywne (gra nie ma
 // opcji "wyjdz do pulpitu"). Gra zapisuje postep na biezaco - jak Alt+F4.

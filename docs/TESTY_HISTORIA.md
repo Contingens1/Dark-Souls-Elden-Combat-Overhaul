@@ -4,6 +4,10 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 06.12, **4 (panel debugowy):** zaliczone w grze: noclip (wejście, pion, wyjście, szybkość x1–x16 w obie strony),
+  flagi 3–6, zapis i teleport pozycji, Ctrl+Alt+9 bez bossa (warp do ogniska), zapis stanu. Hitboxy wyłączone w buildzie
+  (Ctrl+Alt+2 tylko sygnał). Zostaje: reset areny z pokonanym bossem.
+- 06.12, **4b (hitboxy, diagnostyka, 3 testy):** nic się nie rysuje; kod rysujący zapisuje komendy, ale nikt ich nie odtwarza; zapis bajtu „All Draw Hit” wysypywał grę. Wstrzymane, szczegóły w nieoficjalnych notatkach (W-47…W-52).
 - 06.12, **1p (JT51 do 0,7 s):** przeskok stopy przy szczycie bez zmian; eksperyment cofnięty z migawki.
   Gracz: opadanie wolniejsze niż w ER; wysokości bez wyraźnej różnicy (bieg może odrobinę wyżej).
 - 06.12, **1t (przysiad na kości Master):** gracz: przysiad wygląda lepiej. Wysokość bez zmian (1,14 / 1,17 m).

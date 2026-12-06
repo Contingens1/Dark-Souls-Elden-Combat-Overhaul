@@ -8,6 +8,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | 2 | Gwyn: przejście do fazy 2 | 10–15 min | kiedy chcesz |
+| 4 | Panel debugowy: reset areny z bossem (Ctrl+Alt+9) | 3 min | kiedy chcesz |
 | 3 | Centipede: czy mackę da się trafić | 5 min | kiedy chcesz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
@@ -32,6 +33,25 @@ Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną 
 - **Oddajesz:** „pad padł, sprawdzony”.
 
 ## Później (bez pośpiechu)
+
+### 4. Panel debugowy: reset areny z bossem
+Panel jest sprawdzony (06.12), skróty poniżej do użytku. Został tylko jeden punkt.
+- **Uruchom:** `GRACZ\uruchom\normal.bat`, pokonaj dowolnego bossa, potem Ctrl+Alt+9.
+- **Odpowiedz:** czy po warpie do ogniska boss jest z powrotem na arenie?
+
+Skróty: **Ctrl+Alt+cyfra**, okno gry ma mieć fokus. Sygnał dźwiękowy: wysoki = włączone / zrobione, niski = wyłączone,
+długi bardzo niski = nie udało się lub niedostępne. Ekranu panel nie ma.
+
+| Skrót | Co robi |
+|---|---|
+| Ctrl+Alt+1 | noclip; `PageUp` w górę, `PageDown` w dół, `Home` szybciej, `End` wolniej (x1, x2, x4, x8, x16) |
+| Ctrl+Alt+3 / 4 | gracz nie umiera / każdy cios zabija |
+| Ctrl+Alt+5 / 6 | AI wrogów zamrożone / wrogowie nie atakują |
+| Ctrl+Alt+7 / 8 | zapisz pozycję / teleport na zapisaną pozycję (ta sama mapa) |
+| Ctrl+Alt+9 | reset areny: boss wraca, warp do ostatniego ogniska |
+| Ctrl+Alt+0 | zapisz stan panelu w logu |
+
+Ctrl+Alt+2 (hitboxy) jest wyłączony: daje tylko długi niski sygnał.
 
 ### 2. Gwyn: przejście do fazy 2
 - **Uruchom:** `GRACZ\uruchom\normal.bat`, walka w Kiln of the First Flame.

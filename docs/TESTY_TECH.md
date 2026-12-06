@@ -66,6 +66,15 @@ L. **Launcher z przełącznikami „przywróć z oryginalnej gry” — paczka 0
    - Gdy gra startuje bez moda albo jest błąd `Couldn't create process: 2e4`: spróbuj też z `--no-game-path`, a wyjście Steama uruchomionego z terminala (`steam`) zachowaj dla mnie.
    - Największa niewiadoma: czy launcher ME2 pod Protonem przyjmie ścieżkę gry (`-p`). Dlatego jest opcja `--no-game-path`.
 
+### Test 4: panel debugowy (`native\er_engine\debug_panel.h`, tylko ER_DIAG=1)
+- Log (`er_engine.log`, grep `PANEL:`): każdy przełącznik zapisuje surowe słowa flag (`ChrFlags1 chr+0x294`, `MapFlags map+0x104`,
+  `ChrFlags2 chr+0x524`) i bajt `ChrDbg.<nazwa>`. Reset areny loguje flagi bossów niezerowe przed i po zdjęciu oraz wynik `BonfireWarp`.
+- Jeśli noclip nie działa: czy `flags1 |= 0x4000` w ogóle zostaje (odczyt w `PANEL: noclip ON`)? Jeśli teleport nie działa: zapas to
+  zapis wprost do `ChrPosData` (+0x10..+0x18). Jeśli hitboxy się nie rysują: retail DSR prawdopodobnie nie ma debug-draw, nie pisać
+  własnego renderera bez pytania. Jeśli reset areny nie przywraca bossa w tej samej mapie: potrzebna inna droga niż samo ognisko.
+- Hitboxy (Ctrl+Alt+2): gra ma własny debug-draw (W-47): bajt `*(exe+0x1C77E88)+0x39` "All Draw Hit" + ChrFlags2 `0x4`. Log `PANEL: hitbox probe #1..#6` co 0,4 s: `one-shot bit 0x1 cleared` = funkcja debug-draw per postać jest wołana (bit czyści jej koniec); `cursor-base` zmieniający się = bufor komend dostaje polecenia rysowania. Brak rysunku przy `cleared` + ruszającym się kursorze = zawodzi odtwarzanie bufora (następny trop: FUN_1401dba40 i pass renderu); `still set` = funkcja nie jest wołana (brama przed nią, wejście 0x1403140E9, `test [chr+0x525],0x10`).
+- Dekompilacja: `work\ghidra\decomp_panel\` (BonfireWarp = `FUN_1404867e0`, SetEventFlag = `FUN_1404f22b0`).
+
 ## Uruchamianie
 
 - `GRACZ\uruchom\normal.bat` (ruch + przerobieni bossowie) i `easy.bat` (sam ruch; punkt 3, Centipede).
