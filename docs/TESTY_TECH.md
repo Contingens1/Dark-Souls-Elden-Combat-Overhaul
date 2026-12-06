@@ -66,6 +66,16 @@ L. **Launcher z przełącznikami „przywróć z oryginalnej gry” — paczka 0
    - Gdy gra startuje bez moda albo jest błąd `Couldn't create process: 2e4`: spróbuj też z `--no-game-path`, a wyjście Steama uruchomionego z terminala (`steam`) zachowaj dla mnie.
    - Największa niewiadoma: czy launcher ME2 pod Protonem przyjmie ścieżkę gry (`-p`). Dlatego jest opcja `--no-game-path`.
 
+### Test 1x: eksperyment A, JT66 w skoku z miejsca (2026-12-06)
+- Zmiana: `c0000.anibnd.dcx` TAE anim 901, okno JT66 (Special Transition) 0,567–0,600 s -> 1,000–1,033 s (po
+  lądowaniu, czyli poza lotem); drugie JT66 (1,733–2,667) i JT51 (0–0,567) bez zmian. Narzędzie:
+  `python tools/jump_jt51_end.py --jt 66 --only-start 0.567 --start 1.0 --end 1.033 --anims 901`.
+- Hipoteza: przeskok nóg (ok. +0,50…+0,62 s) to krótki blend gry w pozę spadania przy JT66. Prawdziwa: przeskok
+  znika albo przesuwa się. Fałszywa: bez zmian, wtedy eksperyment B (dojście 901 do pozy 1550). Ryzyko: zejście z
+  krawędzi / lądowanie (archiwum 11.11 wiązało JT51/JT66 z przejściem w 1550).
+- Cofnięcie: `work\snapshots\PRZED_JT66_2026-12-06\c0000.anibnd.dcx` -> `dist\mods\c0000_er_engine\files\chr\`.
+- Log: sesja od `config:`, `jump_summary.py` dla skoków 901 (czas lądowania i animacja po lądowaniu jak wcześniej).
+
 ### Test 4: panel debugowy (`native\er_engine\debug_panel.h`, tylko ER_DIAG=1)
 - Log (`er_engine.log`, grep `PANEL:`): każdy przełącznik zapisuje surowe słowa flag (`ChrFlags1 chr+0x294`, `MapFlags map+0x104`,
   `ChrFlags2 chr+0x524`) i bajt `ChrDbg.<nazwa>`. Reset areny loguje flagi bossów niezerowe przed i po zdjęciu oraz wynik `BonfireWarp`.

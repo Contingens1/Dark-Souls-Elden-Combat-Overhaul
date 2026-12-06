@@ -1,12 +1,15 @@
 """
-jump_jt51_end.py - set the end of the JT51 window (Disable Fall Motion) in the ER jump animations 900 / 901 / 902.
+jump_jt51_end.py - move a jump-table event window (default JT51, Disable Fall Motion) in the ER jumps 900 / 901 / 902.
 
 Test 1t (2026-12-06): a foot pops at a fixed moment near the jump's apex, also in the standing jump; the ER clips are
 smooth there (Blender, blender_skok.md). In the mod's TAE JT51 ends at 0.567 s in all three jumps, where JT66 (Special
-Transition) starts: candidate = the game's fall motion switching on at the end of JT51. Experiment: move the end.
+Transition) starts: candidate = the game's fall motion switching on at the end of JT51. Test 1p moved only the end of
+JT51 (no change); experiment A (2026-12-06) moves the JT66 window out of the flight (--jt 66 --start 1.0 --end 1.033).
 
-Usage: python tools/jump_jt51_end.py --end 0.700 [--anims 900 901 902] [--anibnd PATH] [--dry-run]
-       python tools/jump_jt51_end.py --table
+Usage: python tools/jump_jt51_end.py --end 0.700 [--jt 51] [--start S] [--anims 900 901 902] [--anibnd PATH] [--dry-run]
+       python tools/jump_jt51_end.py --table [--jt 66]
+  --start  also move the start (default: keep it)
+  --only-start S  change only the window that starts at S now (e.g. --only-start 0.567 for the JT66 in flight)
 """
 from __future__ import annotations
 
@@ -21,17 +24,17 @@ from sfbridge import load_soulsformats, read_binder, read_file, to_memory  # noq
 
 ROOT = Path(__file__).resolve().parent.parent
 MOD_ANI = ROOT / "dist" / "mods" / "c0000_er_engine" / "files" / "chr" / "c0000.anibnd.dcx"
-JT = 51
-
-
 def jt_of(ev):
     p = bytes(ev.GetParameterBytes(False))
     return struct.unpack_from("<i", p)[0] if int(ev.Type) == 0 and len(p) >= 4 else None
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="End of JT51 in the jump animations.")
+    ap = argparse.ArgumentParser(description="Move a jump-table event window in the jump animations.")
     ap.add_argument("--end", type=float)
+    ap.add_argument("--start", type=float)
+    ap.add_argument("--jt", type=int, default=51)
+    ap.add_argument("--only-start", type=float, help="change only the window that now starts here (JT66 has two)")
     ap.add_argument("--anims", type=int, nargs="+", default=[900, 901, 902])
     ap.add_argument("--anibnd", type=Path, default=MOD_ANI)
     ap.add_argument("--dry-run", action="store_true")
@@ -39,6 +42,9 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.end is None and not args.table:
         ap.error("--end or --table")
+    if args.start is not None and args.end is not None and args.start >= args.end:
+        ap.error("--start must be before --end")
+    JT = args.jt
     anibnd = args.anibnd.resolve()
     load_soulsformats()
     from SoulsFormats import BND3, TAE
@@ -57,12 +63,16 @@ def main(argv=None) -> int:
             continue
         for i in idx:
             e = events[i]
-            old = float(e.EndTime)
-            if args.table or abs(old - args.end) < 0.001:
-                print(f"  {a.ID}: JT{JT} {float(e.StartTime):.3f}-{old:.3f}")
+            old_s, old = float(e.StartTime), float(e.EndTime)
+            new_s = old_s if args.start is None else args.start
+            if args.only_start is not None and abs(old_s - args.only_start) > 0.002:
+                print(f"  {a.ID}: JT{JT} {old_s:.3f}-{old:.3f} (kept)")
                 continue
-            events[i] = TAE.Event(float(e.StartTime), args.end, e.Type, e.Unk04, e.GetParameterBytes(False), False)
-            print(f"  {a.ID}: JT{JT} {float(e.StartTime):.3f}-{old:.3f} -> end {args.end:.3f}")
+            if args.table or (abs(old - args.end) < 0.001 and abs(old_s - new_s) < 0.001):
+                print(f"  {a.ID}: JT{JT} {old_s:.3f}-{old:.3f}")
+                continue
+            events[i] = TAE.Event(new_s, args.end, e.Type, e.Unk04, e.GetParameterBytes(False), False)
+            print(f"  {a.ID}: JT{JT} {old_s:.3f}-{old:.3f} -> {new_s:.3f}-{args.end:.3f}")
             changed += 1
         if changed:
             a.Events.Clear()
