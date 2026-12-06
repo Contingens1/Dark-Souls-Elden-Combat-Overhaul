@@ -5,7 +5,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 1p | **Skok: przeskok stopy przy szczycie (eksperyment 06.12)** | 5 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | 2 | Gwyn: przejście do fazy 2 | 10–15 min | kiedy chcesz |
@@ -14,15 +13,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 ## TERAZ
 
-### 1p. Skok: przeskok stopy przy szczycie (eksperyment 06.12)
-Zmiana w pliku zdarzeń animacji: okno, które wyłącza pozę spadania, trwa teraz w skoku dłużej (do 0,7 s zamiast
-0,567 s).
-- **Uruchom:** `GRACZ\uruchom\normal.bat`, płaski teren.
-- **Zrób:** po 3 razy skok z miejsca, z biegu i ze sprintu, z kamerą z boku. 2 razy skok z krawędzi w dół (np. z
-  murku). Na koniec F8.
-- **Odpowiedz:** czy przeskok stopy przy szczycie zniknął, przesunął się na później, czy jest bez zmian? Czy przy
-  skoku z krawędzi postać przechodzi w spadanie normalnie?
-- **Oddajesz:** odpowiedzi i godzinę F8.
 
 ### 1k. Kamera: nagrania
 Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.

@@ -4,6 +4,8 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 06.12, **1p (JT51 do 0,7 s):** przeskok stopy przy szczycie bez zmian; eksperyment cofnięty z migawki.
+  Gracz: opadanie wolniejsze niż w ER; wysokości bez wyraźnej różnicy (bieg może odrobinę wyżej).
 - 06.12, **1t (przysiad na kości Master):** gracz: przysiad wygląda lepiej. Wysokość bez zmian (1,14 / 1,17 m).
   Przeskok stopy przy szczycie zostaje, także przy skoku z miejsca, zawsze w tym samym miejscu.
 - 06.12, **1s (skok: TakeoffDip i wysokość z tabeli klipu):** wysokość 1,14 / 1,17 / 1,17 m (z miejsca / bieg /
