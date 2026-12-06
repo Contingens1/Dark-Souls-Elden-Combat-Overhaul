@@ -7,6 +7,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 |---|---|---|---|
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
+| 5 | **Godfrey w Anor Londo i Devonia na dachu Twierdzy Sena** | 15 min | po wcieleniu przez główny |
 | 4 | Panel debugowy: reset areny z bossem (Ctrl+Alt+9) | 3 min | kiedy chcesz |
 | 3 | Centipede: czy mackę da się trafić | 5 min | kiedy chcesz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
@@ -29,6 +30,19 @@ Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną 
 - **Zanim zrestartujesz Windows:** `GRACZ\modele\porownanie_ruchu\0_sprawdz_pada.bat`, wpisz co działa (np. „tylko
   skok”), naciskaj to, o co prosi. Gra może być włączona albo nie.
 - **Oddajesz:** „pad padł, sprawdzony”.
+
+### 5. Godfrey (Anor Londo) i Devonia (dach Twierdzy Sena)
+Obaj stoją tam, gdzie zapisałeś ich miejsca panelem (Ctrl+Alt+7). Bez łupu (nic nie wypada), dusze 2000, bez mgły i bez muzyki.
+- **Uruchom:** `dist\mods\bossy_nightreign\launch_test_all.bat` (jak przy Kaidenie), wczytaj zapis.
+- **Zrób, osobno dla każdego:** dojdź na zapisane miejsce (Devonia: dach Twierdzy Sena; Godfrey: Anor Londo), podejdź do
+  bossa, walcz do końca, potem odpocznij przy ognisku (albo wczytaj zapis) i wróć na miejsce.
+- **Odpowiedz (tak/nie, osobno dla każdego):** stoi na podłodze i go widać? patrzy na Ciebie (nie plecami)? przed
+  podejściem stoi spokojnie, a po podejściu pojawia się pasek HP z nazwą (`Godfrey, First Elden Lord` / `Crucible Knight
+  Devonia`)? walczy ruchami z portu? po zabiciu jest napis zwycięstwa? po odpoczynku go nie ma? Czy HP i obrażenia pasują
+  do tej części gry (za łatwy / w sam raz / za mocny)?
+- **Powtórka walki:** reset areny (Ctrl+Alt+9) przywraca tych dwóch dopiero po nowej wersji DLL; do tego czasu wczytaj zapis
+  sprzed walki.
+- **Oddajesz:** odpowiedzi i godzinę testu (log sprawdzi Claude).
 
 ## Później (bez pośpiechu)
 

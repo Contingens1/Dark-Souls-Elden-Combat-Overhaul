@@ -178,3 +178,7 @@ U. **Obrażenia od upadku ×0,75 (nocna paczka, `launch_test_all.bat`, ini 23.11
    - Oczekiwane przy tym samym obciążeniu co 17.11 (współczynnik ciężaru ok. 0,88): z 21 m ok. 970 HP przy 1327 maks. HP, z 11 m ok. 270 HP, z 17 m ok. 630 HP. Wzór: (h / 23,1)² × współczynnik ciężaru × maks. HP.
    - Same obrażenia zabijają od ok. 24,6 m przy średnim obciążeniu, od 23,1 m przy ciężkim; przy lekkim do 26 m (próg ESD) i to jest w porządku.
    - Zrób 2–3 skoki z różnych wysokości, potem F8.
+
+## 1za / 1zb (06.12, wieczór)
+- **1za zaliczony:** pod niskim sufitem postać od razu staje na ziemi; krzywa, zeskoki i skoki „bardziej eldenowe”. Jednorazowe dosuwanie przy skoku na stopień (F8, znacznik 1 o 63735 ms), nieodtworzone.
+- **1zb:** przeskok nóg bez zmian przy wyłączonych wszystkich kluczach lądowania. Gracz: przeskok zawsze krótko po starcie (poniżej 1 s), także przy zeskoku i skoku z biegu, tylko dolna część ciała; ze sprintu brak.

@@ -3,7 +3,30 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
-## Opisy testów czekających (1y, 1z, 1s, L, Gwyn, Centipede, Linux)
+## Opisy testów czekających (1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
+
+1za. **Przyziemienie w oknie lotu (DLL dev 06.12 19:51, W-61).**
+- **Przyczyna 1y:** w trybie lotu proxy stoi ok. 5 cm nad ziemią (otulina), a wykrycie lądowania w `AirControlTick`
+  wymagało wysokości ≤ start + 0,05 m, więc łapało przypadkiem (skok o 146563 ms tak, o 147047 ms nie).
+- **Zmiana:** `JumpProfileVy` porównuje zadaną prędkość pionową z wykonanym ruchem. Gdy przez 2 kroki postać ruszy
+  się o mniej niż 20% zadanej (przy |vy| > 1 m/s), to:
+  - przy wznoszeniu jest to sufit (ogon od razu);
+  - przy opadaniu jest to przyziemienie: profil oddaje pion grze, a `JumpLandedInAir` (wspólne z `AirControlTick`)
+    ustawia `g_jumpLanded`, więc klip kończy `CancelLandingRollIfIdle` jak przy skoku o 146563 ms.
+- **Log:**
+  - `jump profile: ceiling (rise held) at +N ms` (sufit);
+  - `ladowanie wykryte po N ms (..., jump profile: fall held)` (przyziemienie);
+  - w podsumowaniu `touchdown held at +N ms` albo `touchdown by the game`.
+- **Ryzyko:** fałszywe przyziemienie przy ścianie, która podeprze postać w opadaniu. Wtedy klip kończy się w
+  powietrzu i dalej spada gra z grawitacją `AirMomentumTick`, bez wiszenia.
+
+1zb. **Przeskok nóg, bisekcja A (W-60).** Wariant `tools\ini_variant.py` (kopia `er_engine.ini.przed_wariantem`):
+`LandStartTime`, `LandBlend`, `LandSpeedCap`, `LandToRun`, `LandDropBridge`, `LandSmoothRate`, `LandKeepOnGameEnd` i
+`FallSpeedFromGround` mają 0, a `LandEndBlend` ma -1.
+- **Przeskoku brak:** dzielić tę grupę na pół (B: `LandToRun` i `LandDropBridge` z `LandSmoothRate`; C: reszta).
+- **Przeskok jest:** zostaje kod bez klucza (`GroundSpeedSample`, `AirControlTick`, `AirMomentumTick` przy zejściu bez
+  skoku, `g_lsFloor`), czyli izolowany rollback DLL ze starego commita.
+- **Log:** sprawdzić `config:` z wartościami wariantu.
 
 1y. **Skok: profil pionu z klipu (DLL dev 06.12 19:26, W-59; plan `PLAN_KRZYWA_OPADANIA_2026-12-06.md`).**
 - **Log, start:** `config: [Jump] ... FallCurve=1 ... TakeoffDip=1`.

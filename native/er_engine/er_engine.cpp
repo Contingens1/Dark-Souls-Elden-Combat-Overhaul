@@ -3614,6 +3614,16 @@ static void AirAttackBuffer(BYTE* ctx) {
 
 static bool JumpAirCtlByVelocity();  // below (JumpFallState)
 
+// The jump's touchdown inside the air window: ends the air drift, and CancelLandingRollIfIdle ends the clip on the next
+// input frame. Called by AirControlTick (back at the take-off height and still) and by JumpProfileVy (a commanded fall
+// the character does not follow: standing on something).
+static void JumpLandedInAir(DWORD t, float y, const char* how) {
+    g_jumpLanded = true;
+    g_airJumpAt = 0;
+    if (kDiag)
+        Log("[%7lu ms] ladowanie wykryte po %lu ms (y %.2f, start %.2f, %s)", GetTickCount() - g_t0, t, y, g_airY0, how);
+}
+
 static void AirControlTick(float dt) {
     if (!g_airJumpAt) { if (g_mapHitOff) SetMapHit(true); return; }
     DWORD t = GetTickCount() - g_airJumpAt;
@@ -3634,9 +3644,7 @@ static void AirControlTick(float dt) {
         bool still = fabsf(y - lastY) < 0.005f;
         lastY = y;
         if (t >= kLandCheckFromMs && still && y <= g_airY0 + 0.05f) {
-            g_jumpLanded = true;  // na ziemi: koniec dosuwania, CancelLandingRollIfIdle konczy animacje
-            g_airJumpAt = 0;
-            if (kDiag) Log("[%7lu ms] ladowanie wykryte po %lu ms (y %.2f, start %.2f)", GetTickCount() - g_t0, t, y, g_airY0);
+            JumpLandedInAir(t, y, "height");
             return;
         }
         if (kDiag) {
@@ -3743,8 +3751,12 @@ struct JumpFallState {
     bool profUsed;    // it did in this jump (summary at the end)
     bool tail;        // past the table (or blocked): ballistic with FallGravity
     bool blocked;     // left the table early: the character fell behind it by kJumpProfBlockedM (ceiling, ledge)
+    bool landed;      // a commanded fall was not followed: the character stands on something (touchdown)
     int steps;        // profile steps written
+    int stuck;        // consecutive steps that did not follow the commanded vertical speed
     float vy;         // last vertical speed written
+    float yLast, dtLast;  // height and step of the last profile step (commanded vs actual)
+    float tLand;      // clock at the touchdown (log)
     float maxDv;      // largest change of vy between two steps, the lift-off step excluded (log)
     float yMax;       // highest point above the take-off (log)
     float tLift, tApex, tTail;  // clock at the lift-off, the highest point and the tail's start (log; tTail < 0: none)
@@ -3753,6 +3765,11 @@ constexpr DWORD kTakeoffDipMaxMs = 450;    // TakeoffDip gives up after this (cl
 constexpr float kJumpProfCorr = 3.0f;      // m/s: the position correction around the table's own speed
 constexpr float kJumpProfBlockedM = 0.35f; // m behind the table = blocked (the rise rule of 06.12)
 constexpr float kJumpProfMaxFall = 40.f;   // m/s
+// commanded vs actual (JumpProfileVy): a step whose vertical motion is under kJumpProfStuckShare of the commanded speed
+// (above kJumpProfStuckVy), kJumpProfStuckSteps in a row, is held: a ceiling in the rise, a touchdown in the fall
+constexpr float kJumpProfStuckVy = 1.0f;
+constexpr float kJumpProfStuckShare = 0.2f;
+constexpr int kJumpProfStuckSteps = 2;
 
 #include "jump_clip_table.h"  // tools/gen_jump_clip_table.py
 
@@ -3783,7 +3800,7 @@ static void JumpFallBegin() {
     g_jf.jumpAt = g_momJumpAt;
     g_jf.anim = g_momAnim;
     g_jf.h = 1.f;
-    g_jf.tTail = -1.f;
+    g_jf.tTail = g_jf.tLand = -1.f;
 }
 
 // at the lift-off (TakeoffDip crossed the clip's 0): the profile takes the vertical over
@@ -3796,9 +3813,30 @@ static void JumpProfileStart() {
 
 // One step of the jump's vertical profile: yRel = the character's height above the take-off now, dt = the step.
 // The clock g_jf.clk is the step's start; the caller advances it after. Writes *vy and returns true while the profile
-// drives; returns false (and ends it) when the tail has no gravity (FallGravity=0): the game takes the vertical over.
+// drives; returns false (and ends it) at a touchdown or when the tail has no gravity (FallGravity=0): the game takes
+// the vertical over. Commanded vs actual: the last step's speed against the character's motion over it. Held in the rise = a ceiling
+// (the tail starts at once); held in the fall = a touchdown on whatever is below (test 1y: under a low ceiling the
+// air mode kept the character ~5 cm over the ground, which the height check in AirControlTick misses).
 static bool JumpProfileVy(float yRel, float dt, float* vy) {
     const int k = g_jf.anim - 900;
+    if (g_jf.steps >= 2 && g_jf.dtLast > 0.f && fabsf(g_jf.vy) > kJumpProfStuckVy) {
+        float moved = (yRel - g_jf.yLast) / g_jf.dtLast * (g_jf.vy > 0.f ? 1.f : -1.f);
+        g_jf.stuck = moved < kJumpProfStuckShare * fabsf(g_jf.vy) ? g_jf.stuck + 1 : 0;
+    } else {
+        g_jf.stuck = 0;
+    }
+    g_jf.yLast = yRel;
+    g_jf.dtLast = dt;
+    const bool held = g_jf.stuck >= kJumpProfStuckSteps;
+    if (held && g_jf.vy < 0.f) {
+        // the profile ends here; the clip ends on the next input frame, then the game's landing (or, if a wall held
+        // the character, the fall with gravity in AirMomentumTick) goes on as after any jump
+        g_jf.landed = true;
+        g_jf.tLand = g_jf.clk;
+        g_jf.prof = false;
+        JumpLandedInAir(GetTickCount() - g_momJumpAt, yRel + g_jf.y0, "jump profile: fall held");
+        return false;
+    }
     float v = g_jf.vy;
     if (!g_jf.tail) {
         const int last = JumpProfLast(k);
@@ -3806,18 +3844,20 @@ static bool JumpProfileVy(float yRel, float dt, float* vy) {
         bool in = JumpProfAt(k, g_jf.clk + dt, last, &y1);
         if (in && !JumpProfAt(k, g_jf.clk, last, &yc)) yc = y1;
         float target = fmaxf(y1, 0.f);  // the ground: a lift-off before the clip's crossing waits for it
-        if (in && yRel >= target - kJumpProfBlockedM) {
+        const bool ceiling = held && g_jf.vy > 0.f;
+        if (in && !ceiling && yRel >= target - kJumpProfBlockedM) {
             float vt = (y1 - yc) / dt;  // the table's own speed over this step
             v = fminf(fmaxf((target - yRel) / dt, vt - kJumpProfCorr), vt + kJumpProfCorr);
         } else {
             g_jf.tail = true;
-            g_jf.blocked = in;
+            g_jf.blocked = in || ceiling;
             g_jf.tTail = g_jf.clk;
             // continuous from the last step; blocked in the rise (ceiling): from 0; FallCurve=0: the parabola from 0
             v = g_jf.blocked ? fminf(g_jf.vy, 0.f) : (g_jumpFallCurve ? g_jf.vy : 0.f);
             if (kDiag)
                 Log("[%7lu ms] jump profile: %s at +%.0f ms (height %.2f m, vy %.2f), tail g %.1f m/s2",
-                    GetTickCount() - g_t0, g_jf.blocked ? "blocked" : (g_jumpFallCurve ? "clip fall ends" : "apex"),
+                    GetTickCount() - g_t0,
+                    ceiling ? "ceiling (rise held)" : g_jf.blocked ? "blocked" : (g_jumpFallCurve ? "clip fall ends" : "apex"),
                     g_jf.clk * 1000.f, yRel, v, g_jumpFallG);
         }
     }
@@ -3837,10 +3877,12 @@ static bool JumpProfileVy(float yRel, float dt, float* vy) {
 // ~0.30 s after the apex, 6-7 m/s)
 static void JumpProfileSummary(const char* why) {
     if (!kDiag || !JumpFallCurrent() || !g_jf.profUsed) return;
-    Log("[%7lu ms] jump profile: anim %d %s, lift-off +%.0f ms, apex +%.0f ms (%.2f m), %s, end +%.0f ms (%s), "
+    char td[48] = "touchdown by the game";
+    if (g_jf.landed) sprintf_s(td, "touchdown held at +%.0f ms", g_jf.tLand * 1000.f);
+    Log("[%7lu ms] jump profile: anim %d %s, lift-off +%.0f ms, apex +%.0f ms (%.2f m), %s, %s, end +%.0f ms (%s), "
         "apex to end %.0f ms, vy %.2f m/s, max dvy/step %.2f",
         GetTickCount() - g_t0, g_jf.anim, g_jumpFallCurve ? "curve" : "parabola", g_jf.tLift * 1000.f,
-        g_jf.tApex * 1000.f, g_jf.yMax, g_jf.tTail < 0.f ? "no tail" : (g_jf.blocked ? "blocked" : "tail"),
+        g_jf.tApex * 1000.f, g_jf.yMax, g_jf.tTail < 0.f ? "no tail" : (g_jf.blocked ? "blocked" : "tail"), td,
         g_jf.clk * 1000.f, why, (g_jf.clk - g_jf.tApex) * 1000.f, g_jf.vy, g_jf.maxDv);
 }
 
