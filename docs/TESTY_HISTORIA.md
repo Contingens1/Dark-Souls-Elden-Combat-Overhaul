@@ -4,6 +4,9 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 07.12, **6 (wrogowie agrują z daleka, bisekcja A–K + poprawka):** agro robiły skrypty AI portów bossów
+  (niezdefiniowane stałe `GOAL_*`). Po poprawce w `normal.bat`: Anor Londo bez agro, mimik nie chodzi; Sen bez agro;
+  Devonia walczy jak przedtem. Ognisko w Anor Londo dalej się nie zapala (na Steamie działa): osobny temat.
 - 06.12, **1y (skok: opadanie po krzywej ER, DLL dev 19:26):** zawiśnięcie i szybszy spadek wyglądają dobrze, nic
   nie szarpie; skok na stopień OK; atak z wyskoku chyba lepiej niż wcześniej. **Do poprawki:** pod niskim sufitem
   postać odbija się, opada i wisi ok. 5 cm nad ziemią do końca klipu (log: przyziemienie w oknie lotu nie kończy

@@ -1,6 +1,6 @@
 """Summarise the differences between two DSR GameParam.parambnd.dcx files (read only).
 
-  python tools/param_diff.py <a.parambnd.dcx> [<b.parambnd.dcx>] [--rows 5]
+  python tools/param_diff.py <a.parambnd.dcx> [<b.parambnd.dcx>] [--rows 5] [--added]
 Default b = the game's own GameParam. Per param: rows added / removed / changed and the changed fields with counts,
 plus a few example rows (old -> new). Paramdefs from Smithbox (DS1R).
 """
@@ -47,6 +47,7 @@ def main(argv=None) -> int:
     ap.add_argument("a", type=Path)
     ap.add_argument("b", type=Path, nargs="?", default=GAME)
     ap.add_argument("--rows", type=int, default=4)
+    ap.add_argument("--added", action="store_true", help="list the IDs of added and removed rows")
     args = ap.parse_args(argv)
     args.a, args.b = args.a.resolve(), args.b.resolve()  # load_soulsformats changes the working directory
     sf = load_soulsformats()
@@ -74,6 +75,8 @@ def main(argv=None) -> int:
                 if len(examples) < args.rows:
                     examples.append(f"    {rid}: " + ", ".join(f"{k} {rb[rid].get(k)}->{ra[rid][k]}" for k in diff[:6]))
         print(f"{name}: changed {changed}, added {len(added)}, removed {len(removed)}")
+        if args.added and (added or removed):
+            print(f"  added ids: {added}" + (f"; removed ids: {removed}" if removed else ""))
         if fields:
             print("  fields: " + ", ".join(f"{k} x{n}" for k, n in fields.most_common(12)))
         for e in examples:
