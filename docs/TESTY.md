@@ -1,11 +1,12 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-03. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-05. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 1 | Pomiar skoku w Elden Ringu | 30–40 min | teraz, to jedyne pilne |
+| 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
+| 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | 2 | Gwyn: przejście do fazy 2 | 10–15 min | kiedy chcesz |
 | 3 | Centipede: czy mackę da się trafić | 5 min | kiedy chcesz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
@@ -14,17 +15,22 @@ Obecnego skoku w DSR już nie testujemy ani nie stroimy (03.12): następny test 
 
 ## TERAZ
 
-### 1. Pomiar skoku w Elden Ringu
-- **Instrukcja krok po kroku:** `GRACZ\modele\pomiar_skoku_er\URUCHOM.md`.
-- **Skrót:** gra offline → `1_kalibracja.bat` → `2_pomiar.bat` i seria skoków.
-- **Oddajesz:** wiadomość „zrobiłem pomiar”. Jeśli kalibracja nie pokaże `OK`, wyślij komunikat zamiast mierzyć.
+### 1k. Kamera: nagrania
+Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.
+- **Najpierw:** w obu grach zrób zrzut ekranu ustawień kamery (prędkość, automatyczny obrót i podobne). Nic nie zmieniaj.
+- **Dark Souls:** `GRACZ\uruchom\normal.bat`, potem `6_kamera_dsr.bat`. Najpierw 15 s kontroli (stój i kręć kamerą
+  prawą gałką), potem próby; co robić, pokazuje okno. `PageDown` następna próba, `Delete` ostatnia zła, `End` koniec.
+- **Elden Ring:** uruchom grę offline bez Easy Anti-Cheat, jak przy poprzednich nagraniach, potem `7_kamera_er.bat`.
+  Te same próby.
+- **Jeśli kontrola napisze „NIEPEWNE”:** nie nagrywaj dalej, napisz Claude.
+- **Dodatkowo, jeśli chce Ci się (3 min):** Dark Souls ze Steama bez moda, w trybie offline, i
+  `6b_kamera_dsr_bez_moda.bat` (jedna próba).
+- **Oddajesz:** `kamera nagrana`, zrzuty ustawień i w dwóch zdaniach, w której próbie różnicę czuć najbardziej.
 
-### 1b. Jedna wersja zamiast nocnej (po zakończeniu automatu modeli)
-- **Najpierw:** `GRACZ\uruchom\po_automacie_scalenie.bat` (raz; sam odmówi, jeśli automat jeszcze pracuje).
-- **Uruchom:** `GRACZ\uruchom\normal.bat` (zastępuje `test_nocny.bat`), zwykła gra przez kilka minut: bieg, przewroty,
-  skok, atak, namierzenie, Estus. Potem krótko `GRACZ\uruchom\easy.bat` (zastępuje `glowny_mod.bat`).
-- **Odpowiedz:** czy coś działa inaczej niż w dotychczasowym teście nocnym? Czy log powstaje w
-  `dist\mods\c0000_er_engine\bin\er_engine.log`, a F8 dopisuje znacznik?
+### 1e. Pad przestał działać
+- **Zanim zrestartujesz Windows:** `GRACZ\modele\porownanie_ruchu\0_sprawdz_pada.bat`, wpisz co działa (np. „tylko
+  skok”), naciskaj to, o co prosi. Gra może być włączona albo nie.
+- **Oddajesz:** „pad padł, sprawdzony”.
 
 ## Później (bez pośpiechu)
 
@@ -52,7 +58,8 @@ Tylko gdy będziesz mieć Linuksa pod ręką: rozpakuj paczkę poza folderem gry
 mod działa (przy namierzeniu przewrót w każdą stronę). Pełne kroki: [TESTY_TECH.md](TESTY_TECH.md).
 
 ## Przy zwykłej grze
-- Postać stoi mimo wciśniętego kierunku: **F8 od razu**.
+- Postać stoi mimo wciśniętego kierunku: **przytrzymaj gałkę jeszcze ok. 2 s, potem F8**, dopiero potem unik
+  (przy trzymanej gałce log sam zapisuje stan postaci).
 - Coś innego jest nie tak: F8 i napisz mniej więcej godzinę.
 - F8 działa w `normal.bat` / `easy.bat` i w paczce wydania przez `Launch_with_logs.bat`.
 

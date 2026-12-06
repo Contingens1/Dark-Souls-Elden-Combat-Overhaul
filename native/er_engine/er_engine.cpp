@@ -2591,6 +2591,11 @@ static void EnemyProbeTick() {
 // hand as soon as the reaction starts.
 static int g_itemUpperAnim = -1;  // item animation the player currently has on layer 6
 static int g_playerDmgAnim = -1;  // player's current layer-11 animation (hit reaction), for the hang probe
+// Layer 11 also holds 6xxx animations (6000 / 6100 / 6151 / 6174 ..., a held weapon stance) that get no -1 request
+// when they stop mattering: log 2026-12-04 kept 6174 from 405 s to the end of the session, and about 30% of all
+// move-flag changes in the main log came with a 6xxx there. Counted as a hit they switched off the hang repair (V1
+// and V2) and the pick-up flag restore for the rest of the session (F8 hang 04.12: silent drop not seen).
+static bool PlayerHitReacting() { return g_playerDmgAnim != -1 && (g_playerDmgAnim < 6000 || g_playerDmgAnim > 6999); }
 static void ItemUpperOnPlayAnim(void* ctx, void* out, int anim, int layer, char a5, int a6) {
     if (!g_playerAnimCtx || ctx != g_playerAnimCtx) return;
     if (layer == 6) { g_itemUpperAnim = IsItemWalkAnim(anim) ? anim : -1; return; }
@@ -2680,7 +2685,7 @@ static bool g_pickupForeign = false;    // another layer 10/25 request since the
 static void PickupRestoreMoveFlag(void* p3) {
     bool ended = g_pickupGameEnded;
     g_pickupGameEnded = false;  // one attempt per pick-up
-    if (!ended || g_pickupForeign || g_mainAnim != -1 || g_playerDmgAnim != -1 || g_itemUpperAnim != -1 || !p3) return;
+    if (!ended || g_pickupForeign || g_mainAnim != -1 || PlayerHitReacting() || g_itemUpperAnim != -1 || !p3) return;
     __try {
         BYTE* action = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(p3) + 0x48);
         if (reinterpret_cast<ULONG_PTR>(action) < 0x10000) return;
@@ -4531,7 +4536,7 @@ static void HangProbeTick(const BYTE* ctx, void* p3) {
                 now - frozenSince, g_mainAnim, step, g_axis[0], g_axis[1]);
         frozenSince = 0;
         reported = false;
-        if (wantsMove && step > 0.01f && step < 1.0f && g_playerDmgAnim == -1 && g_itemUpperAnim == -1) {
+        if (wantsMove && step > 0.01f && step < 1.0f && !PlayerHitReacting() && g_itemUpperAnim == -1) {
             __try {
                 for (int i = 0; i < 3; ++i) memcpy(g_walkSnap[i], r[i].ptr, kSnapSize);
                 g_walkSnapOk = true;
@@ -4661,7 +4666,7 @@ static void HangRepairTick(void* p3) {
     if (g_hangRepairV2On) {
         if (loadGuard && (prevWord & kMoveFlag) && !(word & kMoveFlag))
             Log("[%7lu ms] hang repair v2: move flag drop ignored (load guard, %08lX -> %08lX)", now - g_t0, prevWord, word);
-        if (!loadGuard && (prevWord & kMoveFlag) && !(word & kMoveFlag) && ground && g_mainAnim == -1 && g_playerDmgAnim == -1 &&
+        if (!loadGuard && (prevWord & kMoveFlag) && !(word & kMoveFlag) && ground && g_mainAnim == -1 && !PlayerHitReacting() &&
             g_itemUpperAnim == -1 && !(g_lastAnimReqAt && now - g_lastAnimReqAt < 150)) {
             silentDropAt = now ? now : 1;
             Log("[%7lu ms] hang repair v2: silent drop of the move flag (%08lX -> %08lX, no animation request for %lu ms, "
@@ -4669,7 +4674,7 @@ static void HangRepairTick(void* p3) {
                 g_axis[1]);
             if (sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]) > 0.5f) LogAutoDump("silent drop");  // idle drops (no stick) only logged
         }
-        if (silentDropAt && ((word & kMoveFlag) || g_mainAnim != -1 || g_playerDmgAnim != -1 ||
+        if (silentDropAt && ((word & kMoveFlag) || g_mainAnim != -1 || PlayerHitReacting() ||
                              now - silentDropAt > kSilentWindowMs)) {
             Log("[%7lu ms] hang repair v2: window closed after %lu ms (flag %08lX, main anim %d, hit anim %d)",
                 now - g_t0, now - silentDropAt, word, g_mainAnim, g_playerDmgAnim);
@@ -4678,7 +4683,7 @@ static void HangRepairTick(void* p3) {
         if (silentDropAt) afterRoll = true;
     }
     prevWord = word;
-    bool frozen = afterRoll && !(word & kMoveFlag) && mag > 0.5f && g_mainAnim == -1 && g_playerDmgAnim == -1 &&
+    bool frozen = afterRoll && !(word & kMoveFlag) && mag > 0.5f && g_mainAnim == -1 && !PlayerHitReacting() &&
                   g_itemUpperAnim == -1 && !g_airAtkMoveLock && ground && step < 0.004f;
     if (!frozen) { frozenSince = 0; return; }
     if (!frozenSince) frozenSince = now ? now : 1;

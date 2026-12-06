@@ -4,6 +4,15 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 05.12, **1f (wybór przeciwnika):** `c4050` (gracz: Kaiden Sellsword). `c4200` i `c5240`: skrypt AI odczytany
+  niedokładnie, ich analizom nie ufać.
+- 05.12, **test 1u (drugi unik po poprawce):** gracz: kolejkowanie działa. Bez DLL 9/10 szybkich kliknięć na końcu
+  pierwszego (1 przy 0,21 s po starcie odłożone albo zgubione).
+- 05.12, **test 1h:** bez DLL (z plikami moda, też bez `c0000.esd`) drugi unik nadal jest odkładany (0/5, 0/6).
+- 05.12, **skos kamery (T21)** dograny i **normal / easy** (test 1b): gracz nie zauważył różnic, log też nie.
+- 05.12, **test 1g (drugi unik):** bez moda wychodzi na końcu pierwszego (12/12), z modem wciśnięty przed końcem uniku jest odkładany do zatrzymania postaci (0/32), także po F5 i F6.
+- 04.12, **porównanie ruchu:** tor w Dark Souls (T01–T20, T12, T16, T21) i w Elden Ringu (13 prób) oraz skoki P05,
+  P08, P10 nagrane i przyjęte (05.12). Wybór przeciwników (40 postaci) zrobiony.
 - 03.12 (nocna DLL 30.11 01:17), **test U zaliczony:** obrażenia z upadku ×0,75 (`DamagePercent=75`, `DeathHeight=26`),
   liczby z logu zgodne ze wzorem; gracz: w porządku. Paczka główna / wydanie mają jeszcze starsze ini.
 - 03.12, **test S zamknięty bez dalszego strojenia:** hamowanie po puszczeniu gałki dobre; do poprawy w nowym module:
@@ -114,3 +123,38 @@ Dawny opis uruchamiania (listopad):
    - **Test gracza (17.11 ok. 00:03): „nie widzę szczególnej różnicy”.** Bieg po płaskim idealnie; przy skoku w górę (bieg i sprint) dalej lekki przeskok rąk, w sprincie po płaskim lekko zauważalny. Log (49 lądowań): poprawka działa technicznie — 11 skoków w górę, za każdym razem `-1` gry pominięte, ani jednego `started again`; bez zawieszeń po tych lądowaniach (jedna naprawa flagi ruchu 52 s po zwykłym lądowaniu, niezwiązana). Poza rąk w klipie skoku w chwili lądowania (0,69 s: dłonie 0,95 m od siebie, prawa 0,15–0,2 m w przód) jest prawie taka jak w pętli lotu, więc różnica to raczej sposób przejścia: po płaskim lądowanie wchodzi na pustą warstwę 7, a pod nim gaśnie pętla lotu na warstwie 8; przy skoku w górę lądowanie zastępuje klip skoku na tej samej warstwie 7. W sprincie klip 905 od 0,35 s ma prawą dłoń w najdalszym wymachu w przód (0,51 m), który zaraz wraca — wygląda jak machnięcie.
    - Dalsze pomysły (niepewny efekt, na później): przy skoku w górę przełożyć pozę skoku na warstwę 8/24 i wygasić ją jak pętlę lotu (kilka klatek sterowania warstwami); albo przerobić początek klipów 904/905 (płytszy przysiad, ręce bez zmian) i startować je wcześniej.
    - Powrót: `work\JUMP_DUST_BEFORE_2026-11-16_STABLE\` (usunięta 2026-12-02) (pliki ruchu paczki nocnej, DLL, kod, narzędzia); próg lądowania = usunąć `files_c0000_night\chr\c0000.esd.dcx`.
+
+# Przeniesione z TESTY_TECH.md 05.12: testy S i U (03.12)
+
+## S i U, wynik z logu (2026-12-03, nocny log, sesja od wiersza 452169)
+- Skoki płaskie: szczyt 1,36–1,39 m po ok. 0,48 s; lądowanie 1,00–1,05 s (bieg, sprint), 1,09–1,22 s z miejsca.
+- Prędkość pozioma: bieg 4,77, sprint 7,10 m/s. `rozped: koniec` 114, `limit czasu` 0, `HANG probe` 0, F8 7 razy.
+- Upadek 14,84 / 15,41 / 16,21 m: −817 / −881 / −976 przy 2139 HP, zgodnie ze wzorem.
+- Skoków na strome zbocze gracz nie robił (utknięcie 5a niesprawdzone; nowy moduł lotu i tak dostaje wykrywacz utknięcia).
+- Wrażenia gracza (03.12), wymagania dla nowego modułu lotu, obecnego skoku nie stroić:
+  1. Skok z miejsca + krótkie W: postać **nie** przesuwa się płynnie.
+  2. Puszczone W z biegu / sprintu: zwalnia bez zatrzymania, dobrze.
+  3. Długość / ciężar skoku: za mało, żeby ocenić.
+  4. Przeskok pozy w kilku wariantach skoku, drobny (same stopy), **w najwyższym punkcie**; F8 po każdym (znaczniki w
+     sesji od wiersza 452169).
+  5. Nic gorzej; niektóre ściany nadal spowalniają (możliwe, że kolizje DSR nie są pod skok; niesprawdzone). Ataki z
+     wyskoku nadal niedopracowane.
+  6. Obrażenia z upadku (`DamagePercent=75`): w porządku.
+
+## Opisy testów S i U (stan sprzed 03.12; launchery już nieaktualne)
+
+Oba testy w jednym uruchomieniu: `dist\mods\bossy_nightreign\launch_test_all.bat`. Najpierw S.
+
+S. **Skok: sterowanie w locie i hamowanie po puszczeniu gałki — nocna DLL 30.11 01:17 (`launch_test_all.bat`).** Test 01:12: sterowanie lepsze; skok ze sprintu opadał za wolno (lądowanie 1,06–1,08 s, z klipem było 0,89–0,91 s). Decyzja gracza: jedna spójna grawitacja zamiast osobnej na każdy skok, więc wszystkie skoki i ataki z wyskoku spadają teraz z `[Jump] FallGravity=16` (wartość ataków z wyskoku, już sprawdzona). Skok z biegu będzie przez to ok. 0,06 s krótszy w powietrzu niż w teście 01:12. Test 00:57: przeskok rąk przy spadaniu zniknął, opadanie od szczytu jedną parabolą (12 m/s², w logu 12,9) działa. Dwa błędy poprawione: (1) dosuwanie gałką w locie przesuwało pozycję, a od trybu powietrznego (23.11) fizyka ją nadpisuje, więc w skoku z miejsca W nic nie robiło, a pod koniec klipu rozpęd dostawał naraz 2 m/s (przeskok); teraz to prędkość, która przy W narasta (6 m/s²) i po puszczeniu powoli wygasa (3 m/s²); (2) puszczenie W w biegu zatrzymywało postać w powietrzu; teraz skok z biegu i ze sprintu zwalnia przez 0,4 s do 40% prędkości (`[Jump] ReleaseBrake=400`, `ReleaseKeep=40` w nocnym ini).
+   - Skok z miejsca, potem jedno lub dwa krótkie W: postać płynnie przesuwa się w powietrzu do przodu i trochę dryfuje po puszczeniu; W trzymane: dalej, bez przeskoku na końcu.
+   - Skok z biegu i ze sprintu, puść W tuż po wybiciu i w połowie lotu: wyraźne zwolnienie, bez zatrzymania; z W trzymanym: odległość jak dotąd.
+   - Skok w dół z krawędzi, w ścianę, na wysoki schodek, atak z wyskoku: jak dotąd; ręce bez przeskoku.
+   - F8. W logu `jump fall gravity: apex at … kept …%, drift … m/s` i `kept …%` w wierszu `rozped: spadanie od`.
+   - Skok ze sprintu, z biegu i z miejsca na płaskim: opadanie wszędzie tak samo szybkie; sprint szybszy niż w teście 01:12, bieg odrobinę szybszy. Czy któryś skok nie wygląda teraz na za krótki albo zbyt „ciężki”?
+   - Skok z biegu w dół z krawędzi (gracz 01:12: „przeskok, nogi jakby już w biegu, nie ma rozpędu”): zrób 3–4 takie skoki i przy tym, który wygląda źle, naciśnij F8 od razu po lądowaniu. Zapamiętaj, czy przeskok jest w powietrzu (zaraz po szczycie / w połowie spadania), czy w chwili dotknięcia ziemi.
+   - Strojenie bez przebudowy (nocne ini): `ReleaseKeep` (ile zostaje), `ReleaseBrake` (jak szybko), `FallGravity` (opadanie).
+
+U. **Obrażenia od upadku ×0,75 (nocna paczka, `launch_test_all.bat`, ini 23.11).** `[Fall] DamagePercent=75` (było 60), `DeathHeight=26` bez zmian, DLL i ESD bez zmian.
+   - Oczekiwane przy tym samym obciążeniu co 17.11 (współczynnik ciężaru ok. 0,88): z 21 m ok. 970 HP przy 1327 maks. HP, z 11 m ok. 270 HP, z 17 m ok. 630 HP. Wzór: (h / 23,1)² × współczynnik ciężaru × maks. HP.
+   - Same obrażenia zabijają od ok. 24,6 m przy średnim obciążeniu, od 23,1 m przy ciężkim; przy lekkim do 26 m (próg ESD) i to jest w porządku.
+   - Zrób 2–3 skoki z różnych wysokości, potem F8.

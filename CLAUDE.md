@@ -13,6 +13,9 @@
   headings), it has very long lines. Pending tests: only `docs\TESTY.md` (section TERAZ first). It is written for the
   player: per test only what to run, do, answer and hand back; background, expected log lines and tuning go to
   `docs\TESTY_TECH.md`, finished tests to `docs\TESTY_HISTORIA.md`.
+- Reasoning behind findings and decisions (what was checked, what was rejected,
+  how to verify) goes to `docs\nieoficjalne\DZIENNIK_WNIOSKOW.md`, newest first; read it before building on a side
+  thread's conclusion.
 - Do not read `docs\archive\` unless asked. `docs\er_anim_a000.md` (72 KB): grep only.
 - Never dump raw Ghidra output, decompilation logs, binaries or whole directories (`work\`, `dist\`, `toolsy\`,
   `gemini\`) into context.
