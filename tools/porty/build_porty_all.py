@@ -4,9 +4,9 @@
 
 Reads only (gemini\\, dist\\bossy_nightreign\\files_bosses_param, files_c5370_p2, vanilla DSR); writes only under --out; nothing is
 copied to dist\\ (the wcielenie is a separate, explicit step). Order of every shared file = scal_wszystko.py's chain, minus the
-m18 spawn of Devonia / Godfrey (they stand on m15 maps now), plus apply_balans.py as the LAST GameParam step:
+m18 spawn of Devonia / Godfrey (they stand on m15 maps now):
 
-  GameParam : files_bosses_param -> Kaiden -> Devonia rows -> vfx phase 2 -> Godfrey -> balans (7010 / 7009)
+  GameParam : files_bosses_param -> Kaiden -> Devonia rows -> vfx phase 2 -> Godfrey -> balans -> Stray
   sfx       : vanilla copy -> vfx phase 2 -> Godfrey
   chr/sound : own files; c5800.anibnd = snd poc + vfx TAE events
   m18       : Kaiden stage, untouched (msb, luabnd)
@@ -16,6 +16,7 @@ m18 spawn of Devonia / Godfrey (they stand on m15 maps now), plus apply_balans.p
   msg       : NPC_name FMG entries for the boss bar in every language
   m18_01    : Asylum Demon (tools\\porty\\asylum): luabnd (battle AI 223200), c2232.anibnd (archived attacks + dust
               events retargeted), FRPG_SfxBnd_m18_01 (four scaled dust clones, FFX 200009237-200009240)
+              Stray Demon: mixed battle AI 223000 in the same binder, c2230.anibnd and matching GameParam rows
 """
 from __future__ import annotations
 
@@ -42,6 +43,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=REPO / r"work\porty\stage\porty_all\files")
     ap.add_argument("--no-balans", action="store_true")
+    ap.add_argument("--stray-clips", type=Path, default=REPO / "codex/stray-demon/phase2/clips")
     a = ap.parse_args()
     out = a.out.resolve()
     kaiden = (REPO / r"work\porty\stage\kaiden\files").resolve()
@@ -122,6 +124,11 @@ def main() -> int:
         if (out / sub / src.name).exists():
             raise SystemExit(f"Asylum: {sub}\\{src.name} already provided by another port")
         shutil.copyfile(src, out / sub / src.name)
+
+    print("== Stray Demon (c2230 / m18_01): mixed battle, Avatar attacks and GameParam")
+    py(sc / "stray" / "apply_release.py", "--in", out, "--out", out,
+       "--stray-anim", BOSS / "files_c2230_night/chr/c2230.anibnd.dcx",
+       "--clips", a.stray_clips.resolve(), "--sf-dir", SF_DIR)
 
     shutil.rmtree(t)
     junk = [p for p in out.rglob("*") if p.is_file() and p.suffix.lower() in (".bak", ".log", ".tmp")]

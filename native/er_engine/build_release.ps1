@@ -58,7 +58,6 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
     # script\m18_00_00_00.luabnd.dcx (Gwyn + Kaiden) comes from files_porty, see $devPorts
     'event\m18_00_00_00.emevd.dcx'   ='dist\mods\bossy_nightreign\files_c5370_p2'   # Gwyn: forced transition (tools\gwyn_event.py)
     'chr\c5200.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5200_night'   # Centipede Demon, variant A (0.5.8)
-    'chr\c2230.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c2230_night'   # Stray Demon (0.5.8)
 }
 # Elden Ring enemy ports (0.5.8): Kaiden (c4050, Kiln m18_00), Godfrey (c4720, Anor Londo m15_01), Devonia (c5800,
 # Sen's Fortress m15_00). files_porty is the merged output of tools\porty\build_porty_all.py: its GameParam (shared
@@ -66,7 +65,8 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
 # constants) replaces files_c5370_p2's; every other file of it goes to files\bosses as is (one boss module).
 # 0.6.0: + Asylum Demon (c2232 anibnd, m18_01 luabnd and map sfx; tools\porty\asylum), 35 -> 38 files.
 $devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_porty'
-$portFileCount = 38
+# Stray Demon adds c2230.anibnd and shares the existing map and GameParam binders.
+$portFileCount = 39
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
 $DllSource = (Resolve-Path $DllSource).Path

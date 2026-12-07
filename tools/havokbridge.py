@@ -11,10 +11,13 @@ HAVOK_SRC = Path(__file__).resolve().parent.parent.parent / "toolsy" / "soulstru
 
 def load_havok():
     import soulstruct
-    extra = str(HAVOK_SRC / "soulstruct")
+    src = HAVOK_SRC
+    if not src.is_dir():
+        src = Path.home() / "workspace" / "toolsy" / "soulstruct-havok" / "src"
+    extra = str(src / "soulstruct")
     if extra not in list(soulstruct.__path__):
         soulstruct.__path__.append(extra)
-    if str(HAVOK_SRC) not in sys.path:
-        sys.path.append(str(HAVOK_SRC))
+    if str(src) not in sys.path:
+        sys.path.append(str(src))
     import soulstruct.havok  # noqa: F401
     return soulstruct.havok
