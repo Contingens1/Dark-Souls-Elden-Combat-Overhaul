@@ -64,8 +64,9 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
 # Sen's Fortress m15_00). files_porty is the merged output of tools\porty\build_porty_all.py: its GameParam (shared
 # boss GameParam + port rows + balance) replaces files_bosses_param's, its m18 luabnd (Gwyn + Kaiden, GOAL_*
 # constants) replaces files_c5370_p2's; every other file of it goes to files\bosses as is (one boss module).
+# 0.6.0: + Asylum Demon (c2232 anibnd, m18_01 luabnd and map sfx; tools\porty\asylum), 35 -> 38 files.
 $devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_porty'
-$portFileCount = 35
+$portFileCount = 38
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
 $DllSource = (Resolve-Path $DllSource).Path

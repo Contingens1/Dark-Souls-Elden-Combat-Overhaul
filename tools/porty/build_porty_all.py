@@ -14,6 +14,8 @@ m18 spawn of Devonia / Godfrey (they stand on m15 maps now), plus apply_balans.p
   m15_00    : msb (Devonia + start region), luabnd (goal 580000), emevd (boss event)
   luabnd    : apply_goal_constants.py on m18 / m15_01 / m15_00 (defines each boss's GOAL_* constant)
   msg       : NPC_name FMG entries for the boss bar in every language
+  m18_01    : Asylum Demon (tools\\porty\\asylum): luabnd (battle AI 223200), c2232.anibnd (archived attacks + dust
+              events retargeted), FRPG_SfxBnd_m18_01 (four scaled dust clones, FFX 200009237-200009240)
 """
 from __future__ import annotations
 
@@ -30,6 +32,10 @@ from porty_common import REPO  # noqa: E402
 from porty_m15 import PORTS  # noqa: E402
 
 VAN = sw.VAN_DIR
+ASYLUM_ARCHIVE = Path(r"G:\Projekty\archiwum\ds1-elden-port\dist\mods\boss_asylum_test")
+ASYLUM_LUA = REPO / r"work\boss_ai\223200_battle.er_combos.lua"
+SF_DIR = REPO / r"work\scratch\sf\pub"
+WITCHY = REPO.parent / r"toolsy\WitchyBND-3.0.1.0-win-x64\WitchyBND.exe"
 
 
 def main() -> int:
@@ -101,6 +107,21 @@ def main() -> int:
         py(sc / "apply_goal_constants.py", "--in", lb, "--out", lb)
     print("== msg (boss bar names)")
     py(sc / "apply_portnames.py", "--out", out)
+
+    print("== Asylum Demon (c2232 / m18_01): stage 1 AI + archived attacks, then the accepted dust (25% / 40%)")
+    # Inputs outside the repo / git-ignored: the archived boss_asylum_test mod and the local ER-combo battle lua.
+    # No other package provides chr\c2232.anibnd, script\m18_01 or sfx\m18_01, so vanilla is the base (codex\asylum-demon\HANDOFF.md).
+    asy, st1, dust = sc / "asylum", t / "asylum_stage", t / "asylum_dust"
+    stage_args = ("--in", VAN, "--archive", ASYLUM_ARCHIVE, "--lua-source", ASYLUM_LUA, "--sf-dir", SF_DIR)
+    py(asy / "apply_stage.py", *stage_args, "--out", st1)
+    py(asy / "apply_stage.py", *stage_args, "--out", st1, "--verify")
+    py(asy / "lower_sweep_dust.py", "--normal-combat", "--in", st1 / r"chr\c2232.anibnd.dcx", "--out", dust,
+       "--sfx", VAN / r"sfx\FRPG_SfxBnd_m18_01.ffxbnd.dcx", "--sf-dir", SF_DIR, "--witchy", WITCHY)
+    for src, sub in ((st1 / r"script\m18_01_00_00.luabnd.dcx", "script"), (dust / r"chr\c2232.anibnd.dcx", "chr"),
+                     (dust / r"sfx\FRPG_SfxBnd_m18_01.ffxbnd.dcx", "sfx")):
+        if (out / sub / src.name).exists():
+            raise SystemExit(f"Asylum: {sub}\\{src.name} already provided by another port")
+        shutil.copyfile(src, out / sub / src.name)
 
     shutil.rmtree(t)
     junk = [p for p in out.rglob("*") if p.is_file() and p.suffix.lower() in (".bak", ".log", ".tmp")]

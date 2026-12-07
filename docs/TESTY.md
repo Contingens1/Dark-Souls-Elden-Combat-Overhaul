@@ -9,6 +9,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | 5 | **Godfrey w Anor Londo i Devonia na dachu Twierdzy Sena** | 15 min | po wcieleniu przez główny |
+| 8 | Asylum Demon w zwykłym zestawie testowym | 5 min | kiedy chcesz |
 | 4 | Panel debugowy: reset areny z bossem (Ctrl+Alt+9) | 3 min | kiedy chcesz |
 | 3 | Centipede: czy mackę da się trafić | 5 min | kiedy chcesz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
@@ -64,6 +65,12 @@ Bez łupu (nic nie wypada), dusze 2000, bez muzyki. Bossowie startują dopiero p
 - **Oddajesz:** odpowiedzi i godzinę testu (log sprawdzi Claude).
 
 ## Później (bez pośpiechu)
+
+### 8. Asylum Demon w zwykłym zestawie testowym
+Wersja zaakceptowana u Codexa (kurz 25% / 40%) jest teraz w łańcuchu portów, pliki bit w bit te same. Sprawdzamy tylko,
+czy działa razem z resztą bossów.
+- **Uruchom:** `dist\mods\bossy_nightreign\launch_test_all.bat`, zapis przed walką z Asylum Demonem w Azylu.
+- **Odpowiedz:** walka wygląda tak jak w wariancie u Codexa (te same ataki, mniej kurzu)? Coś innego: godzina.
 
 ### 4. Panel debugowy: reset areny z bossem
 Panel jest sprawdzony (06.12), skróty poniżej do użytku. Został tylko jeden punkt.
