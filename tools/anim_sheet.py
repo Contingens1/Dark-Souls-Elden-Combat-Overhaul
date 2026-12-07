@@ -1,13 +1,13 @@
-"""Render a boss animation as a stick-figure contact sheet (PNG, no matplotlib/PIL) + text summary.
+r"""Render a boss animation as a stick-figure contact sheet (PNG, no matplotlib/PIL) + text summary.
 
   python tools\anim_sheet.py c2232 a00_3008.hkx out.png [panels]     (DSR boss, files in work\boss_port\dsr_<chr>\anibnd)
   python tools\anim_sheet.py c2232 path\to\any.hkx out.png [panels]  (e.g. a ported clip; same skeleton as the boss)
 
 Generalised copy of work\analizy\boss_views\render_anim.py (which is hard-wired to Artorias c4100 and R_weapon):
-works for bosses without a weapon bone (the weapon line is drawn only when the skeleton has R_weapon).
+works for bosses without a weapon bone or standard humanoid bone names.
 
 Each panel = one moment, orthographic view from the character's front-right, 45 deg, slightly from above.
-The panel is centred on the pelvis; the 1 m ground grid stays fixed in the world, so root motion shows as
+The panel is centred on the pelvis/body root; the 1 m ground grid stays fixed in the world, so root motion shows as
 the grid sliding. Grey ring = start position. Colours: red = right arm + sword, blue = left arm,
 green = legs, white = spine/head. Sword = R Hand -> R_weapon extended to 1.4 m.
 """
@@ -31,6 +31,24 @@ MAIN = ["Pelvis", "Spine", "Spine1", "Neck", "Head", "L Clavicle", "L UpperArm",
         "R Thigh", "R Calf", "R Foot", "R Toe0"]
 
 
+def find_bone(names: list[str], exact: tuple[str, ...], substr: tuple[str, ...] = ()) -> int | None:
+    low = [n.lower() for n in names]
+    norm = [n.lower().replace("_", " ").replace("-", " ").strip() for n in names]
+    for cand in exact:
+        c = cand.lower()
+        if c in low:
+            return low.index(c)
+        cn = c.replace("_", " ").replace("-", " ").strip()
+        if cn in norm:
+            return norm.index(cn)
+    for sub in substr:
+        s = sub.lower()
+        for i, n in enumerate(low):
+            if s in n:
+                return i
+    return None
+
+
 def load(chr_id: str, fname: str):
     load_havok()
     from soulstruct.havok.fromsoft import darksouls1r as d
@@ -44,8 +62,9 @@ def load(chr_id: str, fname: str):
     T, Q = frames_to_arrays(ci.interleaved_data, list(c.hkx_binding.transformTrackToBoneIndices), len(names),
                             ref_arrays(sk))
     P, rots = to_model_space(parents_of(sk), T, Q)
-    if "R_weapon" in names:
-        blade = rots[names.index('R_weapon')].apply(np.array([0.0, 0.0, -1.0]))  # -Z = blade (calibrated)
+    wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon", "weapon"))
+    if wpn_idx is not None:
+        blade = rots[wpn_idx].apply(np.array([0.0, 0.0, -1.0]))  # -Z = blade (calibrated)
     else:
         blade = None
     F = P.shape[0]
@@ -102,15 +121,14 @@ class Canvas:
                                + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
-def colour(name):
-    if "Thigh" in name or "Calf" in name or "Foot" in name or "Toe" in name:
+def colour(name: str):
+    n = name.lower()
+    if any(k in n for k in ("thigh", "calf", "foot", "toe", "leg", "shin", "ankle")):
         return (110, 210, 110)
-    if name.startswith("R ") or name == "R_weapon":
+    if n.startswith(("r ", "r_", "bip01 r ")) or n.endswith(("_r", " r")) or "weapon" in n:
         return (235, 80, 70)
-    if name.startswith("L ") and ("Arm" in name or "Hand" in name or "Clav" in name or "Fore" in name):
+    if n.startswith(("l ", "l_", "bip01 l ")) or n.endswith(("_l", " l")):
         return (90, 150, 255)
-    if "Thigh" in name or "Calf" in name or "Foot" in name or "Toe" in name:
-        return (110, 210, 110)
     return (230, 230, 230)
 
 
@@ -120,31 +138,61 @@ def main():
     panels = int(sys.argv[4]) if len(sys.argv) > 4 else 16
     names, par, P, rm, dur, blade = load(kind, fname)
     F = P.shape[0]
+    safe_dur = dur if dur > 0 else 1.0
     idx = {n: i for i, n in enumerate(names)}
     ids = [idx[n] for n in MAIN if n in idx]
+    if len(ids) < 6:
+        skip = ("finger", "thumb", "index", "middle", "ring", "pinky", "dummy", "sfx", "cloth", "skirt", "hair", "cape", "mantle")
+        ids = [i for i, n in enumerate(names) if n.lower() != "master" and not any(k in n.lower() for k in skip)]
+        if len(ids) < 4:
+            ids = list(range(len(names)))
+    id_set = set(ids)
+
+    pelvis = find_bone(
+        names,
+        ("Pelvis", "Hips", "Hip", "Waist", "Spine", "Spine0", "Body", "Root", "Master"),
+        ("pelvis", "hip", "waist", "spine", "body", "root"),
+    )
+    if pelvis is None:
+        pelvis = next((i for i, p in enumerate(par) if p == 0), 0)
+    hand_idx = find_bone(
+        names,
+        ("R Hand", "R_Hand", "RHand", "Hand_R", "R Wrist", "R_Wrist", "R Forearm", "R_Forearm"),
+        ("r hand", "r_hand", "rhand", "hand_r", "r_claw", "r claw", "r_paw", "r paw"),
+    )
+    head_idx = find_bone(
+        names,
+        ("Head", "Head0", "Head1", "Neck1", "Neck", "Jaw"),
+        ("head", "skull", "jaw", "neck"),
+    )
+    wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon", "weapon"))
+
     cols = 4
     rows = (panels + cols - 1) // cols
     pw, ph, scale = 300, 330, 42.0  # px per metre (tall bosses: pelvis 2.5 m, hands up to 6 m)
     cv = Canvas(cols * pw, rows * ph)
     start_w, _, _ = world(P, rm, 0, rm.shape[0])
-    pelvis = idx["Pelvis"]
-    lines = [f"{label}: {dur:.2f} s, {F} frames ({(F - 1) / dur:.0f} fps)"]
+    lines = [f"{label}: {dur:.2f} s, {F} frames ({(F - 1) / safe_dur:.0f} fps)"]
     # same convention as tools\dsr_anim_map.py: forward = -Z of the last reference-frame sample (negative = backwards)
     lines.append(f"root motion over the whole clip: {-float(rm[-1][2]):+.1f} m forward, {float(rm[-1][0]):+.1f} m sideways, "
                  f"{float(rm[-1][1]):+.1f} m up, final turn {np.degrees(float(rm[-1][3])):+.0f} deg")
     for k in range(panels):
-        t = dur * k / (panels - 1)
-        i = min(int(round(t / dur * (F - 1))), F - 1)
+        t = dur * k / max(panels - 1, 1)
+        i = min(int(round(t / safe_dur * (F - 1))), F - 1)
         w, root, yaw = world(P, rm, i, rm.shape[0])
-        hand = w[idx["R Hand"]]
-        if blade is not None:
-            wpn = w[idx["R_weapon"]]
+        hand_h = w[hand_idx, 1] if hand_idx is not None else None
+        if blade is not None and wpn_idx is not None:
+            wpn = w[wpn_idx]
             b = blade[i]
             cs, sn = np.cos(yaw), np.sin(yaw)
             ax = np.array([cs * b[0] + sn * b[2], b[1], -sn * b[0] + cs * b[2]])
             tip = wpn + ax * 1.4
+            tip_h = tip[1]
         else:
-            tip = hand
+            wpn = None
+            tip = None
+            tip_h = hand_h
+        head_h = w[head_idx, 1] if head_idx is not None else None
         centre = np.array([w[pelvis, 0], 0.0, w[pelvis, 2]])
         ox, oy = (k % cols) * pw + pw / 2, (k // cols) * ph + ph * 0.78
         def scr(p):
@@ -169,17 +217,21 @@ def main():
         cv.line(scr(root * np.array([1, 0, 1])), scr(root * np.array([1, 0, 1]) + fwd * 1.0), (230, 200, 60), 1)
         for b in ids:
             p = par[b]
-            if p >= 0 and names[p] in MAIN:
+            if p in id_set:
                 cv.line(scr(w[p]), scr(w[b]), colour(names[b]), 2)
-        if blade is not None:
+        if wpn is not None and tip is not None:
             cv.line(scr(wpn), scr(tip), (255, 160, 40), 3)
-        cv.dot(*scr(w[idx["Head"]]), (230, 230, 230), 5)
+        if head_idx is not None:
+            cv.dot(*scr(w[head_idx]), (230, 230, 230), 5)
         # time bar at the top of the panel
-        cv.line((x0 + 8, y0 + 8), (x0 + 8 + (pw - 16) * t / dur, y0 + 8), (230, 200, 60), 2)
+        cv.line((x0 + 8, y0 + 8), (x0 + 8 + (pw - 16) * t / safe_dur, y0 + 8), (230, 200, 60), 2)
         moved = np.linalg.norm((w[pelvis] - start_w[pelvis])[[0, 2]])
+        hand_s = f"{hand_h:4.2f}" if hand_h is not None else " n/a"
+        tip_s = f"{tip_h:4.2f}" if tip_h is not None else " n/a"
+        head_s = f"{head_h:4.2f}" if head_h is not None else " n/a"
         lines.append(f"panel {k + 1:2d} t {t:5.2f} s | pelvis h {w[pelvis, 1]:4.2f} m | moved {moved:5.2f} m | "
-                     f"yaw {np.degrees(yaw):+6.0f} | hand h {hand[1]:4.2f} | sword tip h {tip[1]:4.2f} | "
-                     f"head h {w[idx['Head'], 1]:4.2f}")
+                     f"yaw {np.degrees(yaw):+6.0f} | hand h {hand_s} | sword tip h {tip_s} | "
+                     f"head h {head_s}")
     cv.png(out)
     print("\n".join(lines))
 
