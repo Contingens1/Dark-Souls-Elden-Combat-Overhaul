@@ -31,3 +31,6 @@ GRACZ/
 data/
 
 __pycache__/
+
+# Lokalne artefakty Codexa
+/codex/
