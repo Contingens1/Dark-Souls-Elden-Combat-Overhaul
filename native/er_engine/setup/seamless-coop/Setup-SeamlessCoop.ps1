@@ -1,15 +1,18 @@
 [CmdletBinding()]
 param(
     [string] $SeamlessCoopPath,
-    [switch] $ConfigureOnly
+    [switch] $ConfigureOnly,
+    # Tester DLL (bin\er_engine_diag.dll): log, F8 and the Ctrl+Alt test panel ([Debug] Panel=1 in bin\er_engine.ini).
+    [switch] $WithLogs
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $package = $PSScriptRoot
-$baseConfig = Join-Path $package 'ER-Inspired_DSR_Remake.toml'
-$coopConfig = Join-Path $package 'ER-Inspired_DSR_Remake_coop.toml'
+$suffix = if ($WithLogs) { '_logs' } else { '' }
+$baseConfig = Join-Path $package "ER-Inspired_DSR_Remake$suffix.toml"
+$coopConfig = Join-Path $package "ER-Inspired_DSR_Remake_coop$suffix.toml"
 $me2PathFile = Join-Path $package 'setup\modengine2_path.txt'
 $scPathFile = Join-Path $package 'seamless_coop_path.txt'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
@@ -75,6 +78,12 @@ try {
     [IO.File]::WriteAllText($coopConfig, $coopText, $utf8)
     [IO.File]::WriteAllText($scPathFile, $scRoot + [Environment]::NewLine, $utf8)
     Write-Host "Seamless Co-op config: $coopConfig"
+    if ($WithLogs) {
+        $ini = Join-Path $package 'bin\er_engine.ini'
+        $panelOn = (Test-Path -LiteralPath $ini) -and ([IO.File]::ReadAllText($ini) -match '(?m)^\s*Panel\s*=\s*1')
+        Write-Host ("Log: bin\er_engine.log (F8 saves recent events). Test panel: " +
+            $(if ($panelOn) { 'on (Ctrl+Alt+digit).' } else { 'off; set Panel=1 in [Debug] of bin\er_engine.ini to enable it.' }))
+    }
     if ($ConfigureOnly) { exit 0 }
 
     # Match the setup verified in S1. ME2 resolves release mod paths from the TOML's own directory.

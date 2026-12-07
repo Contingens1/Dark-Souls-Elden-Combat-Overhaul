@@ -30,6 +30,7 @@ Gra we dwoje z tym modem przez **Seamless Co-op dla Dark Souls Remastered** (SC)
 ~~~
 
 - Jeśli `ds1sc.dll` jest już dodany w zakładce „Inne mody”, launcher co-opu odmówi: usuń go stamtąd.
+- **Wersja z logiem:** `Launch_SeamlessCoop_with_logs.bat` uruchamia co-op z tą samą biblioteką co `Launch_with_logs.bat`: log `bin\er_engine.log`, **F8** i panel testowy (`Panel=1` w sekcji `[Debug]` pliku `bin\er_engine.ini`, opis w README). Do zgłaszania błędów. Panelu nie używaj, gdy w sesji jest druga osoba: reset areny i latanie przez ściany zmieniają stan gry, o którym druga strona nie wie.
 
 ## Znane ograniczenia i co zgłaszać
 

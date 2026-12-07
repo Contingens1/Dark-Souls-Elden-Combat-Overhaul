@@ -30,6 +30,7 @@ On every start `Launch_SeamlessCoop.bat` creates `ER-Inspired_DSR_Remake_coop.to
 ~~~
 
 - If `ds1sc.dll` is already added on the "Inne mody" tab, the co-op launcher refuses: remove it there.
+- **Version with logs:** `Launch_SeamlessCoop_with_logs.bat` starts co-op with the same DLL as `Launch_with_logs.bat`: the log `bin\er_engine.log`, **F8** and the test panel (`Panel=1` in the `[Debug]` section of `bin\er_engine.ini`, described in the README). Meant for bug reports. Do not use the panel while another player is in the session: the arena reset and flying through walls change game state the other side does not know about.
 
 ## Known limitations and what to report
 
