@@ -36,6 +36,7 @@ param(
     [string]$Version = '0.5.8',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
+    [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
     [switch]$SkipInstallerTest
 )
 $ErrorActionPreference = 'Stop'
@@ -68,6 +69,10 @@ $portFileCount = 35
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
 $DllSource = (Resolve-Path $DllSource).Path
+$menuSource = $GameMenu
+$movementMenu = Join-Path $dev 'files\menu\menu.drb.dcx'
+if (Test-Path -LiteralPath $movementMenu) { $menuSource = $movementMenu }
+if (-not (Test-Path -LiteralPath $menuSource -PathType Leaf)) { throw "Game menu not found: $menuSource (set -GameMenu)." }
 $devModEngine2 = 'C:\Users\nemos\workspace\toolsy\ModEngine2'   # only for the installer test at the end
 # DarkSoulsRemastered.exe the hooks were made for (docs\PLAN_PROJEKTU.md, section 3). The setup tool compares it.
 $exeSha256 = 'A45AAA36DD2F6CC151670A639EA5547043CF38EA79FF4178B963C6ED71F98D7B'
@@ -119,6 +124,10 @@ foreach ($s in $iniSections.Keys) {
 Copy-Item "$dev\files\*" "$mov\" -Recurse
 if (-not (Test-Path "$mov\chr\c0000.esd.dcx")) { throw 'files\chr\c0000.esd.dcx is missing in the dev mod folder.' }
 if (-not (Test-Path "$mov\param\GameParam\GameParam.parambnd.dcx")) { throw 'The movement GameParam is missing in the dev mod folder.' }
+# The movement folder is loaded by both presets on Windows and Linux.
+$releaseMenu = "$mov\menu\menu.drb.dcx"
+& python -B "$root\tools\menu_version.py" --in $menuSource --out $releaseMenu --version $Version
+if ($LASTEXITCODE -ne 0) { throw 'tools\menu_version.py failed.' }
 $prm = "$out\files\params"
 New-Item -ItemType Directory -Force "$prm\cam_er\param\GameParam", "$prm\bosses_cam_er\param\GameParam" | Out-Null
 Move-Item "$mov\param\GameParam\GameParam.parambnd.dcx" "$prm\cam_er\param\GameParam\"
