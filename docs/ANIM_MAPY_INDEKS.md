@@ -16,3 +16,5 @@ lub z renderu szkieletu `work\analizy\boss_views\render_anim.py`).
 | Gaping Dragon | c5260 | [gaping_dragon_anim_map.md](gaping_dragon_anim_map.md) |
 
 Porty z ER (Kaiden c4050, Godfrey c4720, Devonia c5800): numery ataków w `gemini\c5800_port\ANIM_MAP.md` i w specyfikacjach portu; brak map w `docs\`.
+
+Uwaga: kolumna „długość” w mapach z `dsr_anim_map.py` to koniec zdarzeń TAE, nie długość klipu animacji (klip bywa krótszy; u Gwyna wszystkie mają 10 s).
