@@ -1,0 +1,128 @@
+"""Read-only verification of the stage built by build_porty_all.py (nothing is written).
+
+  python -B tools\\porty\\verify_porty_all.py [--stage work\\porty\\stage\\porty_all\\files]
+Prints PASS/FAIL lines; rc 1 if any FAIL.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import struct
+PLAYER = 10000
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from porty_common import REPO, ensure_soulstruct, load_soulsformats, open_param, read_binder, read_file, row_cells  # noqa: E402
+from porty_m15 import PORTS  # noqa: E402
+
+VAN = Path(r"F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED")
+fails = 0
+
+
+def chk(ok: bool, msg: str) -> None:
+    global fails
+    print(("PASS " if ok else "FAIL ") + msg)
+    fails += 0 if ok else 1
+
+
+def sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:12]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--stage", type=Path, default=REPO / r"work\porty\stage\porty_all\files")
+    st = ap.parse_args().stage.resolve()
+    kai = (REPO / r"work\porty\stage\kaiden\files").resolve()
+    sf = load_soulsformats()
+    ensure_soulstruct()
+    from soulstruct.base.ai.luainfo import LuaInfo  # type: ignore
+    from soulstruct.containers import Binder  # type: ignore
+
+    for rel in (r"map\MapStudio\m18_00_00_00.msb", r"script\m18_00_00_00.luabnd.dcx", r"chr\c4050.chrbnd.dcx", r"chr\c4050.anibnd.dcx"):
+        chk(sha(st / rel) == sha(kai / rel), f"Kaiden file unchanged: {rel}")
+
+    gp = read_binder(sf.BND3, str(st / r"param\GameParam\GameParam.parambnd.dcx"))
+    _, npc = open_param(sf, gp, "NpcParam", "NpcParam")
+    rows = {int(r.ID): row_cells(r) for r in npc.Rows}
+    for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009")):
+        chk(rid in rows and rows[rid]["spEffectID4"] == sp4, f"NpcParam {rid} present, spEffectID4 = {sp4} (got {rows.get(rid, {}).get('spEffectID4')})")
+    chk(rows[472000]["hp"] == "1100" and rows[580000]["hp"] == "520", "hp of the ports as in the source (1100 / 520)")
+    chk(rows[472000]["itemLotId_1"] == "-1" and rows[580000]["itemLotId_1"] == "-1", "no loot (itemLotId_1 = -1)")
+
+    for port, s in PORTS.items():
+        m = s["map"]
+        v = read_file(sf.MSB1, str(VAN / rf"map\MapStudio\{m}.msb"))
+        n = read_file(sf.MSB1, str(st / rf"map\MapStudio\{m}.msb"))
+        e = [x for x in n.Parts.Enemies if str(x.Name) == f"{port}_0000"]
+        chk(len(e) == 1 and n.Parts.Enemies.Count == v.Parts.Enemies.Count + 1, f"{m}: exactly one new enemy {port}_0000")
+        if e:
+            e = e[0]
+            chk(int(e.EntityID) == s["entity"] and int(e.NPCParamID) == s["npc"] and str(e.CollisionName) == s.get("msb_park_collision", s["collision"]), f"{m}: entity / npc / collision")
+            exp_pos = s.get("msb_park_pos", s["pos"])
+            chk(abs(float(e.Position.X) - exp_pos[0]) < 0.01 and abs(float(e.Position.Y) - exp_pos[1]) < 0.01 and abs(float(e.Position.Z) - exp_pos[2]) < 0.01, f"{m}: position {exp_pos}")
+        chk(any(str(x.Name) == port for x in n.Models.Enemies), f"{m}: model {port} registered")
+        exp_regs = 1 + (1 if s.get("spawn_region") else 0) + len(s.get("walls", []))
+        chk(len(list(n.Regions.GetEntries())) == len(list(v.Regions.GetEntries())) + exp_regs, f"{m}: new regions = trigger + spawn + one per wall light")
+        if s.get("spawn_region"):
+            sr = [x for x in n.Regions.GetEntries() if str(x.Name) == f"{port}_spawn"]
+            chk(len(sr) == 1 and int(sr[0].EntityID) == int(s["spawn_region"]) and abs(float(sr[0].Position.X) - s["pos"][0]) < 0.01, f"{m}: spawn region {s['spawn_region']} at {s['pos']}")
+        chk(n.Parts.Collisions.Count == v.Parts.Collisions.Count and len(list(n.Events.GetEntries())) == len(list(v.Events.GetEntries())) + len(s.get("walls", [])), f"{m}: collisions unchanged, events + one SFX per wall")
+
+        ve = read_file(sf.EMEVD, str(VAN / rf"event\{m}.emevd.dcx"))
+        ne = read_file(sf.EMEVD, str(st / rf"event\{m}.emevd.dcx"))
+        ev = [x for x in ne.Events if int(x.ID) == s["event_base"]]
+        chk(len(ev) == 1 and ne.Events.Count == ve.Events.Count + 1, f"{m}: one new event {s['event_base']}")
+        c0v = next(x for x in ve.Events if int(x.ID) == 0)
+        c0n = next(x for x in ne.Events if int(x.ID) == 0)
+        chk(c0n.Instructions.Count == c0v.Instructions.Count + 1, f"{m}: event 0 gained exactly one init")
+        if ev:
+            def find(bank, iid):
+                return [bytes(i.ArgData) for i in ev[0].Instructions if int(i.Bank) == bank and int(i.ID) == iid]
+            skip = find(1003, 1)[0]
+            area = find(3, 2)[0]
+            bar = find(2003, 11)[0]
+            chk(struct.unpack_from("<i", skip, 4)[0] == s["flag_defeated"], f"{m}: defeated flag in the skip line")
+            chk(struct.unpack_from("<i", area, 4)[0] == 10000 and struct.unpack_from("<i", area, 8)[0] == s["region"], f"{m}: player / trigger region")
+            chk(struct.unpack_from("<ihh", bar, 4) == (s["entity"], 0, s["name_id"]), f"{m}: boss bar entity + name id")
+            flags = [struct.unpack_from("<i", x, 4)[0] for x in find(3, 0)]
+            chk((flags == [s["bonfire_flag"]]) if s.get("bonfire_flag") else (flags == []), f"{m}: bonfire condition {'present' if s.get('bonfire_flag') else 'absent'}")
+            en = [(struct.unpack_from("<i", x)[0], x[4]) for x in find(2004, 5)]
+            for e2 in s.get("suppress_entities", []):
+                chk((e2, 0) in en and (e2, 1) in en, f"{m}: suppressed entity {e2} disabled at start and enabled after the victory")
+            walls = s.get("walls", [])
+            on = [struct.unpack_from("<i", x)[0] for x in find(2006, 2)]
+            chk(on == [w["sfx_entity"] for w in walls], f"{m}: light wall SFX spawned by the event ({len(walls)})")
+            chk(len(find(2005, 3)) == 3 * len(walls), f"{m}: wall objects switched off, on, off ({3 * len(walls)} toggles)")
+            if s.get("spawn_delay"):
+                chk([struct.unpack("<f", x)[0] for x in find(1001, 0)] == [float(s["spawn_delay"])], f"{m}: wait {s['spawn_delay']} s before AI on")
+            if s.get("spawn_region"):
+                warps = [struct.unpack_from("<iBxxxiii", x) for x in find(2004, 40)]
+                chk(warps == [(s["entity"], 1, int(s["spawn_region"]), -1, PLAYER)], f"{m}: WarpCharacterAndCopyFloor to spawn region {s['spawn_region']}")
+        for i, w in enumerate(s.get("walls", [])):
+            chk(any(str(x.Name) == f"{port}_wall{i}" and int(x.EntityID) == w["obj_entity"] for x in n.Parts.Objects), f"{m}: wall object in MSB")
+            chk(any(str(x.Name) == f"{port}_wallsfx{i}" and int(x.EntityID) == w["sfx_entity"] for x in n.Events.SFX), f"{m}: wall SFX event in MSB")
+
+        lb = Binder.from_path(st / rf"script\{m}.luabnd.dcx")
+        lv = Binder.from_path(VAN / rf"script\{m}.luabnd.dcx")
+        chk(any(x.name.lower() == s["lua"] for x in lb.entries) and len(lb.entries) == len(lv.entries) + 1, f"{m}: {s['lua']} added, nothing else")
+        info = lb.find_entry_by_id(1000001).to_binary_file(LuaInfo)
+        chk(any(int(g.goal_id) == s["goal_id"] and g.goal_name == s["goal_name"] for g in info.goals), f"{m}: LuaInfo goal {s['goal_id']}")
+
+    for lang in ("ENGLISH", "POLISH"):
+        b = read_binder(sf.BND3, str(st / rf"msg\{lang}\item.msgbnd.dcx"))
+        ok = True
+        vb = read_binder(sf.BND3, str(VAN / rf"msg\{lang}\item.msgbnd.dcx"))
+        van = {int(f.ID): {int(x.ID): str(x.Text) for x in read_file(sf.FMG, f.Bytes).Entries} for f in vb.Files}
+        for f in b.Files:
+            if int(f.ID) in (18, 119):
+                ids = {int(x.ID): str(x.Text) for x in read_file(sf.FMG, f.Bytes).Entries}
+                ok &= ids.get(4720) == PORTS["c4720"]["name_text"] and ids.get(5800) == PORTS["c5800"]["name_text"] and all(ids.get(k) == v for k, v in van[int(f.ID)].items())
+        chk(ok, f"msg {lang}: names added, Gwyn's untouched")
+    print(f"\nRESULT: {'ALL_CHECKS_PASSED' if not fails else str(fails) + ' FAIL'}")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

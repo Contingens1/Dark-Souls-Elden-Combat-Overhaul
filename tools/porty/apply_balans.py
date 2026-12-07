@@ -1,0 +1,111 @@
+"""Idempotent balance step for ported field bosses (run it LAST in the GameParam chain, after the apply_*gameparam steps).
+
+Why: ports carry spEffectID4 = 7015 (late-game area scaling: HP x2.7, damage x2.5, defence x3.0). In Sen's Fortress and
+Anor Londo the vanilla enemies use 7009 (HP x2.0, dmg x1.9, def x2.33) and 7010 (x2.1, x2.0, x2.46), so re-pointing the
+scaling effect is the game's own way to make the boss fit the region without touching the ported attack rows.
+Optional extra trims: --hp-factor-<port>, --atk-factor-<port> (absolute against --src, so re-running gives the same bytes).
+
+Only the NpcParam row of each port (spEffectID4, hp, getSoul) and its AtkParam_Npc rows (atkPhys/atkMag/atkFire/atkThun)
+are written. Every other row stays byte-identical.
+
+  python -B tools\\porty\\apply_balans.py --in <GameParam> --out <GameParam> [--src <finished GameParam of the ports>]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from porty_common import REPO, load_soulsformats, open_param, read_binder, to_memory  # noqa: E402
+
+DEFAULT_SRC = REPO / r"gemini\goldfrey_port\poc_mod\files\param\GameParam\GameParam.parambnd.dcx"  # has c4720 and c5800
+
+# port: (NpcParam id, AtkParam_Npc id range, area scaling SpEffect). Kaiden is not here: his place is not decided yet.
+PORTS = {
+    "c4720": (472000, (472000, 472034), 7010),  # Godfrey, Anor Londo: vanilla enemies there use 7010
+    "c5800": (580000, (580000, 580015), 7009),  # Devonia, Sen's Fortress: vanilla enemies there use 7009
+}
+ATK_FIELDS = ("atkPhys", "atkMag", "atkFire", "atkThun")
+
+
+def _set(sf, row, field: str, value) -> None:
+    import System  # type: ignore
+    cell = next(c for c in row.Cells if str(c.Def.InternalName) == field)
+    conv = {"s8": System.SByte, "u8": System.Byte, "s16": System.Int16, "u16": System.UInt16,
+            "s32": System.Int32, "u32": System.UInt32, "f32": System.Single}
+    t = str(cell.Def.DisplayType).lower()
+    if t not in conv:
+        raise TypeError(f"{field}: unsupported type {t}")
+    cell.Value = conv[t](value)
+
+
+def _get(row, field: str):
+    return next(c for c in row.Cells if str(c.Def.InternalName) == field).Value
+
+
+def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict, atk_factor: dict, souls: dict) -> dict:
+    sf = load_soulsformats()
+    src = read_binder(sf.BND3, str(src_path))
+    base = read_binder(sf.BND3, str(in_path))
+    report: dict = {"in": str(in_path), "out": str(out_path), "ports": {}}
+
+    sf_npc, sp_npc = open_param(sf, src, "NpcParam", "NpcParam")
+    src_npc = {int(r.ID): r for r in sp_npc.Rows}
+    bf_npc, bp_npc = open_param(sf, base, "NpcParam", "NpcParam")
+    base_npc = {int(r.ID): r for r in bp_npc.Rows}
+    _, sp_atk = open_param(sf, src, "AtkParam_Npc", "AtkParam")
+    src_atk = {int(r.ID): r for r in sp_atk.Rows}
+    bf_atk, bp_atk = open_param(sf, base, "AtkParam_Npc", "AtkParam")
+    base_atk = {int(r.ID): r for r in bp_atk.Rows}
+
+    for port, (npc_id, (lo, hi), area_sp) in PORTS.items():
+        if npc_id not in base_npc:
+            report["ports"][port] = "NpcParam row missing in --in: skipped"
+            continue
+        s, b = src_npc[npc_id], base_npc[npc_id]
+        hp = int(round(int(_get(s, "hp")) * hp_factor.get(port, 1.0)))
+        _set(sf, b, "spEffectID4", area_sp)
+        _set(sf, b, "hp", hp)
+        if port in souls:
+            _set(sf, b, "getSoul", souls[port])
+        n = 0
+        for rid in range(lo, hi + 1):
+            if rid in base_atk and rid in src_atk:
+                for f in ATK_FIELDS:
+                    _set(sf, base_atk[rid], f, int(round(int(_get(src_atk[rid], f)) * atk_factor.get(port, 1.0))))
+                n += 1
+        report["ports"][port] = {"sp4": area_sp, "hp": hp, "getSoul": int(_get(b, "getSoul")), "atk_rows": n,
+                                 "atk_factor": atk_factor.get(port, 1.0)}
+
+    bf_npc.Bytes = to_memory(bp_npc.Write())
+    bf_atk.Bytes = to_memory(bp_atk.Write())
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_name(out_path.name + ".tmp")
+    base.Write(str(tmp))
+    base.Dispose()
+    src.Dispose()
+    tmp.replace(out_path)
+    return report
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--in", dest="in_path", type=Path, required=True)
+    ap.add_argument("--out", dest="out_path", type=Path, required=True)
+    ap.add_argument("--src", type=Path, default=DEFAULT_SRC)
+    for p in PORTS:
+        ap.add_argument(f"--hp-factor-{p}", type=float, default=1.0)
+        ap.add_argument(f"--atk-factor-{p}", type=float, default=1.0)
+        ap.add_argument(f"--souls-{p}", type=int, default=None)
+    a = ap.parse_args()
+    hpf = {p: getattr(a, f"hp_factor_{p}") for p in PORTS}
+    atkf = {p: getattr(a, f"atk_factor_{p}") for p in PORTS}
+    souls = {p: getattr(a, f"souls_{p}") for p in PORTS if getattr(a, f"souls_{p}") is not None}
+    print(json.dumps(apply_balans(a.in_path, a.out_path, a.src, hpf, atkf, souls), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

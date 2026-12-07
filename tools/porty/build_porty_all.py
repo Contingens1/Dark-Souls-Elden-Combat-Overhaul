@@ -1,0 +1,113 @@
+"""Builds the complete `porty_er` stage: Kaiden (m18, unchanged) + Godfrey in Anor Londo (m15_01) + Devonia in Sen's Fortress (m15_00).
+
+  python -B tools\\porty\\build_porty_all.py [--out work\\porty\\stage\\porty_all\\files]
+
+Reads only (gemini\\, dist\\bossy_nightreign\\files_bosses_param, files_c5370_p2, vanilla DSR); writes only under --out; nothing is
+copied to dist\\ (the wcielenie is a separate, explicit step). Order of every shared file = scal_wszystko.py's chain, minus the
+m18 spawn of Devonia / Godfrey (they stand on m15 maps now), plus apply_balans.py as the LAST GameParam step:
+
+  GameParam : files_bosses_param -> Kaiden -> Devonia rows -> vfx phase 2 -> Godfrey -> balans (7010 / 7009)
+  sfx       : vanilla copy -> vfx phase 2 -> Godfrey
+  chr/sound : own files; c5800.anibnd = snd poc + vfx TAE events
+  m18       : Kaiden stage, untouched (msb, luabnd)
+  m15_01    : msb (Godfrey + start region), luabnd (goal 472000), emevd (boss event)
+  m15_00    : msb (Devonia + start region), luabnd (goal 580000), emevd (boss event)
+  luabnd    : apply_goal_constants.py on m18 / m15_01 / m15_00 (defines each boss's GOAL_* constant)
+  msg       : NPC_name FMG entries for the boss bar in every language
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import scal_wszystko as sw  # noqa: E402
+from porty_common import REPO  # noqa: E402
+from porty_m15 import PORTS  # noqa: E402
+
+VAN = sw.VAN_DIR
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, default=REPO / r"work\porty\stage\porty_all\files")
+    ap.add_argument("--no-balans", action="store_true")
+    a = ap.parse_args()
+    out = a.out.resolve()
+    kaiden = (REPO / r"work\porty\stage\kaiden\files").resolve()
+    if not kaiden.is_dir():
+        print("Kaiden stage missing: run tools\\porty\\build_kaiden_stage.py first")
+        return 2
+    shutil.rmtree(out, ignore_errors=True)
+    t = out.parent / "_steps"
+    shutil.rmtree(t, ignore_errors=True)
+    t.mkdir(parents=True)
+    shutil.copytree(kaiden, out)  # m18 msb / luabnd and the chr of Kaiden stay exactly as merged
+
+    sc, gv, gg, G, BOSS = sw.HERE, sw.G / "c5800_vfx_poc" / "scripts", sw.G / "goldfrey_port" / "scripts", sw.G, sw.BOSS
+    P800 = G / r"c5800_port\poc_mod\files"
+    py = sw.py
+
+    print("== GameParam")
+    py(sc / "apply_kaiden_gameparam.py", "--in", BOSS / r"files_bosses_param\param\GameParam\GameParam.parambnd.dcx", "--out", t / "gp1.dcx")
+    py(sc / "apply_rows_gameparam.py", "--in", t / "gp1.dcx", "--out", t / "gp2.dcx", "--src", P800 / r"param\GameParam\GameParam.parambnd.dcx",
+       "--table", "NpcParam=NpcParam:580000-580000", "--table", "NpcThinkParam=NpcThinkParam:580000-580000",
+       "--table", "AtkParam_Npc=AtkParam:580000-580015", "--table", "BehaviorParam=BehaviorParam:258000100-258000500")
+    py(gv / "apply_gameparam.py", "--in", t / "gp2.dcx", "--out", t / "gp3.dcx", "--phase", 2, "--wave-hops", 5)
+    py(gg / "apply_goldfrey_gameparam.py", "--in", t / "gp3.dcx", "--out", t / "gp4.dcx")
+    gpo = out / r"param\GameParam\GameParam.parambnd.dcx"
+    if a.no_balans:
+        shutil.copyfile(t / "gp4.dcx", gpo)
+    else:
+        py(sc / "apply_balans.py", "--in", t / "gp4.dcx", "--out", gpo, "--src", t / "gp4.dcx")
+
+    print("== sfx")
+    py(gv / "apply_sfxbnd.py", "--in", sw.VAN_SFX, "--out", t / "s1.dcx", "--assets-dir", G / r"c5800_vfx_poc\work\m5", "--phase", 2)
+    so = out / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"
+    so.parent.mkdir(parents=True, exist_ok=True)
+    py(gg / "apply_goldfrey_sfxbnd.py", "--in", t / "s1.dcx", "--out", so)
+
+    print("== chr / sound")
+    anibnd_in = G / r"c5800_snd_poc\mod_full\chr\c5800.anibnd.dcx"
+    if sw.CLIP_STEP is not None:
+        py(sw.CLIP_STEP, "--in", anibnd_in, "--out", t / "a1.dcx")
+        anibnd_in = t / "a1.dcx"
+    py(gv / "apply_anibnd_tae.py", "--in", anibnd_in, "--out", out / r"chr\c5800.anibnd.dcx", "--phase", 2, "--rumble-id", 103)
+    own = [(P800 / r"chr\c5800.chrbnd.dcx", "chr"),
+           (G / r"goldfrey_port\poc_mod\files\chr\c4720.chrbnd.dcx", "chr"), (G / r"goldfrey_port\poc_mod\files\chr\c4720.anibnd.dcx", "chr")]
+    for sd in ((G / r"c5800_snd_poc\mod_full\sound"), (G / r"goldfrey_port\poc_mod\files\sound")):
+        own += [(f, "sound") for f in sd.glob("frpg_c*")]
+    for src, sub in own:
+        (out / sub).mkdir(exist_ok=True)
+        shutil.copyfile(src, out / sub / src.name)
+
+    print("== m15 maps")
+    for port, s in PORTS.items():
+        m = s["map"]
+        for sub, name, tool, vname in (("map\\MapStudio", f"{m}.msb", "apply_portmsb.py", f"map\\MapStudio\\{m}.msb"),
+                                       ("script", f"{m}.luabnd.dcx", "apply_portluabnd.py", f"script\\{m}.luabnd.dcx"),
+                                       ("event", f"{m}.emevd.dcx", "apply_portevent.py", f"event\\{m}.emevd.dcx")):
+            dst = out / sub / name
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            py(sc / tool, "--port", port, "--in", VAN / vname, "--out", dst)
+    print("== goal constants (GOAL_* of every boss script, DZIENNIK W-67)")
+    for m in ("m18_00_00_00", *(s["map"] for s in PORTS.values())):
+        lb = out / "script" / f"{m}.luabnd.dcx"
+        py(sc / "apply_goal_constants.py", "--in", lb, "--out", lb)
+    print("== msg (boss bar names)")
+    py(sc / "apply_portnames.py", "--out", out)
+
+    shutil.rmtree(t)
+    junk = [p for p in out.rglob("*") if p.is_file() and p.suffix.lower() in (".bak", ".log", ".tmp")]
+    manifest = {str(p.relative_to(out)): {"bytes": p.stat().st_size, "sha256_12": sw.sha(p.read_bytes())} for p in sorted(out.rglob("*")) if p.is_file()}
+    (out.parent / "MANIFEST.json").write_text(json.dumps({"files": manifest, "junk": [str(j) for j in junk]}, indent=1))
+    print(f"\nDONE: {len(manifest)} files in {out}; junk={len(junk)}; nothing copied to dist\\.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
