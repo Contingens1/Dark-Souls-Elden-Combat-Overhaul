@@ -62,7 +62,7 @@ def load(chr_id: str, fname: str):
     T, Q = frames_to_arrays(ci.interleaved_data, list(c.hkx_binding.transformTrackToBoneIndices), len(names),
                             ref_arrays(sk))
     P, rots = to_model_space(parents_of(sk), T, Q)
-    wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon", "weapon"))
+    wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon"))
     if wpn_idx is not None:
         blade = rots[wpn_idx].apply(np.array([0.0, 0.0, -1.0]))  # -Z = blade (calibrated)
     else:
@@ -140,7 +140,12 @@ def main():
     F = P.shape[0]
     safe_dur = dur if dur > 0 else 1.0
     idx = {n: i for i, n in enumerate(names)}
+    er_names = "L_UpperArm" in idx  # ER skeletons (ported enemies): same bone names with "_" instead of " "
+    if er_names:
+        idx = {n.replace("_", " "): i for i, n in enumerate(names)}
     ids = [idx[n] for n in MAIN if n in idx]
+    if er_names:  # bones that sit between the MAIN ones in an ER chain, so the figure stays connected
+        ids += [idx[n] for n in ("Spine2", "L Shoulder", "R Shoulder", "L Elbow", "R Elbow") if n in idx]
     if len(ids) < 6:
         skip = ("finger", "thumb", "index", "middle", "ring", "pinky", "dummy", "sfx", "cloth", "skirt", "hair", "cape", "mantle")
         ids = [i for i, n in enumerate(names) if n.lower() != "master" and not any(k in n.lower() for k in skip)]
@@ -165,7 +170,9 @@ def main():
         ("Head", "Head0", "Head1", "Neck1", "Neck", "Jaw"),
         ("head", "skull", "jaw", "neck"),
     )
-    wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon", "weapon"))
+    wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon"))
+    if er_names:  # blade axis is calibrated on DSR skeletons only: draw no weapon rather than a wrong one
+        wpn_idx = None
 
     cols = 4
     rows = (panels + cols - 1) // cols
@@ -217,6 +224,8 @@ def main():
         cv.line(scr(root * np.array([1, 0, 1])), scr(root * np.array([1, 0, 1]) + fwd * 1.0), (230, 200, 60), 1)
         for b in ids:
             p = par[b]
+            while er_names and p >= 0 and p not in id_set:  # skip twist / helper bones in the chain
+                p = par[p]
             if p in id_set:
                 cv.line(scr(w[p]), scr(w[b]), colour(names[b]), 2)
         if wpn is not None and tip is not None:
