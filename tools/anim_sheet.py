@@ -49,6 +49,9 @@ def find_bone(names: list[str], exact: tuple[str, ...], substr: tuple[str, ...] 
     return None
 
 
+BONES = {}  # filled by load(): animated rotations and the bind pose, for points given by the model's dummies
+
+
 def load(chr_id: str, fname: str):
     load_havok()
     from soulstruct.havok.fromsoft import darksouls1r as d
@@ -62,6 +65,9 @@ def load(chr_id: str, fname: str):
     T, Q = frames_to_arrays(ci.interleaved_data, list(c.hkx_binding.transformTrackToBoneIndices), len(names),
                             ref_arrays(sk))
     P, rots = to_model_space(parents_of(sk), T, Q)
+    bt, bq = ref_arrays(sk)[:2]
+    bind_p, bind_r = to_model_space(parents_of(sk), np.asarray(bt)[None], np.asarray(bq)[None])
+    BONES.update(rots=rots, bind_p=bind_p[0], bind_r=bind_r)
     wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon"))
     if wpn_idx is not None:
         blade = rots[wpn_idx].apply(np.array([0.0, 0.0, -1.0]))  # -Z = blade (calibrated)
@@ -83,6 +89,36 @@ def world(P, rm, i, n_rm):
     p = P[i]
     w = np.stack([cs * p[:, 0] + sn * p[:, 2], p[:, 1], -sn * p[:, 0] + cs * p[:, 2]], axis=1)
     return w + np.array([x, y, z]), np.array([x, y, z]), yaw
+
+
+def dummy_track(names, P, bone, point):
+    """Per-frame model-space positions of a point given in bind-pose model space that follows `bone`."""
+    b = names.index(bone)
+    local = BONES["bind_r"][b][0].inv().apply(np.asarray(point) - BONES["bind_p"][b])
+    return P[:, b] + BONES["rots"][b].apply(local)
+
+
+def to_world(p, root, yaw):
+    cs, sn = np.cos(yaw), np.sin(yaw)
+    return np.array([cs * p[0] + sn * p[2], p[1], -sn * p[0] + cs * p[2]]) + root
+
+
+def hit_tracks(names, P, clip):
+    """(weapon lines, hit marks) from <hits.json>: the weapon is every hit segment on a weapon bone in any clip of the
+    character; the marks are the segments of this clip's hits with their start time."""
+    hits = json.loads(Path(sys.argv[sys.argv.index("--hits") + 1]).read_text(encoding="utf-8"))
+    weapon, marks, seen = [], [], set()
+    for cid, events in hits.items():
+        for e in events:
+            for b1, p1, b2, p2 in (s[:4] for s in e["segs"]):
+                key = (b1, tuple(p1), b2, tuple(p2))
+                pair = (dummy_track(names, P, b1, p1), dummy_track(names, P, b2, p2))
+                if cid == clip:
+                    marks.append((e["t"], pair))
+                if key not in seen and any(w in b1.lower() for w in ("hammer", "axe", "weapon", "sword")):
+                    seen.add(key)
+                    weapon.append(pair)
+    return weapon, marks
 
 
 def project(pts, az=np.radians(70), el=np.radians(12)):
@@ -135,7 +171,7 @@ def colour(name: str):
 def main():
     kind, fname, out = sys.argv[1], sys.argv[2], sys.argv[3]
     label = Path(fname).name
-    panels = int(sys.argv[4]) if len(sys.argv) > 4 else 16
+    panels = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] != "--hits" else 16
     names, par, P, rm, dur, blade = load(kind, fname)
     F = P.shape[0]
     safe_dur = dur if dur > 0 else 1.0
@@ -173,6 +209,11 @@ def main():
     wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon"))
     if "L_Elbow" in names:  # ER skeleton: blade axis is calibrated on DSR only, draw no weapon rather than a wrong one
         wpn_idx = None
+
+    weapon, marks = [], []
+    if "--hits" in sys.argv:
+        weapon, marks = hit_tracks(names, P, Path(fname).stem.split("_")[-1])
+        wpn_idx = None  # the weapon comes from the hit dummies instead of the calibrated blade axis
 
     cols = 4
     rows = (panels + cols - 1) // cols
@@ -232,6 +273,12 @@ def main():
             cv.line(scr(wpn), scr(tip), (255, 160, 40), 3)
         if head_idx is not None:
             cv.dot(*scr(w[head_idx]), (230, 230, 230), 5)
+        for a, b in weapon:
+            cv.line(scr(to_world(a[i], root, yaw)), scr(to_world(b[i], root, yaw)), (255, 160, 40), 3)
+        for hit_t, (a, b) in marks:  # the hitting spot, in the panel closest to the moment of the hit
+            if hit_t <= dur and int(round(hit_t / safe_dur * (panels - 1))) == k:
+                for pt in (a[i], b[i]):  # on the limb as drawn in this panel
+                    cv.dot(*scr(to_world(pt, root, yaw)), (235, 60, 220), 7)
         # time bar at the top of the panel
         cv.line((x0 + 8, y0 + 8), (x0 + 8 + (pw - 16) * t / safe_dur, y0 + 8), (230, 200, 60), 2)
         moved = np.linalg.norm((w[pelvis] - start_w[pelvis])[[0, 2]])
