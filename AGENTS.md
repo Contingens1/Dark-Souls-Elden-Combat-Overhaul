@@ -1,5 +1,7 @@
 # AGENTS.md — ds1-elden-port
 
+**Zakres:** instrukcje w tym pliku obowiązują wyłącznie OpenAI Codex. Claude Code korzysta z `CLAUDE.md`, a Gemini CLI z `gemini/GEMINI.md` i własnej konfiguracji.
+
 ## Rola i Git
 
 Claude Code prowadzi projekt, odpowiada za architekturę, integrację z `main`, kompilacje używane przez projekt i wydania. Codex wykonuje przydzielone zadanie od rozpoznania po weryfikację i przekazanie. Obowiązują globalne instrukcje Codexa dotyczące języka, podagentów, modeli lokalnych i kompakcji.
@@ -14,6 +16,7 @@ Claude Code prowadzi projekt, odpowiada za architekturę, integrację z `main`, 
 - Stan projektu znajdziesz w `docs\PLAN_PROJEKTU.md`. Zacznij od nagłówków `##` i czytaj potrzebne sekcje. Bieżące testy są w `docs\TESTY.md` w sekcji `TERAZ`, szczegóły w `docs\TESTY_TECH.md`, zakończone testy w `docs\TESTY_HISTORIA.md`.
 - Uzasadnienia wcześniejszych decyzji sprawdzaj w `ROOT\docs\nieoficjalne\DZIENNIK_WNIOSKOW.md`. Duże pliki, w tym `docs\er_anim_a000.md`, przeszukuj po konkretnych frazach. Do `docs\archive\` sięgaj na życzenie.
 - Źródła DLL są w `native\er_engine\`, narzędzia w `tools\`, analizy w `analysis\`. Lokalne dane są w `ROOT\data\`, narzędzia filtrujące logi w `ROOT\work\log_tools\`, a materiały dla gracza w `ROOT\GRACZ\`. Archiwum poza repozytorium jest w `G:\Projekty\archiwum\ds1-elden-port\`.
+- Dodatkowe narzędzia są w `G:\Projekty\workspace\toolsy\`, obok `ROOT`. Szukaj tam m.in. Ghidry (`ghidra_12.2_PUBLIC\`), Nuxe (`Nuxe.1.2.1\`), UXM (`UXM 2.4\`), Smithbox, WitchyBND i soulstruct-havok. Kopie biblioteki SoulsFormats są m.in. w `DSAS_4.9.9_HOTFIX_b\`.
 - Log gry jest w `ROOT\dist\mods\c0000_er_engine\bin\er_engine.log`. Znajdź sesję po wierszu `config:`, policz dopasowania i odczytaj ograniczony wycinek. Launcher projektu jest w `ROOT\dist\mods\bossy_nightreign\launch_test_all.bat`.
 
 ## Kod, kompilacje i dane gry
