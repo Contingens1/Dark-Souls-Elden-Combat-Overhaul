@@ -118,7 +118,8 @@ def main() -> int:
         for f in b.Files:
             if int(f.ID) in (18, 119):
                 ids = {int(x.ID): str(x.Text) for x in read_file(sf.FMG, f.Bytes).Entries}
-                ok &= ids.get(4720) == PORTS["c4720"]["name_text"] and ids.get(5800) == PORTS["c5800"]["name_text"] and all(ids.get(k) == v for k, v in van[int(f.ID)].items())
+                key = "name_text_pl" if lang == "POLISH" else "name_text"
+                ok &= ids.get(4720) == PORTS["c4720"][key] and ids.get(5800) == PORTS["c5800"][key] and all(ids.get(k) == v for k, v in van[int(f.ID)].items())
         chk(ok, f"msg {lang}: names added, Gwyn's untouched")
     print(f"\nRESULT: {'ALL_CHECKS_PASSED' if not fails else str(fails) + ' FAIL'}")
     return 1 if fails else 0

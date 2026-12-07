@@ -1,6 +1,6 @@
 """Idempotent names step: adds the boss-bar names of the ports to NPC_name_.fmg (FMG ids 18 and its mirror 119) of
-`msg\\<LANGUAGE>\\item.msgbnd.dcx` for every language folder of the game (same English text everywhere; edit NAME_TEXT in
-porty_m15.py to change it). No mod overrides item.msgbnd today; Mod Engine takes the whole file from the first folder.
+`msg\\<LANGUAGE>\\item.msgbnd.dcx` for every language folder of the game (Polish text in POLISH, English elsewhere;
+name_text / name_text_pl in porty_m15.py). No mod overrides item.msgbnd today; Mod Engine takes the whole file from the first folder.
 
   python -B tools\\porty\\apply_portnames.py --out <dir>      # writes <dir>\\msg\\<LANGUAGE>\\item.msgbnd.dcx
 """
@@ -25,9 +25,9 @@ def main() -> int:
     a = ap.parse_args()
     out_root = a.out.resolve()
     sf = load_soulsformats()
-    names = {int(s["name_id"]): s["name_text"] for s in PORTS.values()}
     report = {}
     for lang in sorted(p.name for p in GAME_MSG.iterdir() if (p / "item.msgbnd.dcx").exists()):
+        names = {int(s["name_id"]): s["name_text_pl" if lang == "POLISH" else "name_text"] for s in PORTS.values()}
         bnd = read_binder(sf.BND3, str(GAME_MSG / lang / "item.msgbnd.dcx"))
         done = []
         for f in bnd.Files:
@@ -54,8 +54,8 @@ def main() -> int:
             if int(f.ID) in NPC_NAME_FMG_IDS:
                 ids = {int(e.ID): str(e.Text) for e in read_file(sf.FMG, f.Bytes).Entries}
                 assert all(ids.get(n) == t for n, t in names.items()), f"{lang} FMG {int(f.ID)} readback"
-        report[lang] = dst.stat().st_size
-    print(json.dumps({"names": names, "languages": report}, indent=1))
+        report[lang] = names
+    print(json.dumps(report, indent=1, ensure_ascii=False))
     return 0
 
 
