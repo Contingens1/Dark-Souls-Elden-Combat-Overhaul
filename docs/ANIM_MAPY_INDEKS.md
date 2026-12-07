@@ -14,7 +14,10 @@ lub z renderu szkieletu `work\analizy\boss_views\render_anim.py`).
 | Asylum Demon | c2232 | [asylum_demon_anim_map.md](asylum_demon_anim_map.md) |
 | Centipede Demon | c5200 | [centipede_demon_anim_map.md](centipede_demon_anim_map.md) |
 | Gaping Dragon | c5260 | [gaping_dragon_anim_map.md](gaping_dragon_anim_map.md) |
+| Crucible Knight Devonia | c5800 | [devonia_anim_map.md](devonia_anim_map.md) |
+| Godfrey | c4720 | [godfrey_anim_map.md](godfrey_anim_map.md) |
+| Kaiden | c4050 | [kaiden_anim_map.md](kaiden_anim_map.md) |
 
-Porty z ER (Kaiden c4050, Godfrey c4720, Devonia c5800): numery ataków w `gemini\c5800_port\ANIM_MAP.md` i w specyfikacjach portu; brak map w `docs\`.
+Porty z ER: numery ataków i źródła w specyfikacjach portów (`gemini\<port>\`).
 
 Uwaga: kolumna „długość” w mapach z `dsr_anim_map.py` to koniec zdarzeń TAE, nie długość klipu animacji (klip bywa krótszy; u Gwyna wszystkie mają 10 s).
