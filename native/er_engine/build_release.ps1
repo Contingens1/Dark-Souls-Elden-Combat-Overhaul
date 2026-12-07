@@ -33,7 +33,7 @@
 # uncommitted experiments; its folder must hold the headers it includes.
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
-    [string]$Version = '0.5.8',
+    [string]$Version = '0.5.9',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
@@ -231,6 +231,14 @@ if not exist "%~dp0setup\Setup.ps1" (
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup\Setup.ps1" %*
 if errorlevel 1 pause
 '@ | Set-Content -Encoding ascii "$out\Setup.bat"
+# Seamless Co-op add-on (0.5.9, Windows, experimental): the launcher must sit next to Setup.bat (it reads the
+# package's toml and setup\modengine2_path.txt); SC itself is never packaged. Docs: setup\seamless-coop\README_coop*.md.
+$coopSrc = "$PSScriptRoot\setup\seamless-coop"
+Copy-Item "$coopSrc\Launch_SeamlessCoop.bat", "$coopSrc\Setup-SeamlessCoop.ps1" "$out\"
+foreach ($c in @(@('README_coop.md', 'Seamless_Coop.md'), @('README_coop_en.md', 'Seamless_Coop_en.md'))) {
+    $t = [IO.File]::ReadAllText("$coopSrc\$($c[0])", [Text.Encoding]::UTF8)
+    [IO.File]::WriteAllText("$out\$($c[1])", $t, $utf8Bom)
+}
 
 $readme = [IO.File]::ReadAllText("$PSScriptRoot\README_release.md", [Text.Encoding]::UTF8).Replace('{VERSION}', $Version)
 [IO.File]::WriteAllText("$out\README.md", $readme, $utf8Bom)
@@ -277,6 +285,18 @@ if (-not $SkipInstallerTest) {
             if ($t.Contains('files/params/') -or $t.IndexOf('"files/player/estus_jump"') -lt 0 -or $t.IndexOf('"files/player/estus_jump"') -gt $t.IndexOf('"files/movement"')) { throw 'Original camera / Estus / jump: wrong toml.' }
             [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Camera=1', 'Camera=0' -replace '(?m)^Estus=1', 'Estus=0' -replace '(?m)^Jump=1', 'Jump=0'))
             'Installer test: OK (window builds, wrong folder rejected, launcher and config generated, preset Easy drops the bosses)'
+
+            # Seamless Co-op add-on: config only, against a dummy SC folder (no SC files are needed or shipped).
+            $fakeSc = Join-Path $tmp 'fake_sc'
+            New-Item -ItemType Directory -Force "$fakeSc\SeamlessCoop" | Out-Null
+            Set-Content -LiteralPath "$fakeSc\SeamlessCoop\ds1sc.dll" -Value 'x'
+            Set-Content -LiteralPath "$fakeSc\SeamlessCoop\ds1sc_settings.ini" -Value 'x'
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pkg 'Setup-SeamlessCoop.ps1') -SeamlessCoopPath $fakeSc -ConfigureOnly
+            if ($LASTEXITCODE -ne 0) { throw "Setup-SeamlessCoop.ps1 -ConfigureOnly failed (exit $LASTEXITCODE)." }
+            $ct = [IO.File]::ReadAllText((Join-Path $pkg "${fileBase}_coop.toml"))
+            $scAt = $ct.IndexOf('SeamlessCoop/ds1sc.dll'); $erAt = $ct.IndexOf('"bin/er_engine.dll"')
+            if ($scAt -lt 0 -or $erAt -lt 0 -or $scAt -gt $erAt) { throw 'Co-op toml: ds1sc.dll must come before bin/er_engine.dll.' }
+            'Seamless Co-op add-on test: OK (coop toml generated, ds1sc.dll before er_engine.dll)'
 
             # Updater: install the same package over this copy from the local zip (no network).
             [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^OmniRoll=1', 'OmniRoll=0'))

@@ -44,6 +44,16 @@ An update changes only the files in the mod folder — it does not touch the gam
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
 
+## New in 0.5.9
+
+Test version (pre-release).
+
+- **Seamless Co-op** *(experimental, Windows only)*: two-player play with this mod through a separately downloaded Seamless Co-op for Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instructions in **`Seamless_Coop_en.md`** next to this README. Co-op needs Steam online: read the note at the top of those instructions.
+- **Asylum Demon** *(in testing)*: a new AI with combos and attacks with Elden Ring animations (among them a jump that ends with a slam into the ground), less dust on hammer strikes.
+- **Stray Demon**: a new AI that picks the attack by distance and direction, with two- and three-hit combos and new Avatar strikes from Nightreign. The wave attacks stay as in the game, but the boss uses them less often.
+- **The mod's version number in the game's main menu**, next to the game version.
+- **Polish boss-bar names** for Gwynfrey and Devonia when the game runs in Polish; all other languages keep the English names.
+
 ## New in 0.5.8
 
 Test version (pre-release).
@@ -141,12 +151,13 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - **Gaping Dragon** (Depths) — a new AI modelled on Nightreign: the attack is chosen by the player's distance and side, pauses between attacks, turning during an attack, acid spit below 70% HP. The wave after a jump hits at the moment of impact, the charge hurts once.
 - **Gwyn, Lord of Cinder** *(since 0.5.5)* (Kiln of the First Flame) — two phases. Phase 1 is the Dark Souls Gwyn. At 0 HP he does not die: he steps back, drops to one knee, drives his sword into the ground (a fire burst and a wave around him, about 4 m — a roll at the right moment or stepping away avoids it) and gets his full HP bar back. In phase 2 he fights with the Soul of Cinder moves from Dark Souls III; fire along the whole blade and a red glow on his chest mark phase 2. Each bar has less HP than the original one; together the fight is a bit longer.
 - **Centipede Demon** *(since 0.5.8)* (Demon Ruins) — attacks from Nightreign. Known bug: during the tentacle attacks it cannot be hit.
-- **Stray Demon** *(since 0.5.8)* (Undead Asylum, return) — some strikes replaced with Avatar strikes from Nightreign. The AI is the game's, so there are no new attacks and the change is small.
+- **Asylum Demon** *(since 0.5.9)* (Undead Asylum, first fight) — a new AI with combos, four attacks with Elden Ring animations, less dust on hammer strikes.
+- **Stray Demon** *(since 0.5.8, new AI since 0.5.9)* (Undead Asylum, return) — Avatar strikes from Nightreign. The AI picks the attack by distance and direction and has two- and three-hit combos; wave attacks less often than in the game.
 - **Enemies from Elden Ring** *(since 0.5.8)* — models, animations and AI from Elden Ring:
   - **Kaiden** (Kiln of the First Flame);
   - **Gwynfrey, Champion of Another Age** (Anor Londo) — appears in the passage to the elevator, a wall of light closes the passage until the fight ends; 30,000 souls;
   - **Devonia, Knight of the Crucible** (the roof of Sen's Fortress) — the fight starts on the stairs before the roof; 15,000 souls.
-- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) or `c2230.anibnd.dcx` (Stray) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn and Kaiden share a map script file, and Gwynfrey and Devonia share files with the other bosses, so they can only be turned off together, with the variant Easy. The updater restores the files on the next update.
+- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn and Kaiden share a map script file, so do the Asylum Demon and the Stray Demon, and Gwynfrey and Devonia share files with the other bosses, so they can only be turned off together, with the variant Easy. The updater restores the files on the next update.
 
 ## New in 0.5.3
 

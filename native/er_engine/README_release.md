@@ -44,6 +44,16 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
 
+## Nowe w 0.5.9
+
+Wersja testowa (pre-release).
+
+- **Seamless Co-op** *(eksperymentalnie, tylko Windows)*: gra we dwoje z tym modem przez osobno pobrany Seamless Co-op dla Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instrukcja w pliku **`Seamless_Coop.md`** obok tego README. Co-op wymaga Steama online: przeczytaj uwagę na początku tej instrukcji.
+- **Asylum Demon** *(w fazie testów)*: nowe AI z kombinacjami i ataki z animacjami z Elden Ringa (m.in. skok zakończony uderzeniem o ziemię), mniej kurzu przy uderzeniach młotem.
+- **Stray Demon**: nowe AI, które dobiera atak do odległości i kierunku, z kombinacjami dwóch i trzech ciosów i nowymi ciosami Avatara z Nightreign. Ataki z falą zostają jak w grze, ale boss używa ich rzadziej.
+- **Numer wersji moda w menu głównym gry**, obok wersji gry.
+- **Polskie nazwy na pasku HP:** Gwynfrey, czempion innej epoki i Devonia, rycerz Tygla. W pozostałych językach gry zostają nazwy angielskie.
+
 ## Nowe w 0.5.8
 
 Wersja testowa (pre-release).
@@ -139,12 +149,13 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - **Gaping Dragon** (Głębiny) — nowe AI na wzór Nightreign: atak dobierany do odległości i strony gracza, przerwy między atakami, obrót w trakcie ataku, plucie kwasem poniżej 70% HP. Fala po skoku trafia w chwili uderzenia, szarża rani raz.
 - **Gwyn, Pan Popiołu** *(od 0.5.5)* (Piec Pierwszego Płomienia) — dwie fazy. Faza 1 to Gwyn z Dark Souls. Przy 0 HP Gwyn nie ginie: cofa się, opada na kolano, wbija miecz w ziemię (wybuch ognia i fala wokół niego, ok. 4 m — przewrót albo odejście ją omija) i odzyskuje pełny pasek HP. W fazie 2 walczy ruchami Soul of Cinder z Dark Souls III; płomień na całym ostrzu i czerwona poświata na piersi oznaczają fazę 2. Każdy pasek ma mniej HP niż oryginalny, razem walka jest trochę dłuższa.
 - **Centipede Demon** *(od 0.5.8)* (Ruiny Demonów) — ataki z Nightreign. Znany błąd: w trakcie ataków mackami nie da się go trafić.
-- **Stray Demon** *(od 0.5.8)* (Azyl Nieumarłych, powrót) — część ciosów zastąpiona ciosami Avatara z Nightreign. AI jest z gry, więc nowych ataków nie ma, a zmiana jest niewielka.
+- **Asylum Demon** *(od 0.5.9)* (Azyl Nieumarłych, pierwsza walka) — nowe AI z kombinacjami, cztery ataki z animacjami z Elden Ringa, mniej kurzu przy uderzeniach młotem.
+- **Stray Demon** *(od 0.5.8, nowe AI od 0.5.9)* (Azyl Nieumarłych, powrót) — ciosy Avatara z Nightreign. AI dobiera atak do odległości i kierunku, ma kombinacje dwóch i trzech ciosów; ataki z falą rzadziej niż w grze.
 - **Przeciwnicy z Elden Ringa** *(od 0.5.8)* — modele, animacje i AI z Elden Ringa:
   - **Kaiden** (Piec Pierwszego Płomienia);
   - **Gwynfrey, Champion of Another Age** (Anor Londo) — pojawia się w przejściu do windy, przejście zamyka ściana światła do końca walki; 30 000 dusz;
   - **Devonia, Knight of the Crucible** (dach Twierdzy Sena) — walka zaczyna się na schodach przed dachem; 15 000 dusz.
-- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede), `c2230.anibnd.dcx` (Stray) albo `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn i Kaiden mają wspólny plik skryptu mapy, a Gwynfrey i Devonia wspólne pliki z resztą bossów, więc ich wyłącza się tylko razem, wariantem Easy. Aktualizator przywróci pliki przy następnej aktualizacji.
+- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) albo `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn i Kaiden mają wspólny plik skryptu mapy, Asylum Demon i Stray Demon też, a Gwynfrey i Devonia wspólne pliki z resztą bossów, więc ich wyłącza się tylko razem, wariantem Easy. Aktualizator przywróci pliki przy następnej aktualizacji.
 
 ## Nowe w 0.5.3
 
