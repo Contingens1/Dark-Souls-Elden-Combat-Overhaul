@@ -13,7 +13,8 @@
 # m18_00; the DLL turns phase 2 on when files\chr\c5370.anibnd.dcx is present), so the GameParam now comes from the
 # shared boss package files_bosses_param (main GameParam + Artorias rows + Gwyn rows, tools\boss_gameparam.py).
 # Since 0.5.8: Centipede Demon (files_c5200_night, Nightreign attacks, variant A) and Stray Demon (files_c2230_night,
-# Avatar strikes on the game's attack IDs, the game's AI) in testing, anibnd only.
+# Avatar strikes on the game's attack IDs, the game's AI) in testing, anibnd only. Also since 0.5.8 the Elden Ring
+# enemy ports (Kaiden, Godfrey, Devonia; dev folder files_porty, see $devPorts) join the same boss module.
 # Also since 0.5.5 a tester DLL bin\er_engine_diag.dll (/DER_DIAG=2: log + F8, no developer keys, no .text dump) with
 # its own config ER-Inspired_DSR_Remake_logs.toml and launcher Launch_with_logs.bat; the main DLL stays /DER_DIAG=0.
 # setup\Setup.sh = the Linux setup (experimental, Steam + Proton).
@@ -53,11 +54,17 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
     'chr\c5260.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5260_ai'
     'script\m10_00_00_00.luabnd.dcx' = 'dist\mods\bossy_nightreign\files_c5260_ai'
     'chr\c5370.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5370_p2'
-    'script\m18_00_00_00.luabnd.dcx' = 'dist\mods\bossy_nightreign\files_c5370_p2'
+    # script\m18_00_00_00.luabnd.dcx (Gwyn + Kaiden) comes from files_porty, see $devPorts
     'event\m18_00_00_00.emevd.dcx'   ='dist\mods\bossy_nightreign\files_c5370_p2'   # Gwyn: forced transition (tools\gwyn_event.py)
     'chr\c5200.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5200_night'   # Centipede Demon, variant A (0.5.8)
     'chr\c2230.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c2230_night'   # Stray Demon (0.5.8)
 }
+# Elden Ring enemy ports (0.5.8): Kaiden (c4050, Kiln m18_00), Godfrey (c4720, Anor Londo m15_01), Devonia (c5800,
+# Sen's Fortress m15_00). files_porty is the merged output of tools\porty\build_porty_all.py: its GameParam (shared
+# boss GameParam + port rows + balance) replaces files_bosses_param's, its m18 luabnd (Gwyn + Kaiden, GOAL_*
+# constants) replaces files_c5370_p2's; every other file of it goes to files\bosses as is (one boss module).
+$devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_porty'
+$portFileCount = 35
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
 $DllSource = (Resolve-Path $DllSource).Path
@@ -121,10 +128,15 @@ Remove-Item -Recurse -Force "$mov\param"
 # by tools\boss_gameparam.py; an older one would drop newer changes of the main GameParam. Its Artorias rows equal the
 # released files_c4100_v2 ones (checked 2026-11-16: `boss_gameparam.py --artorias-tag _v2 --dry-run --check`).
 $mainParam = Get-Item "$dev\files\param\GameParam\GameParam.parambnd.dcx"
-$bossParam = Get-Item "$devBossParam\param\GameParam\GameParam.parambnd.dcx"
-if ($bossParam.LastWriteTime -lt $mainParam.LastWriteTime) { throw 'Boss GameParam is older than the main one - rerun tools\boss_gameparam.py.' }
+$sharedParam = Get-Item "$devBossParam\param\GameParam\GameParam.parambnd.dcx"
+if ($sharedParam.LastWriteTime -lt $mainParam.LastWriteTime) { throw 'Boss GameParam is older than the main one - rerun tools\boss_gameparam.py.' }
 $rows = [IO.File]::ReadAllText("$devBossParam\boss_rows.txt")
 if ($rows -notmatch '(?m)^artorias:' -or $rows -notmatch '(?m)^gwyn:') { throw 'Shared boss GameParam lacks the Artorias or Gwyn rows (boss_rows.txt).' }
+# The ports' GameParam is built on top of the shared one, so it must be newer (else rerun build_porty_all.py + deploy).
+$bossParam = Get-Item "$devPorts\param\GameParam\GameParam.parambnd.dcx"
+if ($bossParam.LastWriteTime -lt $sharedParam.LastWriteTime) { throw 'Ports GameParam is older than the shared boss one - rerun tools\porty\build_porty_all.py and deploy_porty_all.py --apply.' }
+$gwynScript = Get-Item (Join-Path $root 'dist\mods\bossy_nightreign\files_c5370_p2\script\m18_00_00_00.luabnd.dcx')
+if ((Get-Item "$devPorts\script\m18_00_00_00.luabnd.dcx").LastWriteTime -lt $gwynScript.LastWriteTime) { throw 'Ports m18 luabnd is older than the Gwyn one - rerun tools\porty\build_porty_all.py and deploy_porty_all.py --apply.' }
 Copy-Item $bossParam.FullName "$prm\bosses_cam_er\param\GameParam\GameParam.parambnd.dcx" -Force
 & python "$root\tools\gameparam_vanilla_cam.py" --src $bossParam.FullName --out "$prm\bosses_cam_orig\param\GameParam\GameParam.parambnd.dcx"
 if ($LASTEXITCODE -ne 0) { throw 'tools\gameparam_vanilla_cam.py failed.' }
@@ -140,6 +152,15 @@ foreach ($f in $testBossFiles.Keys) {
     if ((Test-Path "$bos\$f") -or (Test-Path "$mov\$f")) { throw "Test boss file would overwrite a mod file: $f" }
     New-Item -ItemType Directory -Force (Split-Path "$bos\$f") | Out-Null
     Copy-Item $src "$bos\$f" -Force
+}
+# Ports: every file but the GameParam (copied to files\params above), none may clash with a file already placed.
+$portFiles = @(Get-ChildItem $devPorts -Recurse -File | ForEach-Object { $_.FullName.Substring($devPorts.Length + 1) })
+if ($portFiles.Count -ne $portFileCount) { throw "files_porty holds $($portFiles.Count) files, expected $portFileCount (verify_porty_all.py lists them)." }
+foreach ($f in $portFiles) {
+    if ($f -eq 'param\GameParam\GameParam.parambnd.dcx') { continue }
+    if ((Test-Path "$bos\$f") -or (Test-Path "$mov\$f")) { throw "Port file would overwrite a mod file: $f" }
+    New-Item -ItemType Directory -Force (Split-Path "$bos\$f") | Out-Null
+    Copy-Item "$devPorts\$f" "$bos\$f" -Force
 }
 # Player files with the game's Estus / jump (built from files\movement\chr, so they follow every movement change).
 & python "$root\tools\make_original_variants.py" --mod-chr "$mov\chr" --out "$out\files\player"

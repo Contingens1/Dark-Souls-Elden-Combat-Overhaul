@@ -28,19 +28,22 @@ Przeróbki walk z bossami trwają. W paczce są:
 * **Capra Demon** *(w fazie testów, od 0.5.4)* — część ciosów zastąpiona atakami Omen Killera z Elden Ringa.
 * **Gaping Dragon** *(w fazie testów, od 0.5.4)* — nowe AI na wzór Nightreign.
 * **Gwyn** *(w fazie testów, od 0.5.5)* — dwie fazy: najpierw Gwyn z Dark Souls, po przejściu przy 0 HP ruchy Soul of Cinder z Dark Souls III.
+* **Centipede Demon** *(w fazie testów, od 0.5.8)* — ataki z Nightreign.
+* **Stray Demon** *(w fazie testów, od 0.5.8)* — część ciosów zastąpiona ciosami Avatara z Nightreign.
+* **Przeciwnicy z Elden Ringa** *(w fazie testów, od 0.5.8)* — Kaiden (Piec Pierwszego Płomienia), Godfrey, First Elden Lord (Anor Londo) i Crucible Knight Devonia (dach Twierdzy Sena), z modelami, animacjami i AI z Elden Ringa.
 
-Kolejni bossowie są w planie.
+Bossów można wyłączyć w launcherze (wariant Easy). Kolejni bossowie są w planie.
 
 ## Znane problemy
 
 Mod jest w trakcie rozwoju. Poniżej to, co jest znane i jeszcze nie działa jak trzeba:
 
 * **Ataki z wyskoku są niedopracowane.** Przy lądowaniu po atakach w skoku zdarzają się migotania i skoki animacji. Nie wszystkie bronie mają jeszcze pełny zestaw ataków z wyskoku, np. katana i zwykły atak toporem korzystają z zastępczych animacji, a pięści nie mają ataków z wyskoku. R2 ze sprintu i z wyskoku może wchodzić w teren, bo tak samo robi ER.
-* **Skok przez ścianę (zamierzone, na razie zostaje).** Skok można zacząć przy ścianie i przeniknąć przez nią. Pozwala to na ciekawe skipy, więc na razie nie jest blokowane.
+* **Przeskok nóg przy zejściu z krawędzi:** przy zejściu z półki bez skoku nogi na chwilę przeskakują do innej pozy. Przyczyna jest szukana.
 * **Blok bronią w sprincie wygląda śmiesznie (zamierzone, na razie zostaje).** Animacja sprintu z ER jest na górnej części ciała, co wygląda nienaturalnie.
 * **Kamera:** moby i otoczenie potrafią zasłaniać kamerę, a kamera czasem sama mocno unosi się w górę. Jest to w planie poprawek.
 * **Sprint w każdą stronę przy namierzeniu (work in progress):** od 0.5.6 bez zwalniania przy obrocie i bez zawrotek przy zdjęciu namierzenia, ale ruch wymaga jeszcze dopracowania.
-* **Zawieszenie postaci (rzadkie):** po przewrocie postać może przez kilka sekund stać bez animacji, mimo że gałka jest wychylona. Kończy się to zwykle trafieniem albo kolejnym przewrotem. Przyczyna nie jest jeszcze znana. Paczka ma automatyczną próbę odblokowania, która może nie zadziałać.
+* **Zawieszenie postaci:** od 0.5.8 naprawione u źródła (po przewrocie przy namierzeniu postać stała mimo wychylonej gałki, najczęściej w walce z bossem). Jeśli nadal się zdarza, zgłoś to z logiem.
 
 ## W planie
 

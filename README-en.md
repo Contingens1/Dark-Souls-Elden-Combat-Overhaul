@@ -28,19 +28,22 @@ Boss reworks are in progress. The package contains:
 * **Capra Demon** *(in testing, since 0.5.4)* — some strikes replaced with Omen Killer attacks from Elden Ring.
 * **Gaping Dragon** *(in testing, since 0.5.4)* — a new AI modelled on Nightreign.
 * **Gwyn** *(in testing, since 0.5.5)* — two phases: first the Dark Souls Gwyn, then, after a transition at 0 HP, the Soul of Cinder moves from Dark Souls III.
+* **Centipede Demon** *(in testing, since 0.5.8)* — attacks from Nightreign.
+* **Stray Demon** *(in testing, since 0.5.8)* — some strikes replaced with Avatar strikes from Nightreign.
+* **Enemies from Elden Ring** *(in testing, since 0.5.8)* — Kaiden (Kiln of the First Flame), Godfrey, First Elden Lord (Anor Londo) and Crucible Knight Devonia (the roof of Sen's Fortress), with Elden Ring models, animations and AI.
 
-More bosses are planned.
+The bosses can be turned off in the launcher (variant Easy). More bosses are planned.
 
 ## Known issues
 
 The mod is under development. Below are the known issues that do not work properly yet:
 
 * **Jump attacks are unfinished.** Landing after attacks in a jump can flicker or jump between animation poses. Not every weapon has a full set of jump attacks yet: for example, the katana and the regular axe attack use placeholder animations, and fist weapons have no jump attacks. R2 from a sprint or a jump can clip into the ground, as it does in ER.
-* **Jumping through walls (intentional, kept for now).** A jump can start next to a wall and pass through it. This allows interesting skips, so it is not blocked for now.
+* **Leg snap when stepping off a ledge:** when stepping off a ledge without a jump, the legs briefly snap to another pose. The cause is being investigated.
 * **Block in a sprint looks odd (intentional, kept for now).** The ER sprint animation is played on the upper body, which looks unnatural.
 * **Camera:** monsters and the environment can block the camera, and the camera sometimes rises up sharply on its own. Fixes are planned.
 * **Sprint in every direction while locked on (work in progress):** since 0.5.6 the character no longer slows down during the turn or turns around when the lock is released, but the movement still needs polish.
-* **Character freeze (rare):** after a roll, the character can stand without animation for a few seconds even while the stick is pushed. It usually ends with a hit or another roll. The cause is not known yet. The package has an automatic unlock attempt, which may not work.
+* **Character freeze:** fixed at its cause since 0.5.8 (after a roll while locked on the character stood still despite a pushed stick, most often in boss fights). If it still happens, report it with the log.
 
 
 ## Planned

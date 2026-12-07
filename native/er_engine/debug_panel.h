@@ -33,7 +33,8 @@ constexpr int kMapWarp = 0x108, kMapWarpX = 0x110, kMapWarpY = 0x114, kMapWarpZ 
 constexpr int kDbgPlayerNoDead = 0x0, kDbgPlayerExterminate = 0x1, kDbgAllNoAttack = 0xB, kDbgAllNoUpdateAI = 0xD;
 // Boss-defeated flags read from the game's m*_*_00_00.emevd (work\analizy\debug_panel\boss_flags.py):
 // event 1x?05392 of each boss map; 16 = Asylum Demon (m18_01), 15 = Gwyn (m18_00). 8 is the gap between 7 and 9, not seen.
-constexpr int kBossFlags[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+constexpr int kBossFlags[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+                                   11500880, 11510880};  // + defeated flags: Devonia (m15_00), Godfrey (m15_01)
 constexpr float kNoclipSpeed = 8.0f;  // m/s for PageUp / PageDown
 
 static BYTE* Base() { return reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)); }

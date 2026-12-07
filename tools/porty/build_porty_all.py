@@ -63,7 +63,8 @@ def main() -> int:
     if a.no_balans:
         shutil.copyfile(t / "gp4.dcx", gpo)
     else:
-        py(sc / "apply_balans.py", "--in", t / "gp4.dcx", "--out", gpo, "--src", t / "gp4.dcx")
+        py(sc / "apply_balans.py", "--in", t / "gp4.dcx", "--out", gpo, "--src", t / "gp4.dcx",
+           "--souls-c4720", 30000, "--souls-c5800", 15000)  # player decision 12-07: Godfrey 30k, Devonia 15k
 
     print("== sfx")
     py(gv / "apply_sfxbnd.py", "--in", sw.VAN_SFX, "--out", t / "s1.dcx", "--assets-dir", G / r"c5800_vfx_poc\work\m5", "--phase", 2)

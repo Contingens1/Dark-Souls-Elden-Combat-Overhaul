@@ -56,6 +56,12 @@ Test version (pre-release).
 - **Passing through walls at the start of a jump** is now a switch and is **off** by default. A jump started right at a wall went through it (also through closed doors and boss fog). Whoever wants it for skips switches it on in `Setup.bat`.
 - **Tab "Inne mody"** (other mods) — add the folder of a graphics mod (or another Mod Engine 2 mod) or its DLL and the game loads it together with this mod. The tool shows whether both mods change the same files; then the game takes them from this mod. Graphics mods (textures, models) usually share no files with this mod.
 - The mod files are now in the folders `files\movement` (movement), `files\bosses` (bosses), `files\params` and `files\player` (variants for the "restore" boxes).
+- **Test panel** for the log mode (`Launch_with_logs.bat`): Ctrl+Alt+digit shortcuts, off by default. See "Reporting bugs".
+- **Three enemies from Elden Ring** *(in testing)*: Kaiden (Kiln of the First Flame), Godfrey, First Elden Lord (Anor Londo, the passage to the elevator) and Crucible Knight Devonia (the roof of Sen's Fortress). They belong to the Normal variant together with the other reworked bosses. See "Bosses in testing".
+- **Hangs in boss fights fixed.** After a roll while locked on, the character could stand still despite a held stick, most often in a boss fight. Cause: the roll left the character facing away from or sideways to the target, the game started a turn in place, and the end of that turn cleared movement. Now after the roll the character turns to face the target by itself. Turn rate: `LockOnRollFaceTarget` in `[Roll]` (degrees per second, `0` = off).
+- **Jump closer to Elden Ring:** the character crouches before take-off, and the height and course of the flight (about 1.15 m, a short hang at the top, then the fall) follow the Elden Ring jump animation. Landing and hitting a low ceiling are detected from the character's actual motion.
+- **Two rolls in a row:** a roll pressed during the first one now comes out at its end (before, it was sometimes lost).
+- **Gwyn:** the switch to phase two also works when the map script triggers it (before, Gwyn could stay at 1 HP).
 - Updating from 0.5.7: the `DamagePercent` setting goes away and fall damage changes to 75%. Your other settings stay, the variant is Normal.
 
 ## New in 0.5.7
@@ -97,6 +103,21 @@ When something goes wrong (e.g. the character freezes), start the game with **`L
 
 The log holds only game events (animations, buttons, character positions), no personal data. `Launch_with_logs.bat` uses the Mod Engine 2 chosen in `Setup.bat`, so run `Setup.bat` once first.
 
+### Test panel *(since 0.5.8, only with `Launch_with_logs.bat`)*
+
+Shortcuts for quick checks in the game. Off by default: turn it on in `bin\er_engine.ini`, section `[Debug]`, `Panel=1`. **Warning:** no-death, one-hit kills and the arena reset change your save (e.g. a defeated boss comes back). Best use the panel on a separate character.
+
+All shortcuts are **Ctrl+Alt+digit** with the game window active. The panel has no screen; it confirms with a sound: high = on or done, low = off, long very low = failed.
+
+| Shortcut | What it does |
+|---|---|
+| Ctrl+Alt+1 | fly through walls (noclip); `PageUp` up, `PageDown` down, `Home` faster, `End` slower |
+| Ctrl+Alt+3 / 4 | the character does not die / every hit kills |
+| Ctrl+Alt+5 / 6 | enemies stand still / enemies do not attack |
+| Ctrl+Alt+7 / 8 | save the position / return to the saved position (same map) |
+| Ctrl+Alt+9 | arena reset: a defeated boss comes back, warp to the last bonfire |
+| Ctrl+Alt+0 | write the panel state to the log |
+
 ## Linux *(experimental, since 0.5.5)*
 
 Not checked on many systems — reports are welcome.
@@ -121,7 +142,11 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - **Gwyn, Lord of Cinder** *(since 0.5.5)* (Kiln of the First Flame) — two phases. Phase 1 is the Dark Souls Gwyn. At 0 HP he does not die: he steps back, drops to one knee, drives his sword into the ground (a fire burst and a wave around him, about 4 m — a roll at the right moment or stepping away avoids it) and gets his full HP bar back. In phase 2 he fights with the Soul of Cinder moves from Dark Souls III; fire along the whole blade and a red glow on his chest mark phase 2. Each bar has less HP than the original one; together the fight is a bit longer.
 - **Centipede Demon** *(since 0.5.8)* (Demon Ruins) — attacks from Nightreign. Known bug: during the tentacle attacks it cannot be hit.
 - **Stray Demon** *(since 0.5.8)* (Undead Asylum, return) — some strikes replaced with Avatar strikes from Nightreign. The AI is the game's, so there are no new attacks and the change is small.
-- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) or `c2230.anibnd.dcx` (Stray) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon), or `c5370.anibnd.dcx` together with `files\bosses\script\m18_00_00_00.luabnd.dcx` (Gwyn; also set `GwynPhase2=0` in `bin\er_engine.ini`). The updater restores the files on the next update.
+- **Enemies from Elden Ring** *(since 0.5.8)* — models, animations and AI from Elden Ring:
+  - **Kaiden** (Kiln of the First Flame);
+  - **Godfrey, First Elden Lord** (Anor Londo) — appears in the passage to the elevator, a wall of light closes the passage until the fight ends; 30,000 souls;
+  - **Crucible Knight Devonia** (the roof of Sen's Fortress) — the fight starts on the stairs before the roof; 15,000 souls.
+- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) or `c2230.anibnd.dcx` (Stray) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn and Kaiden share a map script file, and Godfrey and Devonia share files with the other bosses, so they can only be turned off together, with the variant Easy. The updater restores the files on the next update.
 
 ## New in 0.5.3
 
@@ -234,7 +259,8 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 
 - Jump attacks: on touching the ground there is a slight jerk of the character and a small animation skip. Very long falls: the swing ends in the air and ordinary falling continues.
 - Sprint in every direction while locked on (work in progress): the start is still a bit stiff, the character slows down for a moment during the turn.
-- Sometimes the character can "hang" without animation (stands still despite a held direction) until the next hit or action. Since 0.4.0 this case after a roll is repaired automatically (`HangRepair`); if the hang still happens, report it.
+- The hang after a roll while locked on (the character stands still despite a held direction) is fixed at its cause since 0.5.8. If the character still hangs, report it with the log (see "Reporting bugs").
+- When stepping off a ledge (without a jump) the legs briefly snap to another pose. The cause is being investigated.
 - Artorias: balance tested only on NG+; the explosion on jumps still looks modest (the mechanic matters more). The transition to the second phase waits until Artorias finishes a strike that cannot be interrupted.
 - A slight slide when landing after a jump; with a weapon, hands jump to a different pose on the jump → fall transition.
 - A shield block while sprinting looks unnatural (sprint animation from ER).
@@ -245,7 +271,7 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - **Player Animations Repository** (Nexus Mods, DSR #748) — Elden Ring animations ported to the DSR skeleton, used in the `files\movement\chr\*.anibnd.dcx` files. **Do not redistribute this package further without the repository authors' permission.**
 - **DSROmniRoll** (Nexus Mods, DSR #1378) and **Simple Estus Walking** — ideas that our own implementations of rolling in all directions and drinking while moving are based on. Their files are not part of this package.
 - **Elden Ring Nightreign** (FromSoftware) — second-phase Artorias attack animations ported to his DSR skeleton (`files\bosses\chr\c4100.anibnd.dcx`); Gaping Dragon attack animations and AI logic from Nightreign as the model for `files\bosses\chr\c5260.anibnd.dcx` and `files\bosses\script\m10_00_00_00.luabnd.dcx`.
-- **Elden Ring** (FromSoftware) — Omen Killer attack animations ported to the Capra Demon skeleton (`files\bosses\chr\c2240.anibnd.dcx`).
+- **Elden Ring** (FromSoftware) — Omen Killer attack animations ported to the Capra Demon skeleton (`files\bosses\chr\c2240.anibnd.dcx`); models, animations, sounds and AI of Kaiden, Godfrey and Crucible Knight Devonia ported to DSR (`files\bosses\chr\c4050`, `c4720`, `c5800`).
 - **Dark Souls III** (FromSoftware) — Soul of Cinder animations and phase transition ported to the Gwyn skeleton (`files\bosses\chr\c5370.anibnd.dcx`); the SoC attack combos as the model for `files\bosses\script\m18_00_00_00.luabnd.dcx`.
 - **Mod Engine 2** (soulsmods; DSR-capable build from AltimorFP, distributed in the Nikolay97 package) — mod loading (not included).
 - **MinHook** (Tsuda Kageyu) — hooking library compiled into `er_engine.dll`.

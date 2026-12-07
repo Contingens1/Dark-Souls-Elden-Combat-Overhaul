@@ -5,6 +5,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
+| 7 | **Paczka 0.5.8 przed wydaniem: bossowie z ER i wariant Easy** | 20 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | 5 | **Godfrey w Anor Londo i Devonia na dachu Twierdzy Sena** | 15 min | po wcieleniu przez główny |
@@ -14,7 +15,19 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 ## TERAZ
 
-
+### 7. Paczka 0.5.8 przed wydaniem
+Grasz z paczki, tak jak gracz po pobraniu z GitHuba, nie z `GRACZ\uruchom`. Steam offline.
+- **Przygotowanie:** rozpakuj `dist\release\ER-Inspired_DSR_Remake_v0.5.8.zip` do nowego folderu poza folderem gry
+  (np. `G:\test_058`). Uruchom w nim `Setup.bat`, wskaż Mod Engine 2, wariant **Normal**, nic więcej nie zmieniaj,
+  „Zapisz i utwórz launcher”. Grę uruchom plikiem `Launch_ER-Inspired_DSR_Remake.bat` z tego folderu.
+- **Normal:** zrób jeden skok i jeden przewrót (czy ruch z ER działa). Potem z zapisów, które masz:
+  Godfrey w Anor Londo (podejście do windy), Devonia na dachu Twierdzy Sena (schody), Kaiden w Piecu Pierwszego
+  Płomienia, jeśli masz tam zapis. Wystarczy, że boss się pojawi i zaatakuje; walczyć do końca nie trzeba.
+- **Easy:** zamknij grę, w `Setup.bat` wybierz wariant **Easy**, zapisz, uruchom znowu. Podejdź do windy w Anor Londo
+  (albo na dach Sena): bossa z ER ma nie być.
+- **Odpowiedz:** Normal: ruch działa? który boss z ER się pojawił (Godfrey / Devonia / Kaiden)? Easy: bossa z ER nie
+  ma? Cokolwiek dziwnego: godzina.
+- Folder `G:\test_058` możesz potem skasować.
 
 ### 1k. Kamera: nagrania
 Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.
