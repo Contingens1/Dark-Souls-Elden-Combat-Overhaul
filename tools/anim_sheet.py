@@ -140,7 +140,7 @@ def main():
     F = P.shape[0]
     safe_dur = dur if dur > 0 else 1.0
     idx = {n: i for i, n in enumerate(names)}
-    er_names = "L_UpperArm" in idx  # ER skeletons (ported enemies): same bone names with "_" instead of " "
+    er_names = "L_UpperArm" in idx  # some DSR and all ER skeletons: same bone names with "_" instead of " "
     if er_names:
         idx = {n.replace("_", " "): i for i, n in enumerate(names)}
     ids = [idx[n] for n in MAIN if n in idx]
@@ -171,7 +171,7 @@ def main():
         ("head", "skull", "jaw", "neck"),
     )
     wpn_idx = find_bone(names, ("R_weapon", "R weapon", "Weapon_R", "Weapon"), ("r_weapon", "r weapon"))
-    if er_names:  # blade axis is calibrated on DSR skeletons only: draw no weapon rather than a wrong one
+    if "L_Elbow" in names:  # ER skeleton: blade axis is calibrated on DSR only, draw no weapon rather than a wrong one
         wpn_idx = None
 
     cols = 4
