@@ -16,6 +16,9 @@
 - Reasoning behind findings and decisions (what was checked, what was rejected,
   how to verify) goes to `docs\nieoficjalne\DZIENNIK_WNIOSKOW.md`, newest first; read it before building on a side
   thread's conclusion.
+- **Animation IDs:** the player recognises moves by sight, not by number. When you name an animation by ID, look it up in
+  `docs\ANIM_MAPY_INDEKS.md` (index of `docs\*_anim_map.md`) and say in plain Polish what the move looks like; if there is
+  no map or entry, say so (maps are model-made from data and unverified by eye; mark guesses).
 - Do not read `docs\archive\` unless asked. `docs\er_anim_a000.md` (72 KB): grep only.
 - Never dump raw Ghidra output, decompilation logs, binaries or whole directories (`work\`, `dist\`, `toolsy\`,
   `gemini\`) into context.
