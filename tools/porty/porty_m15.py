@@ -42,7 +42,7 @@ PORTS = {
         "flag_defeated": 11510880,
         "event_base": 11510880,           # one event; events 11510880..11510883 are free
         "name_id": 4720,                  # NPC_name FMG id shown on the boss bar
-        "name_text": "Godfrey, First Elden Lord",
+        "name_text": "Gwynfrey, Champion of Another Age",
         "luabnd_src": r"gemini\goldfrey_port\poc_mod\files\script\m18_00_00_00.luabnd.dcx",
         "lua": "472000_battle.lua",
         "goal_id": 472000,
@@ -67,7 +67,7 @@ PORTS = {
         "flag_defeated": 11500880,
         "event_base": 11500880,
         "name_id": 5800,
-        "name_text": "Crucible Knight Devonia",
+        "name_text": "Devonia, Knight of the Crucible",
         "luabnd_src": r"gemini\c5800_port\poc_mod\files\script\m18_00_00_00.luabnd.dcx",
         "lua": "580000_battle.lua",
         "goal_id": 580000,

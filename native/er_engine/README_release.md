@@ -57,7 +57,7 @@ Wersja testowa (pre-release).
 - **Zakładka „Inne mody”** — dodajesz folder moda graficznego (albo innego moda do Mod Engine 2) lub jego DLL i gra ładuje go razem z tym modem. Narzędzie pokazuje, czy oba mody zmieniają te same pliki. Wtedy gra bierze je z tego moda. Mody graficzne (tekstury, modele) zwykle nie mają wspólnych plików z tym modem.
 - Pliki moda leżą teraz w folderach `files\movement` (ruch), `files\bosses` (bossowie), `files\params` i `files\player` (warianty dla pól „przywróć z oryginalnej gry”).
 - **Panel testowy** dla trybu z logiem (`Launch_with_logs.bat`): skróty Ctrl+Alt+cyfra, domyślnie wyłączony. Opis w sekcji „Zgłaszanie błędów”.
-- **Trzech przeciwników z Elden Ringa** *(w fazie testów)*: Kaiden (Piec Pierwszego Płomienia), Godfrey, First Elden Lord (Anor Londo, przejście do windy) i Crucible Knight Devonia (dach Twierdzy Sena). Należą do wariantu Normal razem z resztą przerobionych bossów. Opis w sekcji „Bossowie w fazie testów”.
+- **Trzech przeciwników z Elden Ringa** *(w fazie testów)*: Kaiden (Piec Pierwszego Płomienia), Gwynfrey, Champion of Another Age (Anor Londo, przejście do windy) i Devonia, Knight of the Crucible (dach Twierdzy Sena). Należą do wariantu Normal razem z resztą przerobionych bossów. Opis w sekcji „Bossowie w fazie testów”.
 - **Zawieszenia w walce z bossem naprawione.** Po przewrocie przy namierzeniu postać potrafiła stać w miejscu mimo wychylonej gałki, najczęściej w walce z bossem. Przyczyna: przewrót zostawiał postać tyłem lub bokiem do celu, gra zaczynała obrót w miejscu, a jego koniec kasował ruch. Teraz po przewrocie postać sama obraca się przodem do celu. Tempo obrotu: `LockOnRollFaceTarget` w sekcji `[Roll]` (stopnie na sekundę, `0` = wyłączone).
 - **Skok bliżej Elden Ringa:** przed wybiciem postać przykuca, a wysokość i przebieg lotu (ok. 1,15 m, krótkie zawiśnięcie na szczycie, potem opadanie) idą za animacją skoku z Elden Ringa. Lądowanie i uderzenie głową w niski sufit są rozpoznawane po faktycznym ruchu postaci.
 - **Dwa przewroty pod rząd:** przewrót wciśnięty w trakcie pierwszego wykonuje się na jego końcu (wcześniej czasem przepadał).
@@ -142,9 +142,9 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - **Stray Demon** *(od 0.5.8)* (Azyl Nieumarłych, powrót) — część ciosów zastąpiona ciosami Avatara z Nightreign. AI jest z gry, więc nowych ataków nie ma, a zmiana jest niewielka.
 - **Przeciwnicy z Elden Ringa** *(od 0.5.8)* — modele, animacje i AI z Elden Ringa:
   - **Kaiden** (Piec Pierwszego Płomienia);
-  - **Godfrey, First Elden Lord** (Anor Londo) — pojawia się w przejściu do windy, przejście zamyka ściana światła do końca walki; 30 000 dusz;
-  - **Crucible Knight Devonia** (dach Twierdzy Sena) — walka zaczyna się na schodach przed dachem; 15 000 dusz.
-- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede), `c2230.anibnd.dcx` (Stray) albo `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn i Kaiden mają wspólny plik skryptu mapy, a Godfrey i Devonia wspólne pliki z resztą bossów, więc ich wyłącza się tylko razem, wariantem Easy. Aktualizator przywróci pliki przy następnej aktualizacji.
+  - **Gwynfrey, Champion of Another Age** (Anor Londo) — pojawia się w przejściu do windy, przejście zamyka ściana światła do końca walki; 30 000 dusz;
+  - **Devonia, Knight of the Crucible** (dach Twierdzy Sena) — walka zaczyna się na schodach przed dachem; 15 000 dusz.
+- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede), `c2230.anibnd.dcx` (Stray) albo `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn i Kaiden mają wspólny plik skryptu mapy, a Gwynfrey i Devonia wspólne pliki z resztą bossów, więc ich wyłącza się tylko razem, wariantem Easy. Aktualizator przywróci pliki przy następnej aktualizacji.
 
 ## Nowe w 0.5.3
 
@@ -269,7 +269,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - **Player Animations Repository** (Nexus Mods, DSR #748) — animacje Elden Ringa przeniesione na szkielet DSR, użyte w plikach `files\movement\chr\*.anibnd.dcx`. **Nie publikuj tej paczki dalej bez zgody autorów tego repozytorium.**
 - **DSROmniRoll** (Nexus Mods, DSR #1378) i **Simple Estus Walking** — pomysły, na których wzorowane są własne implementacje przewrotu we wszystkie strony i picia w ruchu. Ich pliki nie są częścią tej paczki.
 - **Elden Ring Nightreign** (FromSoftware) — animacje ataków Artoriasa drugiej fazy przeniesione na jego szkielet z DSR (`files\bosses\chr\c4100.anibnd.dcx`); animacje ataków i logika AI Gaping Dragona z Nightreign jako wzór dla `files\bosses\chr\c5260.anibnd.dcx` i `files\bosses\script\m10_00_00_00.luabnd.dcx`.
-- **Elden Ring** (FromSoftware) — animacje ataków Omen Killera przeniesione na szkielet Capra Demona (`files\bosses\chr\c2240.anibnd.dcx`); modele, animacje, dźwięki i AI Kaidena, Godfreya i Crucible Knight Devonii przeniesione do DSR (`files\bosses\chr\c4050`, `c4720`, `c5800`).
+- **Elden Ring** (FromSoftware) — animacje ataków Omen Killera przeniesione na szkielet Capra Demona (`files\bosses\chr\c2240.anibnd.dcx`); modele, animacje, dźwięki i AI Kaidena, Godfreya i Crucible Knight Devonii (Elden Ring) przeniesione do DSR jako Kaiden, Gwynfrey i Devonia (`files\bosses\chr\c4050`, `c4720`, `c5800`).
 - **Dark Souls III** (FromSoftware) — animacje i przejście fazy Soul of Cinder przeniesione na szkielet Gwyna (`files\bosses\chr\c5370.anibnd.dcx`); kombinacje ataków SoC jako wzór dla `files\bosses\script\m18_00_00_00.luabnd.dcx`.
 - **Mod Engine 2** (soulsmods; wersja z obsługą DSR od AltimorFP, z paczki Nikolay97) — ładowanie modów (nie jest dołączony).
 - **MinHook** (Tsuda Kageyu) — biblioteka hooków wkompilowana w `er_engine.dll`.

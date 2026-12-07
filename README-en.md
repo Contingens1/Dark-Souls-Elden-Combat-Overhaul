@@ -30,7 +30,7 @@ Boss reworks are in progress. The package contains:
 * **Gwyn** *(in testing, since 0.5.5)* — two phases: first the Dark Souls Gwyn, then, after a transition at 0 HP, the Soul of Cinder moves from Dark Souls III.
 * **Centipede Demon** *(in testing, since 0.5.8)* — attacks from Nightreign.
 * **Stray Demon** *(in testing, since 0.5.8)* — some strikes replaced with Avatar strikes from Nightreign.
-* **Enemies from Elden Ring** *(in testing, since 0.5.8)* — Kaiden (Kiln of the First Flame), Godfrey, First Elden Lord (Anor Londo) and Crucible Knight Devonia (the roof of Sen's Fortress), with Elden Ring models, animations and AI.
+* **Enemies from Elden Ring** *(in testing, since 0.5.8)* — Kaiden (Kiln of the First Flame), Gwynfrey, Champion of Another Age (Anor Londo) and Devonia, Knight of the Crucible (the roof of Sen's Fortress), with Elden Ring models, animations and AI.
 
 The bosses can be turned off in the launcher (variant Easy). More bosses are planned.
 
