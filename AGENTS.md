@@ -26,6 +26,7 @@ Claude Code prowadzi projekt, odpowiada za architekturę, integrację z `main`, 
 - `native\er_engine\build.bat <katalog-wyjściowy>` kompiluje wariant deweloperski z `/DER_DIAG=1`. Zamykanie gry skoordynuj z graczem, jeśli wymaga tego test lub kompilacja. Wydanie używa `build_release.ps1` i `/DER_DIAG=0`, a tester DLL używa `/DER_DIAG=2`. Przy zmianie DLL uwzględnij wszystkie trzy warianty.
 - Używaj SoulsFormats przez `tools\sfbridge.py` do TAE, ESD, BND, DCX i parametrów oraz soulstruct-havok do HKX. W razie potrzeby narzędzi pisz skrypty w plikach `.py`. Ghidra headless uruchamiaj z `JAVA_TOOL_OPTIONS=-Duser.name=nemos` i `-readOnly`.
 - Przed poprawką ustal przyczynę na podstawie kodu, pomiaru lub logu i zaplanuj test, który ją izoluje. Wartości odwzorowujące Elden Ring opieraj na nagraniu, danych lub pomiarze. Jawnie oznacz szacunki.
+- Przy testowaniu konkretnego ataku bossa przygotuj lokalny wariant AI, który w walce powtarza ten jeden ruch. Przy porównaniu A/B użyj tego samego testowego AI w obu wariantach. Nazwij opcje wyglądem ruchu.
 - Przed ryzykowną zmianą przygotuj kopię roboczą we własnym katalogu zadania. W Blenderze uzgodnij edycję sceny z graczem i zachowaj kopię przed eksportem. Blender MCP działa pod `127.0.0.1:9876`.
 - Sekrety i ich lokalne pliki pozostaw poza odczytem i repozytorium. Pliki gry, gotowe binaria i logi trzymaj poza commitami. Zdekompilowane skrypty gry i wyniki Ghidry pozostają poza materiałami dla modeli zewnętrznych. Lokalne modele obsługuj zgodnie z globalnymi instrukcjami i `G:\tools\llama.cpp\JAK_UZYWAC.md`.
 

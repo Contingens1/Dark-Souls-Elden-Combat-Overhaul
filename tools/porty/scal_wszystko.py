@@ -6,6 +6,7 @@
 `run` refuses to start while `check` finds a blocking collision or the three positions are missing / closer than
 MIN_DIST. The positions are the player's decision. Every step reads the previous step's output and writes only under
 --out (default work\\porty\\chain\\files). Nothing is copied to dist\\. Inputs under gemini\\ and dist\\ are read-only.
+Use --asylum-base, --asylum-archive and --asylum-lua-source together to include the Asylum stage.
 The apply scripts of the ports are called from gemini\\ at run time, so re-running picks up their latest fixes.
 Port scripts that are still being edited can fail: the chain stops at the first non-zero exit and says which step.
 """
@@ -239,6 +240,13 @@ def run(a) -> int:
     for src, sub in own:
         (out / sub).mkdir(exist_ok=True)
         shutil.copyfile(src, out / sub / src.name)
+    if a.asylum_base is not None:
+        print("== Asylum Demon (c2232 / m18_01)")
+        args = ("--in", a.asylum_base, "--out", out, "--archive", a.asylum_archive,
+                "--lua-source", a.asylum_lua_source)
+        script = sc / "asylum" / "apply_stage.py"
+        py(script, *args)
+        py(script, *args, "--verify")
     shutil.rmtree(t)
     junk = [p for p in out.rglob("*") if p.is_file() and p.suffix.lower() in (".bak", ".log", ".tmp")]
     manifest = {str(p.relative_to(out)): {"bytes": p.stat().st_size, "sha256_12": sha(p.read_bytes())} for p in sorted(out.rglob("*")) if p.is_file()}
@@ -255,10 +263,21 @@ def main() -> int:
     for k in ("c4050", "c5800", "c4720"):
         r.add_argument(f"--pos-{k}", type=float, nargs=3, metavar=("X", "Y", "Z"))
     r.add_argument("--out", type=Path, default=REPO / r"work\porty\chain\files")
+    r.add_argument("--asylum-base", type=Path, help="DSR file root containing the active Asylum base files")
+    r.add_argument("--asylum-archive", type=Path, help="Archived boss_asylum_test directory")
+    r.add_argument("--asylum-lua-source", type=Path, help="Local 223200_battle.er_combos.lua")
     a = ap.parse_args()
     if a.cmd == "run":
         a.out = a.out.resolve()  # before SoulsFormats changes the process cwd
-    return run(a) if a.cmd == "run" else check()
+        asylum_paths = (a.asylum_base, a.asylum_archive, a.asylum_lua_source)
+        if any(asylum_paths) and not all(asylum_paths):
+            r.error("--asylum-base, --asylum-archive and --asylum-lua-source must be provided together")
+        if all(asylum_paths):
+            a.asylum_base, a.asylum_archive, a.asylum_lua_source = (p.resolve() for p in asylum_paths)
+            if any(p.resolve().is_relative_to(a.out) for p in asylum_paths):
+                r.error("--out must not contain Asylum inputs")
+        return run(a)
+    return check()
 
 
 if __name__ == "__main__":
