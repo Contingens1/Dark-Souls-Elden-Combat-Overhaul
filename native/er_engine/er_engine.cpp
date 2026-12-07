@@ -385,6 +385,16 @@ static float g_omniActiveYaw = 0.0f;
 static float g_omniHoldElapsed = 0.0f;
 constexpr DWORD kOmniQueuedMaxMs = 4500; // a queued roll may wait this long (longest knockdown: roll from 3.0 s)
 constexpr float kOmniHoldSec = 0.50f;   // covers 0..0.07s pre-JT7 gap + roll travel, ends before ~0.56s cancel window
+// After the yaw hold of a locked-on omni roll the character turns back to the lock-on target (W-70). The constant
+// speed is a GUESS, not ER data (player 6d: right for short turns, unnatural after a backward roll); the ER profile is
+// to be measured (ZLECENIE_ZWROT_PO_PRZEWROCIE_2026-12-07.md) before it is tuned. Left
+// facing away, the game's own turn-in-place (FUN_14039fcc0, ~0.35 s after the roll) starts, and its end clears the
+// move flag ActionCtrl+0x1DC 0x100000 for good (the boss-fight hang, test 6: 9/9; with [Original] LockOnRoll=1: 0).
+static float g_omniFaceDps = 720.0f;     // [Roll] LockOnRollFaceTarget deg/s, 0 = off
+static bool g_omniFaceTurn = false;      // the turn is running (ChrPhysStepDetour)
+static float g_omniFaceElapsed = 0.0f;
+static void* g_omniP3 = nullptr;         // the player's ChrCtrl, from OmniRollPostInput
+constexpr float kOmniFaceMaxSec = 0.6f;  // give up after this long (target lost behind a wall, etc.)
 
 static bool IsForwardRollAnim(int a) {
     return a == 700 || a == 710 || a == 720 || a == 730 || a == 735;
@@ -712,6 +722,7 @@ static bool LockTargetYaw(void* p3, float* yaw) {
 static void OmniRollPostInput(BYTE* ctx, float dt, void* p3) {
     g_inputCtx = ctx;
     g_playerAnimCtx = ctx + 0x3A0;
+    g_omniP3 = p3;
     DWORD now = GetTickCount();
     float wx = *reinterpret_cast<const float*>(ctx + 0x10);
     float wz = *reinterpret_cast<const float*>(ctx + 0x18);
@@ -777,6 +788,7 @@ static void OmniRollOnPlayAnim(void* ctx, int anim, int layer, int a6) {
         isPlayer = true;
     }
     if (!isPlayer) return;
+    if (anim >= 0) g_omniFaceTurn = false;  // a new roll or another action ends the turn to the target; -1 (roll end) not
     if (IsForwardRollAnim(anim)) {
         DWORD now = GetTickCount();
         DWORD age = now - g_omniArmedAt;
@@ -817,6 +829,11 @@ static int g_drinkStageBlendMs = -1;   // [Items] DrinkStageBlend (see DrinkStag
 // is switched off here; the game files of Estus and the jump come from files\player\<variant> chosen by Setup.ps1.
 static bool g_origEstus = false;        // [Original] Estus: drinking standing, full body (no upper-body logic)
 static bool g_origJump = false;         // [Original] Jump: no jump from standstill / walk, no ER flight, landing, jump attacks
+// [Debug] JumpOffMask (dev builds only, leg-pop bisect W-62): with Jump=0, switches off parts of what [Original] Jump=1
+// switches off. 1 = the per-frame jump / landing ticks, 2 = the jump / landing branches of the PlayAnim hook,
+// 4 = the physics hooks (ChrVel and the air mode are not installed at all).
+static int g_jumpOffMask = 0;
+static bool JumpCodeOn(int part) { return !g_origJump && !(g_jumpOffMask & part); }
 static bool g_origAtkSpeed = false;     // [Original] AttackSpeed: no attack animation speed-up (AttackSpeedOnPlayAnim)
 static bool g_jumpWallClip = false;     // [Jump] WallClip: map collision off in the take-off crouch (walls / doors / fog can be passed)
 static bool g_jumpAirModeOn = true;     // [Jump] AirMode: Havok air movement during the ER jump (see PhysPrepDetour)
@@ -909,6 +926,8 @@ static void LoadConfigIni() {
     char iniPath[MAX_PATH];
     sprintf_s(iniPath, "%ser_engine.ini", g_dir);
     g_omniRollOn = GetPrivateProfileIntA("Roll", "OmniRoll", 1, iniPath) != 0;
+    g_omniFaceDps = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnRollFaceTarget", 720, iniPath));
+    if (g_omniFaceDps < 0.0f) g_omniFaceDps = 0.0f;
     g_rollBufferOn = GetPrivateProfileIntA("Roll", "RollBuffer", 1, iniPath) != 0;
     g_lockSprintOn = GetPrivateProfileIntA("Roll", "LockOnSprint", 1, iniPath) != 0;
     g_freeStaminaOn = GetPrivateProfileIntA("Stamina", "FreeOutOfCombat", 1, iniPath) != 0;
@@ -1047,6 +1066,12 @@ static void LoadConfigIni() {
         Log("config: [Original] Camera=%d Estus=%d LockOnRoll=%d LockOn=%d Stamina=%d Pickup=%d Jump=%d AttackSpeed=%d; "
             "[Jump] WallClip=%d", cam ? 1 : 0, g_origEstus ? 1 : 0, roll ? 1 : 0, lock ? 1 : 0, stam ? 1 : 0, pick ? 1 : 0,
             g_origJump ? 1 : 0, g_origAtkSpeed ? 1 : 0, g_jumpWallClip ? 1 : 0);
+#if ER_DIAG == 1
+        g_jumpOffMask = GetPrivateProfileIntA("Debug", "JumpOffMask", 0, iniPath);
+        if (g_jumpOffMask)
+            Log("config: [Debug] JumpOffMask=%d (off:%s%s%s)", g_jumpOffMask, (g_jumpOffMask & 1) ? " ticks" : "",
+                (g_jumpOffMask & 2) ? " PlayAnim" : "", (g_jumpOffMask & 4) ? " physics hooks" : "");
+#endif
     }
     for (auto& b : g_bosses) {
         char why[MAX_PATH + 96];
@@ -2325,7 +2350,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     __try {
         if (static_cast<BYTE*>(ctx)[0x1E4] == 1) { DWORD t = GetTickCount(); g_sprintSeenAt = t ? t : 1; }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    if (!g_origJump) GroundSpeedSample();
+    if (JumpCodeOn(1)) GroundSpeedSample();
     if (!g_origEstus) SuppressSprintWhileDrinking(static_cast<BYTE*>(ctx));
     LockSprintTick(static_cast<BYTE*>(ctx), dt, p3);
     TargetGuardTick();
@@ -2344,7 +2369,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     HangRepairTick(p3);
     AttackSpeedTick(dt);
     PickupTick(p3);
-    if (!g_origJump) {
+    if (JumpCodeOn(1)) {
         AirControlTick(dt);
         AirMomentumTick(dt);
         LandRunTick(p3);
@@ -2356,7 +2381,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
 #if ER_DIAG != 0
     if (g_debugPanelOn) dbgpanel::Tick(dt);
 #endif
-    if (!g_origJump) AirAttackTick(dt);
+    if (JumpCodeOn(1)) AirAttackTick(dt);
     if (kDiag) {  // F8 = znacznik w logu (podzial testu na kroki)
         static bool f8 = false;
         static int marker = 0;
@@ -2396,7 +2421,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
         }
         f5 = down5;
     }
-    if (!g_origJump) CancelLandingRollIfIdle();
+    if (JumpCodeOn(1)) CancelLandingRollIfIdle();
     auto flags = static_cast<BYTE*>(ctx) + 0x84;
     bool itemNow = flags[kItemFlag - 0x84] && !g_prevFlags[kItemFlag - 0x84];
     if (itemNow) {
@@ -2834,7 +2859,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         if (PickupOnPlayAnim(ctx, out, a3, a4, a5, a6, &ret)) return ret;
     }
     if (ctx == g_playerAnimCtx || ctx == g_rollCtx) HangRepairOnPlayAnim(a3, a4);
-    bool keepLanding = !g_origJump && LandRunOnPlayAnim(ctx, a3, a4);
+    bool keepLanding = JumpCodeOn(2) && LandRunOnPlayAnim(ctx, a3, a4);
     if (kDiag && a3 >= 0) LogFirstUse(a3, a4);
     if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); }
     BossPhasesOnPlayAnim(ctx, a3, a4);
@@ -2843,7 +2868,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     if (kDiag && (a4 == 7 || a4 == 23))
         Log("[%7lu ms] L%d ctx=%p anim=%d a5=%d a6=%d a7=%d%s", GetTickCount() - g_t0, a4, ctx, a3, a5, a6, a7,
             (ctx == g_playerAnimCtx || ctx == g_rollCtx) ? " (gracz)" : "");
-    if (!g_origJump) a3 = AirAttackSubstitute(ctx, a3, a4, a6);
+    if (JumpCodeOn(2)) a3 = AirAttackSubstitute(ctx, a3, a4, a6);
     OmniRollOnPlayAnim(ctx, a3, a4, a6);
     if (!g_origAtkSpeed) AttackSpeedOnPlayAnim(a3, a4);
     if (kDiag && g_lockSprintFreeOn && a4 == 8 && (g_lsState != kLsIdle || (g_lsIdleAt && GetTickCount() - g_lsIdleAt < 1500)))
@@ -2863,7 +2888,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     DWORD sinceJump = g_lastJumpInject ? GetTickCount() - g_lastJumpInject : ~0ul;
     bool afterJump = sinceJump < 400;
     if (a3 == -1 && ctx == g_jumpAnimCtx) g_jumpEnded = true;
-    if (!g_origJump && afterJump && a3 == kJumpAnimVanilla && g_jumpVariant != kJumpAnimVanilla) {
+    if (JumpCodeOn(2) && afterJump && a3 == kJumpAnimVanilla && g_jumpVariant != kJumpAnimVanilla) {
         g_jumpAnimCtx = ctx;
         g_jumpAnimArg6 = a6;
         g_jumpEnded = false;
@@ -2893,7 +2918,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         Log("[%7lu ms] PlayAnim +%4lums ctx=%p a3=%d a4=%d a5=%d a6=%d a7=%d", GetTickCount() - g_t0,
             sinceJump, ctx, a3, a4, a5, a6, a7);
     }
-    if (!g_origJump) {
+    if (JumpCodeOn(2)) {
         if (a4 == 7 && (a3 == 900 || a3 == 901 || a3 == 902)) { g_momCtx = ctx; g_momA6 = a6; }
         AirControlOnPlayAnim(a3, a4);
     }
@@ -2909,7 +2934,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
     }
     void* ret = g_origPlayAnim(ctx, out, a3, a4, a5, a6, a7);
-    if (!g_origJump) AirAttackAfterPlayAnim(a3, a4);
+    if (JumpCodeOn(2)) AirAttackAfterPlayAnim(a3, a4);
     if (!g_origEstus) DrinkStageAfterPlayAnim(ctx, a3, a4);
     return ret;
 }
@@ -4794,6 +4819,56 @@ constexpr DWORD kRepairMinGapMs = 2000;
 constexpr DWORD kRepairRollWindowMs = 5000;  // the repair only acts this long after a roll ended (g_rollEndAt)
 constexpr DWORD kRepairAfterMsV2 = 60;       // [Fixes] HangRepairV2: ~4 frames frozen before the repair
 
+static BYTE* volatile g_playerActionCtrl = nullptr;  // *(PlayerCtrl+0x48), refreshed by HangRepairTick
+
+#if ER_DIAG == 1
+// Move-clear probe (W-70, dev builds only, read-only): FUN_14038a5e0 (exe+0x38A5E0) clears ActionCtrl+0x1DC bits
+// 0x1000 / 0x100000 / 0x200000 unconditionally (AND [RCX+0x144],0xffcfefff with RCX = ActionCtrl+0x98). Callers:
+// FUN_1403871e0 (via FUN_14037a490 from six controller functions, and a vtable) and FUN_140388670. When it clears the
+// player's move flag, log the call stack as exe RVAs so the boss-fight 344 ms hang (W-63) can be tied to one path.
+using MoveClearFn = void(__fastcall*)(BYTE*);
+static MoveClearFn g_origMoveClear = nullptr;
+
+static bool ReadDwordSafe(const BYTE* p, DWORD* out) {
+    __try { *out = *reinterpret_cast<const DWORD*>(p); return true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+static void __fastcall MoveClearDetour(BYTE* flags) {
+    DWORD before = 0;
+    const bool mine = flags && flags - 0x98 == g_playerActionCtrl && ReadDwordSafe(flags + 0x144, &before);
+    g_origMoveClear(flags);
+    if (!mine || !(before & kMoveFlag)) return;
+    DWORD after = 0;
+    ReadDwordSafe(flags + 0x144, &after);
+    void* frames[8] = {};
+    const USHORT n = RtlCaptureStackBackTrace(0, 8, frames, nullptr);
+    const ULONG_PTR base = reinterpret_cast<ULONG_PTR>(GetModuleHandleA(nullptr));
+    char stack[160] = "";
+    int len = 0;
+    for (USHORT i = 0; i < n && len < static_cast<int>(sizeof(stack)) - 12; ++i) {
+        const ULONG_PTR a = reinterpret_cast<ULONG_PTR>(frames[i]);
+        if (a >= base && a < base + 0x4000000)
+            len += snprintf(stack + len, sizeof(stack) - len, " %llX", static_cast<unsigned long long>(a - base));
+    }
+    Log("[%7lu ms] move clear: FUN_14038a5e0 ActionCtrl+0x1DC %08lX -> %08lX (main anim %d, hit anim %d, stack exe+%s)",
+        GetTickCount() - g_t0, before, after, g_mainAnim, g_playerDmgAnim, len ? stack : " ?");
+}
+
+static void InstallMoveClearProbe() {
+    static const BYTE kPrologue[] = {0xF7, 0x81, 0x44, 0x01, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00};
+    auto target = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x38A5E0;
+    if (memcmp(target, kPrologue, sizeof(kPrologue)) != 0) {
+        Log("move clear probe: unexpected prologue @0x38A5E0 (%02X %02X) - skipped", target[0], target[1]);
+        return;
+    }
+    MH_STATUS st = MH_CreateHook(target, reinterpret_cast<void*>(&MoveClearDetour), reinterpret_cast<void**>(&g_origMoveClear));
+    if (st == MH_OK) st = MH_EnableHook(target);
+    if (st != MH_OK) g_origMoveClear = nullptr;
+    Log("move clear probe: hook @0x38A5E0: %s", MH_StatusToString(st));
+}
+#endif
+
 static void HangRepairTick(void* p3) {
     static DWORD lastWord = 0xFFFFFFFFu, frozenSince = 0, repairedAt = 0, lastRepairAt = 0, mainSince = 0;
     static DWORD prevWord = kMoveFlag;  // flag word of the previous tick (V2: state just before an item use began)
@@ -4809,6 +4884,7 @@ static void HangRepairTick(void* p3) {
     __try {
         action = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(p3) + 0x48);
         if (reinterpret_cast<ULONG_PTR>(action) < 0x10000 || !pos) return;
+        g_playerActionCtrl = action;
         word = *reinterpret_cast<DWORD*>(action + 0x1DC);
         x = *reinterpret_cast<float*>(pos + 0x10);
         z = *reinterpret_cast<float*>(pos + 0x18);
@@ -5228,6 +5304,40 @@ static void __fastcall ChrPhysStepDetour(BYTE* posData, float dt) {
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
         return;
     }
+    if (g_omniFaceTurn && !g_omniActive && posData && posData == ChrPosData()) {  // [Roll] LockOnRollFaceTarget
+        float want = 0.0f, yaw = 0.0f;
+        bool go = false;
+        __try {
+            go = static_cast<BYTE*>(g_omniP3)[0x21D] == 0 && LockTargetYaw(g_omniP3, &want);
+            yaw = *reinterpret_cast<float*>(posData + 0x04);
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            go = false;
+        }
+        const float d = dt > 0.0f && dt < 0.2f ? dt : 0.0f;
+        const float step = g_omniFaceDps * 0.017453293f * d;
+        const float diff = go ? WrapPi(want - yaw) : 0.0f;
+        const bool reached = go && fabsf(diff) <= step;
+        g_omniFaceElapsed += d;
+        if (go) {
+            yaw = reached ? want : WrapPi(yaw + (diff > 0.0f ? step : -step));
+            __try {
+                *reinterpret_cast<float*>(posData + 0x04) = yaw;
+                *reinterpret_cast<float*>(posData + 0x144) = 0.0f;
+            } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        g_origChrPhysStep(posData, dt);
+        if (go) {
+            __try { *reinterpret_cast<float*>(posData + 0x04) = yaw; } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        if (!go || reached || g_omniFaceElapsed > kOmniFaceMaxSec) {
+            g_omniFaceTurn = false;
+            if (kDiag)
+                Log("[%7lu ms] omniroll: face target %s after %.0f ms (%.0f deg left)", GetTickCount() - g_t0,
+                    reached ? "reached" : (go ? "given up" : "stopped (no lock-on)"), g_omniFaceElapsed * 1000.0f,
+                    fabsf(diff) * 57.29578f);
+        }
+        return;
+    }
     bool hold = g_omniActive && g_omniRollOn && posData && posData == ChrPosData();
     if (hold) {
         __try {
@@ -5244,7 +5354,14 @@ static void __fastcall ChrPhysStepDetour(BYTE* posData, float dt) {
             *reinterpret_cast<float*>(posData + 0x144) = 0.0f;
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
         if (dt > 0.0f && dt < 0.2f) g_omniHoldElapsed += dt;
-        if (g_omniHoldElapsed >= kOmniHoldSec) g_omniActive = false;
+        if (g_omniHoldElapsed >= kOmniHoldSec) {
+            g_omniActive = false;
+            if (g_omniFaceDps > 0.0f && LockTargetChr(g_omniP3)) {
+                g_omniFaceTurn = true;
+                g_omniFaceElapsed = 0.0f;
+                if (kDiag) Log("[%7lu ms] omniroll: yaw hold over, turning to the lock-on target", GetTickCount() - g_t0);
+            }
+        }
     }
 }
 
@@ -6313,11 +6430,16 @@ static DWORD WINAPI InitThread(LPVOID) {
     InstallPlayAnimProbe();
     InstallRollPressHook();
     InstallChrPhysStepHook();
+#if ER_DIAG == 1
+    InstallMoveClearProbe();
+#endif
     if (!g_lockSprintFreeOn) g_lockSprintSpeedHold = false;
     if (!g_landRunOn) g_landDropBridge = false;
-    if (g_lockSprintSpeedHold || g_landDropBridge || (g_landRunOn && g_landRunRootHoldMs) ||
-        ((g_jumpAirModeOn || g_jumpFallG > 0.f || g_jumpReleaseMs > 0) && !g_origJump)) InstallChrVelHook();
-    if (g_jumpAirModeOn && !g_origJump) InstallJumpAirHook();
+    const bool physHooks = !(g_jumpOffMask & 4);  // [Debug] JumpOffMask 4: neither physics hook (dev bisect)
+    if (physHooks && (g_lockSprintSpeedHold || g_landDropBridge || (g_landRunOn && g_landRunRootHoldMs) ||
+                      ((g_jumpAirModeOn || g_jumpFallG > 0.f || g_jumpReleaseMs > 0) && !g_origJump)))
+        InstallChrVelHook();
+    if (physHooks && g_jumpAirModeOn && !g_origJump) InstallJumpAirHook();
     if (g_lockSprintFreeOn && g_lockSprintLockGuard) InstallLockModeSetHook();
     else g_lockSprintLockGuard = false;
     if (g_lockSprintFreeOn && g_lockTurnClipOff) {

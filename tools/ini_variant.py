@@ -3,7 +3,8 @@
     python tools/ini_variant.py set <ini> Section.Key=value [...]   backup to <ini>.przed_wariantem (once), set keys
     python tools/ini_variant.py restore <ini>                          put the backup back, remove it
 
-Only existing `Key=` lines of the given section are changed (comments and order stay); a missing key is an error.
+Only existing `Key=` lines of the given section are changed (comments and order stay); a missing key is an error,
+except with a leading `+` (`+Debug.JumpOffMask=1`): then it is appended in a new section at the end.
 """
 import re
 import shutil
@@ -19,7 +20,8 @@ def set_keys(ini: Path, pairs: list[str]) -> None:
     newline = "\r\n" if "\r\n" in raw else "\n"
     lines = raw.split(newline)
     for pair in pairs:
-        dotted, value = pair.split("=", 1)
+        add = pair.startswith("+")  # +Section.Key=value: append the key in a new section at the end if it is missing
+        dotted, value = pair.lstrip("+").split("=", 1)
         section, key = dotted.split(".", 1)
         cur, hit = None, False
         for i, line in enumerate(lines):
@@ -31,6 +33,9 @@ def set_keys(ini: Path, pairs: list[str]) -> None:
                 lines[i] = f"{key}={value}"
                 hit = True
                 break
+        if not hit and add:
+            lines += ["", f"[{section}]", f"{key}={value}"]
+            hit = True
         if not hit:
             sys.exit(f"ini_variant: no {key}= in [{section}] of {ini}")
         print(f"  [{section}] {key}={value}")

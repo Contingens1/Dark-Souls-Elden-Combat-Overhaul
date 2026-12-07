@@ -3,7 +3,33 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
-## Opisy testów czekających (1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
+## Opisy testów czekających (6, 1zc, 1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
+
+6. **Kto kasuje flagę ruchu (DLL dev, sonda `InstallMoveClearProbe`, W-70).** Hook na `exe+0x38A5E0`
+(`FUN_14038a5e0`, `AND [ActionCtrl+0x1DC],0xffcfefff`), tylko `ER_DIAG=1`, tylko odczyt. Gdy kasuje bit 0x100000
+gracza, log: `move clear: FUN_14038a5e0 ActionCtrl+0x1DC X -> Y (main anim, hit anim, stack exe+RVA...)`. Przy
+starcie: `move clear probe: hook @0x38A5E0: MH_OK`. Analiza: dla każdego `move flag: ... 00100000 -> 00000000`
+w oknie zawieszenia (344–360 ms po końcu animacji) wziąć najbliższy wcześniejszy `move clear` i jego stos. Pierwsza
+ramka exe = adres powrotu: `387212` (z `FUN_1403871e0`) albo `3886AE` (reset animacji `FUN_140388670`); dalsze ramki wskażą jedną z 6 funkcji
+wołających `FUN_14037a490` (`39f3f0`, `39c400`, `39c850`, `39fcc0` obrót w miejscu, `3a0440`, `3a0900`).
+Zwykłe ataki też wołają reset (`3886AE`), więc wpisów będzie dużo; liczy się ścieżka przy zawieszeniach.
+
+1zd. **Wynik 1zc (07.12, gracz):** przeskoku nie ma tylko przy 7; przy 1, 2 i 4 jest. Więc przeskok robi więcej niż
+jedna grupa (każda z dwóch zostawionych wystarcza) albo ich połączenie. 1zd: maski 3 (włączona tylko grupa 4), 5
+(tylko 2), 6 (tylko 1) pokażą, które grupy same z siebie dają przeskok. Jeśli żadna, to przeskok wymaga połączenia
+dwóch grup.
+
+1zc. **Przeskok nóg: `[Debug] JumpOffMask` (DLL dev, W-62).** Maska wyłącza przy `Jump=0` części tego, co wyłącza
+`[Original] Jump=1`:
+- **1:** tiki `GroundSpeedSample`, `AirControlTick`, `AirMomentumTick`, `LandRunTick`, `AirAttackTick` i
+  `CancelLandingRollIfIdle`;
+- **2:** gałęzie hooka PlayAnim: `LandRunOnPlayAnim`, `AirAttackSubstitute`, zamiana 900 na 901/902,
+  `AirControlOnPlayAnim` i `AirAttackAfterPlayAnim`;
+- **4:** brak hooków ChrVel i trybu lotu.
+
+Wariant 7 to kontrola: powinien dać to samo co 1z (bez przeskoku). Jeśli przeskok jest przy 7, maska czegoś nie
+obejmuje (wejście skoku `InjectStandingJump` / `AirAttackBuffer` jest poza maską; pliki gry są te same). Log
+startu: `config: [Debug] JumpOffMask=N (off: ...)`. Klucz działa tylko w buildzie `ER_DIAG=1`.
 
 1za. **Przyziemienie w oknie lotu (DLL dev 06.12 19:51, W-61).**
 - **Przyczyna 1y:** w trybie lotu proxy stoi ok. 5 cm nad ziemią (otulina), a wykrycie lądowania w `AirControlTick`

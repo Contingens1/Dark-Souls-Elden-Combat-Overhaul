@@ -14,6 +14,8 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 ## TERAZ
 
+
+
 ### 1k. Kamera: nagrania
 Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.
 - **Najpierw:** w obu grach zrób zrzut ekranu ustawień kamery (prędkość, automatyczny obrót i podobne). Nic nie zmieniaj.
@@ -31,15 +33,19 @@ Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną 
   skok”), naciskaj to, o co prosi. Gra może być włączona albo nie.
 - **Oddajesz:** „pad padł, sprawdzony”.
 
-### 5. Godfrey (Anor Londo) i Devonia (dach Twierdzy Sena)
-Obaj stoją tam, gdzie zapisałeś ich miejsca panelem (Ctrl+Alt+7). Bez łupu (nic nie wypada), dusze 2000, bez mgły i bez muzyki.
-- **Uruchom:** `dist\mods\bossy_nightreign\launch_test_all.bat` (jak przy Kaidenie), wczytaj zapis.
-- **Zrób, osobno dla każdego:** dojdź na zapisane miejsce (Devonia: dach Twierdzy Sena; Godfrey: Anor Londo), podejdź do
-  bossa, walcz do końca, potem odpocznij przy ognisku (albo wczytaj zapis) i wróć na miejsce.
-- **Odpowiedz (tak/nie, osobno dla każdego):** stoi na podłodze i go widać? patrzy na Ciebie (nie plecami)? przed
-  podejściem stoi spokojnie, a po podejściu pojawia się pasek HP z nazwą (`Godfrey, First Elden Lord` / `Crucible Knight
-  Devonia`)? walczy ruchami z portu? po zabiciu jest napis zwycięstwa? po odpoczynku go nie ma? Czy HP i obrażenia pasują
-  do tej części gry (za łatwy / w sam raz / za mocny)?
+### 5. Godfrey (Anor Londo) i Devonia (dach Twierdzy Sena): triggery
+Bez łupu (nic nie wypada), dusze 2000, bez muzyki. Bossowie startują dopiero po wejściu w strefę, którą zapisałeś.
+- **Uruchom:** `dist\mods\bossy_nightreign\launch_test_all.bat`, wczytaj zapis sprzed pierwszego wejścia do Anor Londo.
+- **Godfrey (poprawka 07.12):** po wejściu do Anor Londo ognisko ma być rozpalone i dać się zapalić. Mgły w przejściu do windy
+  nie ma. Nie siadaj jeszcze przy ognisku i idź do windy: nic się nie dzieje. Wróć, zapal ognisko (usiądź, wstań), idź do
+  windy: ok. 3 m przed wejściem do windy ma się pojawić Godfrey (ok. 15 m za Tobą, na podłodze, nie w powietrzu), z paskiem
+  HP, i światło-ściana w przejściu.
+- **Devonia:** idź na dach schodami; pasek HP ma się pojawić dopiero na schodach przed dachem (tam, gdzie zapisałeś miejsce),
+  a nie wcześniej.
+- **Odpowiedz (tak/nie, osobno dla każdego):** nic się nie dzieje przed triggerem? po triggerze pasek HP z nazwą (`Godfrey,
+  First Elden Lord` / `Crucible Knight Devonia`) i boss rusza na Ciebie? (Godfrey) ściana pojawia się w przejściu do windy,
+  blokuje windę i znika po jego śmierci? patrzy na Ciebie, nie plecami? walczy ruchami z portu? po zabiciu jest napis
+  zwycięstwa, a po odpoczynku bossa nie ma? Czy HP i obrażenia pasują do tej części gry (za łatwy / w sam raz / za mocny)?
 - **Powtórka walki:** reset areny (Ctrl+Alt+9) przywraca tych dwóch dopiero po nowej wersji DLL; do tego czasu wczytaj zapis
   sprzed walki.
 - **Oddajesz:** odpowiedzi i godzinę testu (log sprawdzi Claude).

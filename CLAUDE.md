@@ -72,6 +72,18 @@ Only cheaper models, never a fork, never Opus; always pass `model` and `effort`;
 5. **No legacy dependencies** (DSROmniRoll, Simple Estus Walking, other removed mods) without asking.
 6. **Secrets.** Never print or commit `.env` files, API keys or local credentials.
 
+## Root cause first, no guessed values (player, 2026-12-07)
+Patches on patches cost more later than a proper analysis now; the project is large enough for this to bite.
+- **Before any fix, name the cause with evidence:** the code path that produces the bug (log, Ghidra, a probe hook)
+  and a test that isolates it (ini toggle, `[Original]` switch, bisect). A cheap isolating test comes before code.
+- **No compensating mechanisms:** do not add a repair next to behaviour nobody understands (e.g. restoring a flag
+  the game keeps clearing). Fix the place that causes it. If a quick mitigation is unavoidable, say so and record
+  it as temporary, with the cause still open, in `DZIENNIK_WNIOSKOW.md`.
+- **Values that imitate Elden Ring need a source:** an ER recording, ER data (HKS, params, TAE) or a measurement.
+  A value picked by eye is marked as a guess in the code comment and in the message to the player, never called
+  "as in ER". If the player says something looks off, measure or delegate a comparison instead of tuning by eye.
+- **When a fix fails, revert to the snapshot and go back to the cause;** do not stack a second fix on the first.
+
 ## Working conventions
 - Python: write scripts to a file and run them; no bash heredocs for Python.
 - PowerShell: multi-line `.Replace` with "`n" fails on CRLF; use Edit or `[IO.File]`.

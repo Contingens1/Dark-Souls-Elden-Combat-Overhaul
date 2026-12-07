@@ -4,6 +4,14 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 07.12, **1zc i 1zd (przeskok nóg, maski `[Debug] JumpOffMask`):** przeskok przy maskach 1, 2, 4, 3, 5, 6; brak
+  tylko przy 7. Każda grupa kodu skoku sama go daje (W-71). Dalej analiza, nie kolejne warianty.
+
+- 07.12, **zawieszenia w walce z bossem (testy 6, 6b, 6c, 6d w TESTY.md; numer zbiegł się z testem agro):** Devonia.
+  6: sonda pokazała, że flagę ruchu kasuje koniec obrotu w miejscu gry. 6b (`LockOnTurnClipOff=0`): bez zmian.
+  6c (`[Original] LockOnRoll=1`): zawieszeń brak. 6d (zwrot do celu po omnirollu, `LockOnRollFaceTarget=720`):
+  **zawieszeń brak**. Do zrobienia: zwrot za szybki po przewrocie do tyłu; prędkość zgadnięta, czeka na pomiar w ER.
+
 - 07.12, **6 (wrogowie agrują z daleka, bisekcja A–K + poprawka):** agro robiły skrypty AI portów bossów
   (niezdefiniowane stałe `GOAL_*`). Po poprawce w `normal.bat`: Anor Londo bez agro, mimik nie chodzi; Sen bez agro;
   Devonia walczy jak przedtem. Ognisko w Anor Londo dalej się nie zapala (na Steamie działa): osobny temat.
