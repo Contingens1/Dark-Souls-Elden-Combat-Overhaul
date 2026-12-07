@@ -114,3 +114,19 @@ Wspólne dla wszystkich: HP 355, wytrzymałość postawy (`superArmorDurability`
   - Pierwszy krok reworku jak u Artoriasa: wcześniejsze okna przerwania i combo w TAE, krótsze końcówki.
 - Ataki z doskokiem już są (13010 6,8 m, 23003/23009 5,6 m, 33005 5,8 m). Brakuje opóźnionych zamachów i fali wymuszającej skok.
 - Ataki „łowcy smoków” (13013/13014, 23010/23011) to naturalne miejsce na zamach z opóźnieniem.
+
+## Wygląd ruchów (z obrazu szkieletu, model lokalny)
+
+Orientacyjnie; przy sprzeczności wierzyć tabeli z danych powyżej i grze.
+
+| ID | wygląd |
+|---|---|
+| 3000 | Boss unosi broń prawą ręką ponad głowę, a następnie wykonuje szerokie, skośne cięcie w dół w bok, kończąc zamach w okolicy czwartego panelu. W trakcie ruchu robi krok do przodu (przemieszcza się o ok. 2,3 m naprzód), bez skoku i bez obrotu (obrót niepewne). |
+| 3001 | Rycerz wykonuje szeroki, poziomy zamach prawym ramieniem (dzierżącym broń), zadzierając je w górę, a następnie przeciągając w bok i w dół, podczas gdy nogi stawiają krok i cała postać przesuwa się do przodu (ok. 1,6 m), bez obrotu w miejscu. Zamach kończy się ciosem uderzającym w trzecim panelu. |
+| 3002 | Boss wykonuje wypad (kpucie) miecza prawą ręką, wypychając ją mocno do przodu z pozycji gotowości, przy lekko wyprostowanej lewej ręce (tarczy) dla równowagi. Nogi przyjmują szeroki rozkrok z minimalnym przesunięciem, ale boss nie robi kroku do przodu ani do tyłu i się nie obraca; atak trafia w drugiej klatce (panel 2). |
+| 3003 | Boss unosi broń prawą ręką nad głowę i wykonuje z zamachu cios w dół, w stronę ziemi, robiąc przy tym krok do przodu (ok. 1,4 m); nie skacze ani nie odwraca się. Uderzenie kończy się w trzeciej klatce animacji. |
+| 3004 | Boss unosi prawą ramię z bronią w górę, a następnie wykonuje szerokie cięcie z góry w dół i do przodu, robiąc krok prawą nogą do naprzodu; przez cały klip wypada do przodu (o 2,6 m) bez obrotu tułowia, z bronią widoczną nad głową i po boku. Zamach kończy się ciosem w okolicach 3.–4. panelu. |
+| 3005 | Boss unosi prawą rękę z bronią nad głowę, a potem wykonuje szerokie cięcie w bok, kończąc zamach i uderzenie w trzeciej klatce animacji. Nóg nie skacze ani nie cofa się — black knight robi krok naprzód (wypycha się do przodu o ok. 1,4 m) i nie odwraca się w trakcie ruchu. |
+| 3006 | Postać robi krok do przodu (łączny ruch 1,7 m), nisko się pochyla i gwałtownie wyprostowuje lewą rękę z tarczą przed siebie, ugínając i prostując nogi; uderzenie tarczą ma miejsce w trzeciej klatce, a boss nie obraca się w miejscu. |
+| 3007 | Boss wykonuje pchnięcie w przód prawą ręką z bronią, wyprowadzając ją z pozycji zamachu mocno do przodu, przy czym robi krok wypadowy do przodu (łączny postęp 4,9 m), bez skoku i bez obrotu. Uderzenie następuje w trzecim panelu, po czym nogi się wyprostowują i postawa kończy wyprostowana w miejscu. |
+| 3500 | Prawa ręką (czerwień) boss opuszcza broń uniesioną początkowo ponad głową po skosie, prowadząc ją w bok i w dół ku ziemi, przy czym zamach kończy się w okolicach 4.–5. panelu. Nogi tylko lekko się uginały i prostują, bez kroku w przód lub tył, bez skoku i bez obrotu (strzałka kierunku stoi w miejscu), więc ruch wygląda jak krótki zamach lub reakcja. |
