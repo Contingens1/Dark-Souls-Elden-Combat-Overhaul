@@ -88,6 +88,4 @@ To use this mod, you must legally own copies of the respective games (*Dark Soul
 
 This mod is and will always remain 100% free and open-source. However, if you enjoy my work and want to support future updates, feel free to buy me a coffee:
 
-☕ **[Support on Buy Me a Coffee](https://www.buymeacoffee.com/contingens)**
-
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/contingens)
