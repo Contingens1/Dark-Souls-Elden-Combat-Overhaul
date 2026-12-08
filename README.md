@@ -88,6 +88,4 @@ To use this mod, you must legally own copies of the respective games (*Dark Soul
 
 Ten mod jest i zawsze pozostanie w 100% darmowy i open-source. Jeśli jednak podoba Ci się ta praca i chcesz wesprzeć dalsze aktualizacje, możesz postawić mi kawę:
 
-☕ **[Wesprzyj na Buy Me a Coffee](https://www.buymeacoffee.com/contingens)**
-
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/contingens)
