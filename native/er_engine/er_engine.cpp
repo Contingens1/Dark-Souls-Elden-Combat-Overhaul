@@ -922,6 +922,8 @@ static bool ResolveBossPhase(const BossPhase& b, int cfg, char* why, size_t whyL
 static DWORD g_itemBrokenAt = 0;       // item use broken by another animation (see DrinkActive)
 static bool IsItemWalkAnim(int a);     // defined below in the DrinkSlowWalk section
 
+#include "underside_contact.h"
+
 static void LoadConfigIni() {
     char iniPath[MAX_PATH];
     sprintf_s(iniPath, "%ser_engine.ini", g_dir);
@@ -957,6 +959,7 @@ static void LoadConfigIni() {
     g_lockRange = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnRange", 0, iniPath));
     Log("config: LockOnTargetGuard=%d LockOnRange=%.0f m", g_lockTargetGuard ? 1 : 0, g_lockRange);
     {
+        underside::LoadConfig(iniPath);
         // [Camera] IgnoreLayers = comma / space separated collision layers (0-62) the camera passes through
         char buf[256] = {};
         GetPrivateProfileStringA("Camera", "IgnoreLayers", "", buf, sizeof(buf), iniPath);
@@ -6450,6 +6453,7 @@ static DWORD WINAPI InitThread(LPVOID) {
     }
     if (g_lockTargetGuard) InstallTargetGuardHooks();
     if (g_camIgnoreLayers || g_camProbe) InstallCamCastHooks();
+    underside::Install();
     if (!g_camPushOut) PatchCamPushOut();
     if (g_fallDamagePct != 100 || g_fallDeathHeight != 20) SetFallDamage();
     if (kDevDiag) InstallSubmitProbes();
