@@ -5,7 +5,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 1zg | **Przeskok stóp: tylko oryginalna animacja spadania** | 5 min | teraz |
+| 1zh | **Przeskok stóp: skoki z oryginalną animacją spadania** | 5 min | teraz |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
@@ -13,14 +13,16 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 ## TERAZ
 
-### 1zg. Przeskok stóp: tylko oryginalna animacja spadania
-1zf (10.12): z oryginalnymi animacjami skoku, spadania i lądowania oraz w grze bez moda przeskoku nie ma. Podejrzana jest
-animacja spadania z ER: jej ułożenie nóg leży dalej od początku lądowania niż w oryginale. Teraz wszystko jest z moda
-(także zwykły kod skoku), wymieniona jest tylko ta jedna animacja.
+### 1zh. Przeskok stóp: skoki z oryginalną animacją spadania
+1zg (10.12): z oryginalną animacją spadania zejścia z krawędzi są bez przeskoku, więc przyczyną jest animacja spadania z ER.
+Tę animację wstawiliśmy w listopadzie, bo z oryginalną przy dłuższym locie po skoku szarpały ręce i nogi. Teraz trzeba
+sprawdzić same skoki z tą samą rundą, żeby wybrać naprawę.
 - **Uruchom:** `GRACZ\uruchom\test_przeskok_stop.bat`, runda **6**. Okna launchera nie zamykaj.
-- To samo miejsce co w 1ze, 5 zejść biegiem, bez skoku; **F8** po każdym zejściu z przeskokiem.
-- **Przy okazji:** 3 zwykłe skoki z biegu (nie sprint). Lot może wyglądać trochę inaczej niż zwykle, to oczekiwane.
-- **Oddajesz:** ile z 5 zejść miało przeskok; czy w skokach był przeskok albo coś nowego, dziwnego.
+- **Z wysokiej krawędzi** (jak w 1ze): 3 skoki z biegu (nie sprint), 2 skoki z miejsca, 2 skoki ze sprintu.
+- **Na płaskim:** 3 skoki z biegu.
+- **F8** przy każdym skoku, w którym coś przeskoczy albo szarpnie (w locie albo przy lądowaniu).
+- **Oddajesz:** przy których skokach był przeskok stóp przy lądowaniu; czy ręce albo nogi szarpały w locie, gdy skok
+  przechodził w spadanie; czy coś wyglądało gorzej niż zwykle.
 
 ### 9. Paczka 0.5.9: Seamless Co-op we dwoje
 Grasz z paczki, nie z `GRACZ\uruchom`. Oboje macie tę samą paczkę i tę samą wersję Seamless Co-op (SC).

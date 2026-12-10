@@ -4,6 +4,8 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 10.12, **1zg (runda 6):** pliki moda, tylko oryginalna animacja spadania: przy zejściach z krawędzi przeskoku nie ma.
+  Przyczyną jest animacja spadania z ER (skoki z tą rundą: 1zh).
 - 10.12, **1zf (rundy 4 i 5):** z oryginalnymi plikami skoku / spadania / lądowania (wariant z paczki 0.5.9) i w grze bez
   moda przeskoku nie ma ani razu. Przyczyna jest w plikach animacji gracza z moda (1zg).
 - 10.12, **1ze (przeskok stóp przy zejściu z krawędzi, po zejściu osobno, F8):** przeskok we wszystkich rundach: zwykłej,
