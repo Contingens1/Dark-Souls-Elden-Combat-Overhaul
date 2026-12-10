@@ -30,8 +30,8 @@ PORTS = {
         # collision and warped to `pos` by event 11510880 (WarpCharacterAndCopyFloor, floor of the player).
         "msb_park_pos": (450.00, 140.00, 255.00),
         "msb_park_collision": "h0002B1_0000",
-        "appear_delay": 2.5,              # seconds after trigger (light wall already up) before Godfrey warps in and appears (P-8)
-        "ai_delay": 3.5,                  # seconds Godfrey stands visible and frozen before AI + boss bar activate (P-8)
+        "appear_delay": 1.0,              # seconds after trigger (light wall already up) before Godfrey warps in and appears (P-8)
+        "ai_delay": 1.2,                  # seconds Godfrey stands visible before AI + boss bar activate (short to avoid stiff pose, AI walks in naturally)
         "spawn_region": 1510273,          # Point region at pos / rot_y, warp target
         "hidden_until_trigger": True,     # the boss is not there until the player walks to the lift after lighting the bonfire
         # light wall in the doorway before the lift (corridor narrows to ~3 m at x 238..239.5): collision o5860 (4 m wide, thin box)

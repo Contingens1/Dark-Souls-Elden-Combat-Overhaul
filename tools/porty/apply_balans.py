@@ -33,6 +33,13 @@ POISE_DEFAULTS = {
     "c4720": {"superArmorDurability": 300, "superArmorRecoverCorrection": -0.5},
     "c5800": {"superArmorDurability": 200, "superArmorRecoverCorrection": -0.5, "spEffectID0": 5333, "spEffectID1": 5360},
 }
+# P-2 NpcThinkParam overrides: boss-grade awareness (nose_dist=100, BattleStartDist=40, immediate Find/Caution)
+# so Devonia reacts smoothly when the player climbs the roof stairs instead of idling then snapping into an attack,
+# while keeping finite backhomeDist for field bosses.
+THINK_DEFAULTS = {
+    "c4720": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2, "farDist": 18.0, "outDist": 30.0},
+    "c5800": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2, "outDist": 28.0},
+}
 ATK_FIELDS = ("atkPhys", "atkMag", "atkFire", "atkThun")
 
 
@@ -66,6 +73,8 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
     src_atk = {int(r.ID): r for r in sp_atk.Rows}
     bf_atk, bp_atk = open_param(sf, base, "AtkParam_Npc", "AtkParam")
     base_atk = {int(r.ID): r for r in bp_atk.Rows}
+    bf_thk, bp_thk = open_param(sf, base, "NpcThinkParam", "NpcThinkParam")
+    base_thk = {int(r.ID): r for r in bp_thk.Rows}
 
     for port, (npc_id, (lo, hi), area_sp) in PORTS.items():
         if npc_id not in base_npc:
@@ -88,14 +97,22 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
                 for f in ATK_FIELDS:
                     _set(sf, base_atk[rid], f, int(round(int(_get(src_atk[rid], f)) * atk_factor.get(port, 1.0))))
                 n += 1
+        thk_applied = {}
+        if npc_id in base_thk and port in THINK_DEFAULTS:
+            tb = base_thk[npc_id]
+            for tf, tv in THINK_DEFAULTS[port].items():
+                _set(sf, tb, tf, tv)
+                thk_applied[tf] = tv
         report["ports"][port] = {"sp4": area_sp, "hp": hp, "getSoul": int(_get(b, "getSoul")),
                                  "poise": int(_get(b, "superArmorDurability")),
                                  "sa_rec": round(float(_get(b, "superArmorRecoverCorrection")), 2),
                                  "sp0": int(_get(b, "spEffectID0")), "sp1": int(_get(b, "spEffectID1")),
+                                 "think": thk_applied,
                                  "atk_rows": n, "atk_factor": atk_factor.get(port, 1.0)}
 
     bf_npc.Bytes = to_memory(bp_npc.Write())
     bf_atk.Bytes = to_memory(bp_atk.Write())
+    bf_thk.Bytes = to_memory(bp_thk.Write())
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_name(out_path.name + ".tmp")
     base.Write(str(tmp))
