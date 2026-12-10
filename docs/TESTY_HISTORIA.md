@@ -4,6 +4,12 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 10.12, **1zj (koniec animacji lądowania ze sprintu):** runda 2 (koniec tak jak w grze) „o wiele lepsza”; jest teraz
+  zwykłym ustawieniem. Skoki i ataki przy wrogach po poprawce filtra: bez różnicy (ani lepiej, ani gorzej).
+- 10.12, **1zi (lądowanie, przycięte animacje lądowania):** ślizg w każdej rundzie; najlepsza runda 2 (bez trzymania
+  prędkości i bez mostka): ślizg zlewa się ze zwolnieniem w „pseudo płynny rozpęd”, nadal nie jak trzeba. Zatrzymanie
+  przy skoku na schody naprawione. Runda 3 nieważna (błąd odczytu ustawienia). Runda 2 jest teraz zwykłym ustawieniem;
+  dalej 1zj.
 - 10.12, **1zg (runda 6):** pliki moda, tylko oryginalna animacja spadania. Pierwsza ocena: przy zejściach bez przeskoku;
   po dłuższej grze w tej samej rundzie (gracz, wieczór 10.12) przeskok przy zejściu jednak jest, mniejszy albo tylko na
   prawej nodze. Animacja spadania z ER go wzmacnia, ale nie jest jedyną przyczyną.

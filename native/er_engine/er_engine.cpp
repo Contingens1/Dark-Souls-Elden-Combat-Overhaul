@@ -1012,7 +1012,8 @@ static void LoadConfigIni() {
     g_landRunHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunHold", 450, iniPath));
     g_landDashHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandDashHold", 500, iniPath));
     g_landRunBlendInSec = GetPrivateProfileIntA("Jump", "LandRunBlendIn", 100, iniPath) / 1000.f;
-    g_landRunBlendOutSec = GetPrivateProfileIntA("Jump", "LandRunBlendOut", 200, iniPath) / 1000.f;
+    // signed: -1000 = -1.0, the value the game itself passes when it ends layers 7/23 (GetPrivateProfileInt is UINT)
+    g_landRunBlendOutSec = static_cast<int>(GetPrivateProfileIntA("Jump", "LandRunBlendOut", 200, iniPath)) / 1000.f;
     g_landRunRootHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunRootHold", 130, iniPath));
     g_landDropBridge = GetPrivateProfileIntA("Jump", "LandDropBridge", 0, iniPath) != 0;
     g_landSmoothStep = GetPrivateProfileIntA("Jump", "LandSmoothRate", 0, iniPath) / 100.f;
@@ -2865,8 +2866,13 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         void* ret = nullptr;
         if (PickupOnPlayAnim(ctx, out, a3, a4, a5, a6, &ret)) return ret;
     }
-    if (ctx == g_playerAnimCtx || ctx == g_rollCtx) HangRepairOnPlayAnim(a3, a4);
-    bool keepLanding = JumpCodeOn(2) && LandRunOnPlayAnim(ctx, a3, a4);
+    // PlayAnim runs for every character (enemies, bosses, co-op phantoms). The player's jump, jump attack and attack
+    // speed state below must only react to the local player's requests: an enemy's layer-7 animation used to end the
+    // player's jump air mode and the attack speed-up (Gemini code review #1, 10.12: 18 of 37 air mode ends, 553 of
+    // 1286 attack speed-ups in the dev logs).
+    const bool isPlayer = ctx && (ctx == g_playerAnimCtx || ctx == g_rollCtx);
+    if (isPlayer) HangRepairOnPlayAnim(a3, a4);
+    bool keepLanding = JumpCodeOn(2) && isPlayer && LandRunOnPlayAnim(ctx, a3, a4);
     if (kDiag && a3 >= 0) LogFirstUse(a3, a4);
     if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); }
     BossPhasesOnPlayAnim(ctx, a3, a4);
@@ -2874,10 +2880,10 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     // Diagnostyka: kazde zlecenie na warstwie glownej (takze koniec animacji, a3 = -1), z ctx - gracz ma ten sam ctx co skok.
     if (kDiag && (a4 == 7 || a4 == 23))
         Log("[%7lu ms] L%d ctx=%p anim=%d a5=%d a6=%d a7=%d%s", GetTickCount() - g_t0, a4, ctx, a3, a5, a6, a7,
-            (ctx == g_playerAnimCtx || ctx == g_rollCtx) ? " (gracz)" : "");
-    if (JumpCodeOn(2)) a3 = AirAttackSubstitute(ctx, a3, a4, a6);
+            isPlayer ? " (gracz)" : "");
+    if (JumpCodeOn(2) && isPlayer) a3 = AirAttackSubstitute(ctx, a3, a4, a6);
     OmniRollOnPlayAnim(ctx, a3, a4, a6);
-    if (!g_origAtkSpeed) AttackSpeedOnPlayAnim(a3, a4);
+    if (!g_origAtkSpeed && isPlayer) AttackSpeedOnPlayAnim(a3, a4);
     if (kDiag && g_lockSprintFreeOn && a4 == 8 && (g_lsState != kLsIdle || (g_lsIdleAt && GetTickCount() - g_lsIdleAt < 1500)))
         Log("[%7lu ms] lock-on sprint: locomotion clip %d (%s)", GetTickCount() - g_t0, a3, LsName(g_lsState));
     LsLogTurnClip(ctx, a3, a4);
@@ -2888,14 +2894,14 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     if (kDiag && a4 == 7 && a3 >= 200000 && a3 < 500000 && a3 % 10000 >= 3000 && a3 % 10000 < 6000)
         Log("[%7lu ms] ATAK %d", GetTickCount() - g_t0, a3);
     if (!g_origEstus) TrackDrink(a3, a4);
-    if (ctx == g_playerAnimCtx || ctx == g_rollCtx) {
+    if (isPlayer) {
         if (!g_origEstus) TrackItemBreak(a3, a4);
         TrackPlayerMainAnim(a3, a4);
     }
     DWORD sinceJump = g_lastJumpInject ? GetTickCount() - g_lastJumpInject : ~0ul;
     bool afterJump = sinceJump < 400;
     if (a3 == -1 && ctx == g_jumpAnimCtx) g_jumpEnded = true;
-    if (JumpCodeOn(2) && afterJump && a3 == kJumpAnimVanilla && g_jumpVariant != kJumpAnimVanilla) {
+    if (JumpCodeOn(2) && isPlayer && afterJump && a3 == kJumpAnimVanilla && g_jumpVariant != kJumpAnimVanilla) {
         g_jumpAnimCtx = ctx;
         g_jumpAnimArg6 = a6;
         g_jumpEnded = false;
@@ -2925,7 +2931,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         Log("[%7lu ms] PlayAnim +%4lums ctx=%p a3=%d a4=%d a5=%d a6=%d a7=%d", GetTickCount() - g_t0,
             sinceJump, ctx, a3, a4, a5, a6, a7);
     }
-    if (JumpCodeOn(2)) {
+    if (JumpCodeOn(2) && isPlayer) {
         if (a4 == 7 && (a3 == 900 || a3 == 901 || a3 == 902)) { g_momCtx = ctx; g_momA6 = a6; }
         AirControlOnPlayAnim(a3, a4);
     }
@@ -2941,7 +2947,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
     }
     void* ret = g_origPlayAnim(ctx, out, a3, a4, a5, a6, a7);
-    if (JumpCodeOn(2)) AirAttackAfterPlayAnim(a3, a4);
+    if (JumpCodeOn(2) && isPlayer) AirAttackAfterPlayAnim(a3, a4);
     if (!g_origEstus) DrinkStageAfterPlayAnim(ctx, a3, a4);
     return ret;
 }
@@ -5383,6 +5389,17 @@ static ChrVelFn g_origChrVel = nullptr;
 static void JumpWallDescent(BYTE* posData, float* out) {
     JumpWallState& s = g_jw;
     if (s.jumpAt != g_jumpAirAt) { s = JumpWallState{}; s.jumpAt = g_jumpAirAt; }
+    // After the jump profile's touchdown the character stands: the horizontal speed lost at the landing contact is
+    // not a wall (log 10.12, jump up a stair step: the proxy was lifted onto the step, vy -1.78 -> +1.78, horizontal
+    // 7.2 -> 4.6 m/s in the touchdown step, judged "wall" with n along the run, and the wall cut kept it at 0.3 m/s for
+    // the 4 steps until the air mode ended). From the touchdown on, walls are the game's ground collision.
+    if (g_jf.landed && g_jf.jumpAt == g_momJumpAt) {
+        if (s.mode && kDiag)
+            Log("[%7lu ms] jump wall: off at the touchdown (+%lu ms)", GetTickCount() - g_t0, GetTickCount() - g_jumpAirAt);
+        s.mode = 0;
+        s.have = false;
+        return;
+    }
     __try {
         auto proxy = *reinterpret_cast<BYTE**>(posData + 0x38);
         if (reinterpret_cast<ULONG_PTR>(proxy) < 0x10000) return;

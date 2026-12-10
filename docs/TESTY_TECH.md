@@ -5,6 +5,24 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 
 ## Opisy testów czekających (6, 1zc, 1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
 
+1zj. **Koniec klipu lądowania (10.12).** Ten sam launcher: runda 1 = 0 / 0 / 200 (zwykłe od 1zi), runda 2 = 0 / 0 /
+-1000 (od 10.12 wieczorem czytane ze znakiem; wcześniej `GetPrivateProfileIntA` dawał 4294966,5 s, log
+`blend in 0.35 out 4294966.50 s` = runda 3 z 1zi nieważna). Analiza: `work\log_tools\land_speed.py <log> <od> <do>`
+(prędkość xz krok po kroku od -150 do +1300 ms wokół startu 904 / 905, znaczniki END / F8 / wall). Oczekiwane przy
+działającym końcu: w rundzie 2 po `END@500` prędkość schodzi do lokomocji (~6,06) zamiast rosnąć do 6,9, brak 2,42 ok.
++1047 ms. Wzorzec ER: `work\analizy\ladowanie\er_land_speed.py`.
+
+1zi. **Lądowanie po skoku (10.12).** Launcher `GRACZ\uruchom\test_ladowanie.ps1` ustawia w `[Jump]` (`LandRunRootHold`,
+`LandDropBridge`, `LandRunBlendOut`): runda 1 = 0 / 1 / 200, runda 2 = 0 / 0 / 200, runda 3 = 0 / 0 / -1000 (koniec
+warstw 7/23 z `a6 = -1.0f`, jak żądania samej gry), po grze 350 / 1 / 200. Wspólne: `LandSmoothRate=0`, klipy 904 / 905
+przycięte w `tools\add_land_anims.py` (start 0,367 s, `LandRunStart` / `LandDashStart` = 0), filtr postaci w
+`PlayAnimDetour`, `JumpWallDescent` wyłączony po przyziemieniu profilu. Log: `land-to-run: 905 from 0.00 s`; ślizg
+z pominiętego początku widać w `fiz +` jako prędkość xz > 8 m/s w pierwszych ~100 ms po starcie 904 / 905 (przed
+przycięciem do 51 m/s); dołek przy końcu klipu: 2 kroki ~2,4 m/s ok. 1,0 s po starcie 905 (klip trwa teraz 1,00 s).
+Fałszywa ściana: `jump wall: wall at` w tej samej ms co `ladowanie wykryte ... fall held` znika; zamiast tego może być
+`jump wall: off at the touchdown`. Filtr: w sesjach z wrogami `jump air mode: off (anim X after N ms)` tylko po
+animacjach z dopiskiem `(gracz)`.
+
 6. **Kto kasuje flagę ruchu (DLL dev, sonda `InstallMoveClearProbe`, W-70).** Hook na `exe+0x38A5E0`
 (`FUN_14038a5e0`, `AND [ActionCtrl+0x1DC],0xffcfefff`), tylko `ER_DIAG=1`, tylko odczyt. Gdy kasuje bit 0x100000
 gracza, log: `move clear: FUN_14038a5e0 ActionCtrl+0x1DC X -> Y (main anim, hit anim, stack exe+RVA...)`. Przy

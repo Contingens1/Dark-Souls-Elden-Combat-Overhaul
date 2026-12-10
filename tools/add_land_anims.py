@@ -19,23 +19,37 @@ the DS1 landing events from ~0.65 s (foot dust and the landing sound at 0.67 s, 
 plays the ER jump clip to its end (0.74-0.84 s) instead of cutting it at 0.66 s, so those fired at the touchdown too.
 They are dropped from the jump clips (the ER clip has no landing; 904/905 or the game's landing follow).
 
+Start trim (2026-12-10, Gemini patch review topic 4 + work/analizy/ladowanie/root_motion.py): the DLL used to start
+904 / 905 at 0.35 s of the clip (layer record +0x5C, [Jump] LandRunStart / LandDashStart). Both ER clips start in a deep
+crouch at low speed (905: 1.8 m/s rising to 6.4 at 0.37 s; 904: 5.2 -> 3.3 -> 4.8); the skipped 1.2 / 1.5 m of root
+motion came out in the first ~80 ms of the blend (log 15.11: 905 up to 51 m/s, ~1 m slide), which [Jump]
+LandRunRootHold has been covering. The clips are now cut at the first frame at or after LAND_TRIM_S (0.367 s), the root
+motion rebased to 0 there, and the TAE events shifted by the same time (start clamped to 0, events over before it
+dropped), so with LandRunStart / LandDashStart = 0 the landing looks and times as before without the skipped start.
+Re-encoding goes through soulstruct-havok's spline compressor (as the boss ports): median bone rotation change 0.06
+deg, worst 4.6 deg on skirt / dummy bones. --no-trim keeps the whole clips.
+
 Works on mod files only. Default target: the main mod's files (dist/mods/c0000_er_engine/files/chr); a
 file missing there (c0000_a00_lo) is taken from the main mod (dist/mods/c0000_er_engine/files/chr). Re-running
 replaces the entries it added.
 
 Usage (CMD, from ds1-elden-port):
-    python tools\\add_land_anims.py [--chr <dir>] [--no-fall-loop]
+    python tools\\add_land_anims.py [--chr <dir>] [--no-fall-loop] [--no-trim]
 """
 from __future__ import annotations
 
 import argparse
+import math
 import ntpath
 import struct
 import sys
+import tempfile
+import types
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sfbridge import load_soulsformats, read_binder, read_file, to_memory  # noqa: E402
+from havokbridge import load_havok  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 MAIN_CHR = ROOT / "dist/mods/c0000_er_engine/files/chr"
@@ -53,6 +67,56 @@ LANDING_DUST = {40, 34}                # foot effect variants of a landing (run 
 LANDING_SOUNDS = {(8, 3001), (5, 7701), (9, 6256)}
 JUMP_ANIMS = (900, 901, 902)
 JUMP_FX_FROM = 0.65                    # s: the DS1 landing part of the jump clips (0.5.2 cut the clip at 0.66 s)
+LAND_TRIM_S = 0.35                     # s: the old DLL start time of 904 / 905 (LandRunStart / LandDashStart, 16.11)
+
+
+def trim_hkx(data: bytes, cut_s: float) -> tuple[bytes, float]:
+    """Cut an animation at the first frame at or after cut_s, rebase its root motion there. Returns (bytes, cut time)."""
+    import numpy as np
+    load_havok()
+    import logging
+    logging.disable(logging.CRITICAL)
+    import soulstruct.havok.types.hk2016 as h16
+    for nm in dir(h16):  # hk2016 tagfiles list hkxMesh* types, exposed as submodules instead of the classes
+        v = getattr(h16, nm)
+        if nm.startswith("hk") and isinstance(v, types.ModuleType) and hasattr(v, nm):
+            setattr(h16, nm, getattr(v, nm))
+    from soulstruct.havok.fromsoft import darksouls1r as d
+    tmp = Path(tempfile.mkdtemp(prefix="land_trim_"))
+    src, dst = tmp / "src.hkx", tmp / "dst.hkx"
+    src.write_bytes(data)
+    ac = d.AnimationHKX.from_path(src).animation_container
+    c = ac.to_interleaved_container() if ac.is_spline else ac
+    frames = c.interleaved_data
+    n = len(frames)
+    dt = float(ac.hkx_animation.duration) / (n - 1)
+    k = int(math.ceil(cut_s / dt - 1e-6))
+    rm = np.array(ac.get_reference_frame_samples(), dtype=np.float64)
+    if len(rm) != n or np.abs(rm[:, 3]).max() > 1e-4:
+        raise SystemExit("trim: root motion samples do not match the frames or the clip turns; not rebased")
+    rm = rm[k:].copy()
+    rm[:, :3] -= rm[0, :3]
+    tracks = list(ac.hkx_binding.transformTrackToBoneIndices)
+    names = [str(t.trackName) for t in ac.hkx_animation.annotationTracks] if ac.hkx_animation.annotationTracks else []
+    out = d.AnimationHKX.from_minimal_data_interleaved(
+        frames[k:], tracks, root_motion_array=rm.astype(np.float32),
+        original_skeleton_name=str(ac.hkx_binding.originalSkeletonName), frame_rate=1.0 / dt,
+        track_names=names if len(names) == len(tracks) else ())
+    if ac.is_spline:
+        out = out.to_spline_hkx()
+    out.write(dst)
+    return dst.read_bytes(), k * dt
+
+
+def shifted_events(events, cut: float, TAE):
+    """TAE events moved `cut` s earlier: start clamped to 0, events that ended before the cut dropped."""
+    out = []
+    for e in events:
+        end = e.EndTime - cut
+        if end <= 0.0:
+            continue
+        out.append(TAE.Event(max(0.0, e.StartTime - cut), end, e.Type, e.Unk04, e.GetParameterBytes(False), False))
+    return out
 
 
 def jt(e):
@@ -97,12 +161,23 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--chr", type=Path, default=NIGHT_CHR, help="target chr folder (mod files)")
     ap.add_argument("--no-fall-loop", action="store_true", help="keep the game's a00_1550 fall pose")
+    ap.add_argument("--no-trim", action="store_true", help="keep the whole 904 / 905 clips (DLL start 0.35 s)")
     args = ap.parse_args(argv)
     chr_dir: Path = args.chr
     chr_dir.mkdir(parents=True, exist_ok=True)
     load_soulsformats()
     from SoulsFormats import BND3, TAE, BinderFile
     from System import Array, Byte
+
+    # HKX data of 904 / 905 first: the TAE events follow the cut
+    hkx_data: dict[int, bytes] = {}
+    cut: dict[int, float] = {}
+    for new_id, hkx in NEW.items():
+        data = (REPO / hkx).read_bytes()
+        cut[new_id] = 0.0
+        if not args.no_trim:
+            data, cut[new_id] = trim_hkx(data, LAND_TRIM_S)
+        hkx_data[new_id] = data
 
     # TAE (c0000.anibnd, a00.tae): 904/905 = clone of 1790 with ER windows
     ani = read_binder(BND3, str(source_path(chr_dir, "c0000.anibnd.dcx")))
@@ -113,7 +188,10 @@ def main(argv=None) -> int:
         tae.Animations.Remove(a)
     for new_id in NEW:
         clone = TAE.Animation(new_id, src.AnimFileReference, src.Unknown1, src.Unknown2, f"a00_{new_id:04d}.HKXwin")
-        for e in er_events(src, TAE):
+        events = er_events(src, TAE)
+        if cut[new_id] > 0.0:
+            events = shifted_events(events, cut[new_id], TAE)
+        for e in events:
             clone.Events.Add(e)
         tae.Animations.Add(clone)
     dropped = 0
@@ -127,7 +205,8 @@ def main(argv=None) -> int:
         tae.Animations.Add(a)
     tf.Bytes = to_memory(tae.Write())
     write_binder(ani, chr_dir / "c0000.anibnd.dcx")
-    print(f"  TAE: {sorted(NEW)} = clone of {SOURCE} without JT{sorted(DROP)} and landing dust / sounds, ER cancel windows")
+    print(f"  TAE: {sorted(NEW)} = clone of {SOURCE} without JT{sorted(DROP)} and landing dust / sounds, ER cancel windows"
+          + (f", shifted by the cut {cut}" if any(cut.values()) else ""))
     print(f"  TAE: {JUMP_ANIMS} - {dropped} landing effect / sound events from {JUMP_FX_FROM} s removed")
 
     # HKX (c0000_a00_lo.anibnd)
@@ -137,10 +216,10 @@ def main(argv=None) -> int:
     for f in [f for f in lo.Files if int(f.ID) - id_base in NEW]:
         lo.Files.Remove(f)
     for new_id, hkx in NEW.items():
-        data = (REPO / hkx).read_bytes()
+        data = hkx_data[new_id]
         name = ntpath.join(ntpath.dirname(ref.Name), f"a00_{new_id:04d}.hkx")
         lo.Files.Add(BinderFile(ref.Flags, id_base + new_id, name, to_memory(Array[Byte](list(data)))))
-        print(f"  {new_id} <- {hkx} ({len(data)} B)")
+        print(f"  {new_id} <- {hkx} ({len(data)} B" + (f", cut at {cut[new_id]:.3f} s)" if cut[new_id] else ")"))
     if not args.no_fall_loop:
         target, hkx = FALL_LOOP
         f = next(f for f in lo.Files if ntpath.basename(f.Name).lower() == target)
