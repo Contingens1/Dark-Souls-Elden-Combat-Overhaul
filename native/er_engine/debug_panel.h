@@ -1,13 +1,15 @@
 // Debug panel for player tests (included from er_engine.cpp in ER_DIAG=1 and ER_DIAG=2 builds, never in release;
 // the tester build ER_DIAG=2 runs it only with [Debug] Panel=1 in er_engine.ini).
-// Keyboard only: every shortcut is Ctrl+Alt+<key>, active while the game window has focus.
+// Keyboard only, active while the game window has focus. Keys and sounds: er_panel.ini next to the DLL (written with the
+// defaults below if missing, re-read while the game runs). Defaults: Ctrl+Alt+<digit>:
 //   1 noclip (gravity scale 0 + no map collision + height lock; PageUp / PageDown = up / down while on)
-//   2 hitboxes, PAUSED (kHitboxEnabled = false: only reports "unavailable"; the game's own debug draw: CHR DBG object byte "All Draw Hit" + ChrFlags2.DrawHit on the player and every EnemyIns)
+//   2 body hitboxes, H attack hitboxes (only with the debug menu mod in the game folder)
 //   3 player cannot die (ChrDbg PlayerNoDead + NoDead flag + HP floor 1)        4 one-shot kills (ChrDbg PlayerExterminate)
 //   5 freeze enemy AI (ChrDbg AllNoUpdateAI)         6 enemies do not attack (ChrDbg AllNoAttack)
 //   7 save position                                   8 teleport to the saved position
 //   9 arena reset: clear the boss-defeated event flags + warp to the last bonfire
 //   0 write the panel state to the log
+//   F10 freeze time, F11 one frame (hold = keep stepping), Insert slow motion x0.5 / x0.25 / x0.1 / off
 // Offsets are DSR-Gadget's for 1.03 (+0x10 on character fields), checked on this exe in
 // docs\nieoficjalne\DZIENNIK_WNIOSKOW.md W-46; every toggle logs the raw flag words it wrote.
 #pragma once
@@ -31,10 +33,19 @@ constexpr DWORD kDisableMapHit = 0x10;
 constexpr int kMapWarp = 0x108, kMapWarpX = 0x110, kMapWarpY = 0x114, kMapWarpZ = 0x118, kMapWarpAngle = 0x124;
 // ChrDbg indices (DSR-Gadget enum ChrDbg)
 constexpr int kDbgPlayerNoDead = 0x0, kDbgPlayerExterminate = 0x1, kDbgAllNoAttack = 0xB, kDbgAllNoUpdateAI = 0xD;
-// Boss-defeated flags read from the game's m*_*_00_00.emevd (work\analizy\debug_panel\boss_flags.py):
-// event 1x?05392 of each boss map; 16 = Asylum Demon (m18_01), 15 = Gwyn (m18_00). 8 is the gap between 7 and 9, not seen.
-constexpr int kBossFlags[] = {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
-                                   11500880, 11510880};  // + defeated flags: Devonia (m15_00), Godfrey (m15_01)
+// Boss flags read from the game's m*_*_00_00.emevd: every event with "Handle Boss Defeat" (2003[12]), the flags it sets and
+// its own event flag (list: work\analizy\debug_panel\boss_defeats.py). The own flag has to be cleared too, or the death
+// event does not run again. 16 = Asylum Demon, 15 = Gwyn, 8 is the gap between 7 and 9, not seen.
+constexpr int kBossFlags[] = {
+    2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    11000001, 11010001, 11100000, 11200001, 11300001, 11310001, 11400001, 11410001,  // death events of the map bosses
+    11500001, 11510001, 11600001, 11700001, 11800001, 11810001,
+    11010901, 11010902,                                          // Taurus, Capra (Undead Burg)
+    11200900, 11210000, 11210001, 11210002, 11210004, 11210005,  // Moonlight Butterfly, DLC bosses
+    11410410, 11410900, 11410901,                                // Demon Ruins / Izalith side bosses
+    11510900, 11510902, 11510903,                                // Gwyndolin, Ornstein / Smough phase state
+    11600900, 11810900,                                          // m16_00 side boss, Stray Demon
+    11500880, 11510880};                                         // ports: Devonia (m15_00), Godfrey (m15_01)
 constexpr float kNoclipSpeed = 8.0f;  // m/s for PageUp / PageDown
 
 static BYTE* Base() { return reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)); }
@@ -77,7 +88,109 @@ static void BeepAsync(DWORD freq, DWORD ms) {
     }, new A{freq, ms}, 0, nullptr);
 }
 
-// Feedback has no HUD: high beep = on / done, low beep = off, very low long beep = failed. Always logged too.
+// ---- er_panel.ini: sounds and keys ---------------------------------------------------------------
+enum Action {
+    kActNoclip, kActHitbox, kActImmortal, kActOneShot, kActFreezeAI, kActNoAttack, kActPosSave, kActPosLoad, kActArena, kActState, kActAttackBox, kActFreeze, kActSlow,
+    kActToggleCount,  // everything below is a noclip key
+    kActUp = kActToggleCount, kActDown, kActFaster, kActSlower, kActStep, kActCount
+};
+constexpr BYTE kModCtrl = 1, kModAlt = 2, kModShift = 4;
+struct Bind { const char* name; const char* def; BYTE vk; BYTE mods; };
+static Bind g_bind[kActCount] = {
+    {"Noclip", "Ctrl+Alt+1"},      {"Hitboxes", "Ctrl+Alt+2"},  {"PlayerNoDeath", "Ctrl+Alt+3"}, {"OneShot", "Ctrl+Alt+4"},
+    {"FreezeAI", "Ctrl+Alt+5"},    {"NoAttack", "Ctrl+Alt+6"},  {"SavePosition", "Ctrl+Alt+7"},  {"Teleport", "Ctrl+Alt+8"},
+    {"ArenaReset", "Ctrl+Alt+9"},  {"LogState", "Ctrl+Alt+0"},  {"AttackHitboxes", "Ctrl+Alt+H"}, {"FreezeTime", "F10"}, {"SlowMotion", "Insert"},
+    {"NoclipUp", "PageUp"},        {"NoclipDown", "PageDown"},  {"NoclipFaster", "Home"},        {"NoclipSlower", "End"},
+    {"FrameStep", "F11"}};
+static bool g_sounds = true;
+
+// "Ctrl+Alt+1", "F10", "Shift+Num5", "Off". False = not understood.
+static bool ParseBind(const char* text, BYTE& vk, BYTE& mods) {
+    static const struct { const char* n; BYTE vk; } named[] = {
+        {"PageUp", VK_PRIOR}, {"PageDown", VK_NEXT}, {"Home", VK_HOME}, {"End", VK_END}, {"Insert", VK_INSERT},
+        {"Delete", VK_DELETE}, {"Space", VK_SPACE}, {"Tab", VK_TAB}};
+    char buf[64];
+    strncpy_s(buf, text, _TRUNCATE);
+    vk = 0;
+    mods = 0;
+    char* ctx = nullptr;
+    for (char* t = strtok_s(buf, "+ \t", &ctx); t; t = strtok_s(nullptr, "+ \t", &ctx)) {
+        if (!_stricmp(t, "Off")) return true;
+        if (!_stricmp(t, "Ctrl")) { mods |= kModCtrl; continue; }
+        if (!_stricmp(t, "Alt")) { mods |= kModAlt; continue; }
+        if (!_stricmp(t, "Shift")) { mods |= kModShift; continue; }
+        if (vk) return false;  // two keys
+        const int len = static_cast<int>(strlen(t));
+        if (len == 1 && isalnum(static_cast<unsigned char>(t[0]))) vk = static_cast<BYTE>(toupper(static_cast<unsigned char>(t[0])));
+        else if ((t[0] == 'F' || t[0] == 'f') && atoi(t + 1) >= 1 && atoi(t + 1) <= 12) vk = static_cast<BYTE>(VK_F1 + atoi(t + 1) - 1);
+        else if (len == 4 && !_strnicmp(t, "Num", 3) && isdigit(static_cast<unsigned char>(t[3]))) vk = static_cast<BYTE>(VK_NUMPAD0 + t[3] - '0');
+        else {
+            for (const auto& k : named)
+                if (!_stricmp(t, k.n)) vk = k.vk;
+            if (!vk) return false;
+        }
+    }
+    return vk != 0;
+}
+
+// exact = the modifiers held must be exactly the bound ones (toggles); otherwise extra modifiers are ignored (held keys).
+static bool BindDown(int act, bool exact) {
+    const Bind& b = g_bind[act];
+    if (!b.vk || !(GetAsyncKeyState(b.vk) & 0x8000)) return false;
+    BYTE held = 0;
+    if (GetAsyncKeyState(VK_CONTROL) & 0x8000) held |= kModCtrl;
+    if (GetAsyncKeyState(VK_MENU) & 0x8000) held |= kModAlt;
+    if (GetAsyncKeyState(VK_SHIFT) & 0x8000) held |= kModShift;
+    return exact ? held == b.mods : (held & b.mods) == b.mods;
+}
+
+static void ConfigWriteDefault(const char* path) {
+    FILE* f = nullptr;
+    if (fopen_s(&f, path, "w") != 0 || !f) return;
+    fprintf(f, "; Debug panel. Saved changes apply within a second, also while the game runs.\n"
+               "; Keys: Ctrl / Alt / Shift + one of 0-9, A-Z, F1-F12, Num0-Num9, PageUp, PageDown, Home, End, Insert,\n"
+               "; Delete, Space, Tab. Off = no key.\n"
+               "[Panel]\n; 1 = beep on every action, 0 = silent (actions are logged in er_engine.log either way)\nSounds=1\n\n[Keys]\n");
+    for (const Bind& b : g_bind) fprintf(f, "%s=%s\n", b.name, b.def);
+    fclose(f);
+}
+
+// Called every tick; looks at the file once a second and reloads it when its write time changes.
+static void ConfigTick() {
+    static DWORD nextAt = 0;
+    static bool loaded = false;
+    static FILETIME seen = {};
+    const DWORD now = GetTickCount();
+    if (loaded && static_cast<int>(now - nextAt) < 0) return;
+    nextAt = now + 1000;
+    char path[MAX_PATH];
+    sprintf_s(path, "%ser_panel.ini", g_dir);
+    WIN32_FILE_ATTRIBUTE_DATA fa = {};
+    if (!GetFileAttributesExA(path, GetFileExInfoStandard, &fa)) {
+        ConfigWriteDefault(path);
+        GetFileAttributesExA(path, GetFileExInfoStandard, &fa);
+    }
+    if (loaded && !CompareFileTime(&fa.ftLastWriteTime, &seen)) return;
+    loaded = true;
+    seen = fa.ftLastWriteTime;
+    g_sounds = GetPrivateProfileIntA("Panel", "Sounds", 1, path) != 0;
+    for (Bind& b : g_bind) {
+        char text[64];
+        if (!GetPrivateProfileStringA("Keys", b.name, "", text, sizeof(text), path)) {  // key added by a newer build
+            WritePrivateProfileStringA("Keys", b.name, b.def, path);
+            strncpy_s(text, b.def, _TRUNCATE);
+        }
+        if (!ParseBind(text, b.vk, b.mods)) {
+            Log("[%7lu ms] PANEL: er_panel.ini: %s=%s not understood, using %s", GetTickCount() - g_t0, b.name, text, b.def);
+            ParseBind(b.def, b.vk, b.mods);
+        }
+    }
+    Log("[%7lu ms] PANEL: er_panel.ini loaded (sounds=%d)", GetTickCount() - g_t0, g_sounds ? 1 : 0);
+    LogDump();
+}
+
+// Feedback has no HUD: high beep = on / done, low beep = off, very low long beep = failed (er_panel.ini Sounds=0: none).
+// Always logged too.
 static void Report(bool ok, bool on, const char* fmt, ...) {
     char msg[256];
     va_list ap;
@@ -86,6 +199,7 @@ static void Report(bool ok, bool on, const char* fmt, ...) {
     va_end(ap);
     Log("[%7lu ms] PANEL: %s", GetTickCount() - g_t0, msg);
     LogDump();  // the ring buffer is only written on F8; panel events go straight to the file
+    if (!g_sounds) return;
     if (!ok) BeepAsync(200, 300); else BeepAsync(on ? 1400 : 600, 90);
 }
 
@@ -125,35 +239,45 @@ static void SetFlagBits(BYTE* chr, int off, DWORD bits, bool on) {
 }
 
 // ---- 1: noclip -----------------------------------------------------------------------------------
+// The horizontal and vertical movement is set as the Havok proxy velocity in the game's own physics step (NoclipVelocity,
+// called at the end of ChrVelDetour). Nothing is teleported: until 2026-12-08 a warp request every frame pinned X / Z /
+// facing (no horizontal movement while PageUp was held: guest log, HANG probe 46.9-48.9 s) and the momentum the game keeps
+// with gravity off could carry the character with no way to stop it.
 static bool g_noclip = false;
 static bool g_gravSaved = false;
 static float g_gravOrig = 1.f;
-static float g_holdY = 0.f;
+static float g_holdY = 0.f;           // height to keep; PageUp / PageDown move it
+static float g_noclipDt = 1.f / 60.f;
 constexpr float kNoclipLevels[] = {1.f, 2.f, 4.f, 8.f, 16.f};
 constexpr int kNoclipLevelCount = 5;
 static int g_noclipLevel = 2;  // x4 by default
-static bool g_noclipHavePrev = false;  // previous-tick horizontal position, for the scaled step (reset on every toggle)
-static float g_noclipPrevX = 0.f, g_noclipPrevZ = 0.f;
+constexpr float kNoclipRun = 4.0f;    // m/s horizontal at x1
+
+static BYTE* Proxy(BYTE* posData) {
+    BYTE* p = *reinterpret_cast<BYTE**>(posData + 0x38);
+    return Valid(p) ? p : nullptr;
+}
 
 static void NoclipApply(bool on) {
     BYTE* pl = Player();
     BYTE* map = pl ? MapData(pl) : nullptr;
     BYTE* pos = pl ? PosData(pl) : nullptr;
     if (!pl || !map || !pos) { Report(false, false, "noclip: no player"); g_noclip = false; return; }
-    g_noclipHavePrev = false;
+    if (on && !g_chrVelHooked) { Report(false, false, "noclip: physics hook not installed"); g_noclip = false; return; }
     __try {
         float* gs = reinterpret_cast<float*>(pos + kPhysGravityScale);
         float before = *gs;
         if (on) {
-            if (!g_gravSaved) { g_gravOrig = *gs; g_gravSaved = true; }
+            if (!g_gravSaved) { g_gravOrig = *gs > 0.f ? *gs : 1.f; g_gravSaved = true; }
             *gs = 0.f;
             *Dw(map, kMapFlags) |= kDisableMapHit;
             g_holdY = *reinterpret_cast<float*>(pos + 0x14);
         } else {
             if (g_gravSaved) *gs = g_gravOrig;
             g_gravSaved = false;
-            SetAnimSpeed(1.f);
             *Dw(map, kMapFlags) &= ~kDisableMapHit;
+            if (BYTE* proxy = Proxy(pos))  // no leftover momentum
+                for (int off : {0x60, 0x64, 0x68}) *reinterpret_cast<float*>(proxy + off) = 0.f;
         }
         Report(true, on, "noclip %s (gravity scale pos+0x%X %.3f -> %.3f, MapFlags map+0x%X = 0x%08X)", on ? "ON" : "OFF",
                kPhysGravityScale, before, *gs, kMapFlags, *Dw(map, kMapFlags));
@@ -169,341 +293,151 @@ static void NoclipTick(float dt) {
     BYTE* pos = pl ? PosData(pl) : nullptr;
     if (!pl || !map || !pos) return;
     __try {
-        // keep it up: the game and the jump code rewrite these
+        // keep them up: the game writes both again (gravity scale was back at 1.0 in the guest log of 2026-12-07)
         *reinterpret_cast<float*>(pos + kPhysGravityScale) = 0.f;
         *Dw(map, kMapFlags) |= kDisableMapHit;
         float up = 0.f;
-        if (GetAsyncKeyState(VK_PRIOR) & 0x8000) up += 1.f;
-        if (GetAsyncKeyState(VK_NEXT) & 0x8000) up -= 1.f;
-        // Home / End = faster / slower: the walking animation (and with it the root motion) plays at kNoclipLevels[level],
-        // the vertical keys scale the same way. Back to 1.0 when noclip goes off.
-        static bool homePrev = false, endPrev = false;
-        bool homeNow = (GetAsyncKeyState(VK_HOME) & 0x8000) != 0, endNow = (GetAsyncKeyState(VK_END) & 0x8000) != 0;
-        if ((homeNow && !homePrev && g_noclipLevel < kNoclipLevelCount - 1) || (endNow && !endPrev && g_noclipLevel > 0)) {
-            g_noclipLevel += (homeNow && !homePrev) ? 1 : -1;
-            Report(true, homeNow, "noclip speed x%.0f", kNoclipLevels[g_noclipLevel]);
+        if (BindDown(kActUp, false)) up += 1.f;
+        if (BindDown(kActDown, false)) up -= 1.f;
+        static bool fastPrev = false, slowPrev = false;
+        bool fast = BindDown(kActFaster, false), slow = BindDown(kActSlower, false);
+        if ((fast && !fastPrev && g_noclipLevel < kNoclipLevelCount - 1) || (slow && !slowPrev && g_noclipLevel > 0)) {
+            g_noclipLevel += (fast && !fastPrev) ? 1 : -1;
+            Report(true, fast, "noclip speed x%.0f", kNoclipLevels[g_noclipLevel]);
         }
-        homePrev = homeNow;
-        endPrev = endNow;
-        // Horizontal speed: the walking animation stays at 1.0 and we multiply the step the game itself made since the
-        // previous tick (test 2026-12-06: with the animation sped up x8 / x16 the horizontal speed did not come back down
-        // after Home / End, only the vertical one did, because the gait logic reacted to the high speed). Linear in the
-        // level, so it always returns with it.
-        SetAnimSpeed(1.f);
-        float* px = reinterpret_cast<float*>(pos + 0x10);
-        float* pz = reinterpret_cast<float*>(pos + 0x18);
-        bool scaled = false;
-        float mult = kNoclipLevels[g_noclipLevel];
-        if (g_noclipHavePrev && mult > 1.f) {
-            float dx = *px - g_noclipPrevX, dz = *pz - g_noclipPrevZ;
-            if (fabsf(dx) < 3.f && fabsf(dz) < 3.f && (dx != 0.f || dz != 0.f)) {  // not a warp / respawn jump
-                *px += dx * (mult - 1.f);
-                *pz += dz * (mult - 1.f);
-                scaled = true;
-            }
-        }
-        g_noclipPrevX = *px;
-        g_noclipPrevZ = *pz;
-        g_noclipHavePrev = true;
-        // vertical speed grows slower than the horizontal one (test 2026-12-06: linear in the level made x8 / x16 fly up and
-        // down far too fast): 3 m/s at x1, 5 at x2, 8.5 at x4, 14 at x8, 24 at x16
-        g_holdY += up * kNoclipSpeed * 0.375f * powf(mult, 0.75f) * dt;
-        *reinterpret_cast<float*>(pos + 0x14) = g_holdY;  // the height is ours while noclip is on
-        if (up != 0.f || scaled) {
-            // test 2026-12-06: a plain position write only stuck while W was held (the physics proxy overwrote it), so the
-            // vertical (and the scaled horizontal) move also goes through the warp request, which the game applies to the
-            // proxy as well
-            *reinterpret_cast<float*>(map + kMapWarpX) = *reinterpret_cast<float*>(pos + 0x10);
-            *reinterpret_cast<float*>(map + kMapWarpY) = g_holdY;
-            *reinterpret_cast<float*>(map + kMapWarpZ) = *reinterpret_cast<float*>(pos + 0x18);
-            *reinterpret_cast<float*>(map + kMapWarpAngle) = *reinterpret_cast<float*>(pos + 0x04);
-            *(map + kMapWarp) = 1;
-        }
+        fastPrev = fast;
+        slowPrev = slow;
+        g_noclipDt = dt > 0.005f && dt < 0.05f ? dt : 1.f / 60.f;
+        const float y = *reinterpret_cast<float*>(pos + 0x14);
+        if (fabsf(g_holdY - y) > 5.f) g_holdY = y;  // the game moved the player (warp, respawn)
+        // vertical speed grows slower than the horizontal one (test 2026-12-06: linear made x8 / x16 far too fast):
+        // 3 m/s at x1, 5 at x2, 8.5 at x4, 14 at x8, 24 at x16
+        g_holdY += up * kNoclipSpeed * 0.375f * powf(kNoclipLevels[g_noclipLevel], 0.75f) * dt;
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
-// ---- 2: hitboxes ---------------------------------------------------------------------------------
-// The game's own debug draw (work\analizy\hitbox_debugdraw, DZIENNIK W-47): the CHR DBG menu object `*(exe+0x1C77E88)` (created
-// in retail too) holds the byte +0x39 "All Draw Hit"; the per-character debug function draws a capsule when that byte or one of
-// ChrFlags2 bits 0xF (0x4 = DrawHit stays, 0x1/0x2/0x8 are one-shot and cleared by that function at its end) is set.
-constexpr ULONG_PTR kDbgObjRva = 0x1C77E88;      // global pointer: CHR DBG object (0x120 bytes)
-constexpr int kDbgAllDrawHit = 0x39, kDbgNpcLocal = 0x3A;
-constexpr ULONG_PTR kDrawCtxRva = 0x1B68EC8;     // global pointer; *(+0x58) = draw context (FUN_14015e790), *(ctx+0x40) = command buffer
-constexpr DWORD kDrawProbeBit = 0x1;             // one-shot ChrFlags2 bit used as a "was the debug function run" probe
-// Paused 2026-12-06 (player's decision): the draw commands are built but nothing replays the buffer in retail, and
-// writing dbg+0x39 crashed the game ~1.5 s after switching on. While false, Ctrl+Alt+2 only reports "unavailable":
-// no HitboxApply, no hardware breakpoints, no dbg+0x39 write. The code below stays for a later attempt.
-constexpr bool kHitboxEnabled = false;
-static bool g_hitbox = false;
-static DWORD g_hitboxAt = 0;
-static DWORD g_probeAt = 0;
-static int g_probeStep = 0;                      // 0 = idle, 1..6 = samples after switching on
-
-static BYTE* DbgObj() {
+// End of ChrVelDetour, i.e. after the game (and the engine's own jump code) set this step's velocity and before Havok
+// moves the proxy with it. Direction = the game's camera-relative move vector (input ctx +0x10 / +0x18), only while a
+// direction is held: no input = no horizontal movement.
+static void NoclipVelocity(BYTE* posData, float* out) {
+    if (!g_noclip || !posData || posData != ChrPosData()) return;
     __try {
-        BYTE* d = *reinterpret_cast<BYTE**>(Base() + kDbgObjRva);
-        return Valid(d) ? d : nullptr;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
-}
-
-// ---- hardware breakpoints + one-shot instruction trace (DZIENNIK W-49/W-50) -----------------------
-// Run 1 (14:44 build) showed the per-ChrIns debug function IS called ~26x per frame and always reaches its draw path, but the
-// 0x7E emitter FUN_1401D7F30 never runs. This build records the real executed path of ONE call for the player: DR0 on the flags
-// test (rdi = ChrIns) starts single-stepping (TF) inside the vectored handler, every executed RIP goes to a buffer until the
-// function returns; the buffer is written to hitbox_trace.txt by the Tick thread (no I/O in the handler). DR1..DR3 only count
-// the replay / render-pass entry points (about once a frame). Armed for ~3 s after Ctrl+Alt+2 on all threads, then cleared.
-// The handler swallows every debug trap (stale DR values during re-arm must never reach the process as an unhandled exception).
-struct HwBp { ULONG_PTR rva; const char* name; };
-// Run 3 (W-51): the debug function records commands (trace of run 2: FUN_1402BF360 -> FUN_1401D8040 = cmd 0x7E), so the question is whether the
-// render pass FUN_1401E1E40 (vtable slot, guard (pass+0x18) & (view+0x9C)) runs and replays the buffer (FUN_1401D9150 loop, handlers 0x1D9370 / 0x1D98C0).
-// All four are at most once per frame. The one-shot trace (DR0 on 0x31F036) and the CHR DBG byte write are switched off: kUseDbgByte / kTrace.
-constexpr bool kUseDbgByte = false;  // run 2 + 3 crashed ~1.5 s after switching on with dbg+0x39 = 1; run 3 separates that cause from the breakpoints
-constexpr bool kTrace = false;
-static const HwBp kHwSet[4] = {{0x1E1E40, "render pass exec"}, {0x1D9150, "buffer replay loop"}, {0x1D9370, "handler cmd 0x7E"}, {0x1D98C0, "handler payload"}};
-static volatile DWORD g_passMaskA = 0xDEAD, g_passMaskB = 0xDEAD;  // (pass+0x18, view+0x9C) at the last execution of the render pass
-constexpr int kTraceMax = 50000;
-constexpr DWORD64 kTraceRspSlack = 0x140;  // stop when RSP rises this far above the start value (= function epilogue)
-static ULONG_PTR g_hwAddr[4] = {};
-static volatile LONG g_hwHits[4] = {};
-static volatile LONG g_hwThreadsOk = 0, g_hwThreadsFail = 0, g_hwBusy = 0;
-static PVOID g_hwVeh = nullptr;
-static bool g_hwArmed = false;
-static LONG g_hwPrev[4] = {};
-static DWORD g_trRva[kTraceMax];
-static volatile LONG g_trN = 0;
-static volatile LONG g_trState = 0;  // 0 idle, 1 tracing, 2 done (waiting for the file), 3 written
-static volatile DWORD g_trTid = 0;
-static DWORD64 g_trRsp0 = 0;
-static ULONG_PTR g_trChr = 0;
-
-static void TraceRecord(CONTEXT* c) {
-    ULONG_PTR b = reinterpret_cast<ULONG_PTR>(Base());
-    LONG n = g_trN;
-    if (n < kTraceMax) { g_trRva[n] = (c->Rip >= b && c->Rip < b + 0x2000000) ? static_cast<DWORD>(c->Rip - b) : 0xFFFFFFFFu; g_trN = n + 1; }
-    if (g_trN >= kTraceMax || c->Rsp > g_trRsp0 + kTraceRspSlack) {
-        c->EFlags &= ~0x100u;
-        c->Dr7 &= ~1ull;  // DR0 off for this thread
-        g_trState = 2;
-    } else {
-        c->EFlags |= 0x100u;  // TF: the next instruction traps again
-    }
-}
-
-static LONG CALLBACK HwVeh(EXCEPTION_POINTERS* ep) {
-    if (ep->ExceptionRecord->ExceptionCode != EXCEPTION_SINGLE_STEP) return EXCEPTION_CONTINUE_SEARCH;
-    CONTEXT* c = ep->ContextRecord;
-    DWORD64 dr6 = c->Dr6;
-    bool bpHit = (dr6 & 0xF) != 0;
-    bool tracingHere = g_trState == 1 && GetCurrentThreadId() == g_trTid;
-    if (!bpHit && !(tracingHere && (dr6 & 0x4000))) return EXCEPTION_CONTINUE_SEARCH;
-    bool started = false;
-    if (bpHit) {
-        for (int i = 0; i < 4; i++) {
-            if (!((dr6 >> i) & 1) || !g_hwAddr[i] || c->Rip != g_hwAddr[i]) continue;  // stale / foreign: swallowed below
-            InterlockedIncrement(&g_hwHits[i]);
-            if (i == 0 && !kTrace) {  // render pass: rcx = pass object, rdx = view; remember the guard masks
-                __try {
-                    g_passMaskA = *reinterpret_cast<DWORD*>(c->Rcx + 0x18);
-                    g_passMaskB = *reinterpret_cast<DWORD*>(c->Rdx + 0x9C);
-                } __except (EXCEPTION_EXECUTE_HANDLER) {}
-            }
-            if (kTrace && i == 0 && g_trState == 0) {
-                BYTE* chr = reinterpret_cast<BYTE*>(c->Rdi);
-                if (chr && chr == Player()) {
-                    g_trChr = reinterpret_cast<ULONG_PTR>(chr);
-                    g_trTid = GetCurrentThreadId();
-                    g_trRsp0 = c->Rsp;
-                    g_trN = 0;
-                    g_trState = 1;
-                    started = true;
-                }
+        BYTE* proxy = Proxy(posData);
+        if (!proxy) return;
+        *reinterpret_cast<float*>(posData + kPhysGravityScale) = 0.f;
+        float dx = 0.f, dz = 0.f;
+        if (g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1] > 0.04f) {
+            float wx = g_inputCtx ? *reinterpret_cast<float*>(g_inputCtx + 0x10) : 0.f;
+            float wz = g_inputCtx ? *reinterpret_cast<float*>(g_inputCtx + 0x18) : 0.f;
+            const float len = sqrtf(wx * wx + wz * wz);
+            if (len > 0.1f) {
+                dx = wx / len;
+                dz = wz / len;
+            } else {  // the game may leave the vector empty in the air
+                float yaw = 0.f;
+                const char* how = "";
+                if (!StickWorldYaw(&yaw, &how)) yaw = *reinterpret_cast<float*>(posData + 0x04);
+                dx = -sinf(yaw);
+                dz = -cosf(yaw);
             }
         }
-        c->EFlags |= 0x10000;  // RF: resume past the breakpointed instruction without re-triggering
-    }
-    if (started) {
-        TraceRecord(c);
-        c->EFlags |= 0x10000;
-    } else if (tracingHere && (dr6 & 0x4000)) {
-        TraceRecord(c);
-    }
-    c->Dr6 = 0;
-    return EXCEPTION_CONTINUE_EXECUTION;
-}
-
-// Worker thread: sets (or clears) DR0..3 on every other thread of the process. Runs in its own thread so the thread that calls
-// the panel Tick (possibly the game's own) is covered too.
-static DWORD WINAPI HwApplyThread(LPVOID arg) {
-    bool arm = arg != nullptr;
-    DWORD me = GetCurrentThreadId(), pid = GetCurrentProcessId();
-    DWORD tids[512];
-    int n = 0;
-    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
-    if (snap != INVALID_HANDLE_VALUE) {
-        THREADENTRY32 te;
-        te.dwSize = sizeof(te);
-        if (Thread32First(snap, &te)) do {
-            if (te.th32OwnerProcessID == pid && te.th32ThreadID != me && n < 512) tids[n++] = te.th32ThreadID;
-        } while (Thread32Next(snap, &te));
-        CloseHandle(snap);
-    }
-    LONG ok = 0, fail = 0;
-    for (int i = 0; i < n; i++) {
-        HANDLE h = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_SET_CONTEXT, FALSE, tids[i]);
-        if (!h) { ++fail; continue; }
-        if (SuspendThread(h) == static_cast<DWORD>(-1)) { CloseHandle(h); ++fail; continue; }
-        CONTEXT c;
-        ZeroMemory(&c, sizeof(c));
-        c.ContextFlags = CONTEXT_DEBUG_REGISTERS;
-        if (GetThreadContext(h, &c)) {
-            c.Dr0 = arm ? g_hwAddr[0] : 0;
-            c.Dr1 = arm ? g_hwAddr[1] : 0;
-            c.Dr2 = arm ? g_hwAddr[2] : 0;
-            c.Dr3 = arm ? g_hwAddr[3] : 0;
-            c.Dr6 = 0;
-            c.Dr7 = arm ? 0x55 : 0;  // L0..L3 set, RW/LEN = 0 (execute)
-            if (SetThreadContext(h, &c)) ++ok; else ++fail;
-        } else {
-            ++fail;
-        }
-        ResumeThread(h);
-        CloseHandle(h);
-    }
-    g_hwThreadsOk = ok;
-    g_hwThreadsFail = fail;
-    InterlockedExchange(&g_hwBusy, 0);
-    return 0;
-}
-
-static void HwLog(const char* fmt, ...) {  // panel log line without a beep
-    char msg[400];
-    va_list ap;
-    va_start(ap, fmt);
-    vsnprintf_s(msg, sizeof(msg), _TRUNCATE, fmt, ap);
-    va_end(ap);
-    Log("[%7lu ms] PANEL: %s", GetTickCount() - g_t0, msg);
-    LogDump();
-}
-
-static void HwArm(bool on) {
-    if (on && !g_hwVeh) g_hwVeh = AddVectoredExceptionHandler(1, HwVeh);
-    if (on) {
-        for (int i = 0; i < 4; i++) { g_hwAddr[i] = reinterpret_cast<ULONG_PTR>(Base()) + kHwSet[i].rva; g_hwHits[i] = 0; g_hwPrev[i] = 0; }
-        g_trState = 0;
-        g_trN = 0;
-        char b[260];
-        int len = 0;
-        for (int i = 0; i < 4; i++) {
-            __try {
-                BYTE* p = reinterpret_cast<BYTE*>(g_hwAddr[i]);
-                len += sprintf_s(b + len, sizeof(b) - len, "%s@%05llX=%02X%02X%02X%02X%02X%02X ", kHwSet[i].name,
-                                 static_cast<unsigned long long>(kHwSet[i].rva), p[0], p[1], p[2], p[3], p[4], p[5]);
-            } __except (EXCEPTION_EXECUTE_HANDLER) { len += sprintf_s(b + len, sizeof(b) - len, "%s=unreadable ", kHwSet[i].name); }
-        }
-        HwLog("HWBP live bytes: %s", b);
-    }
-    g_hwArmed = on;
-    if (InterlockedCompareExchange(&g_hwBusy, 1, 0) != 0) { HwLog("HWBP: previous apply still running, skipped"); return; }
-    HANDLE t = CreateThread(nullptr, 0, HwApplyThread, on ? reinterpret_cast<LPVOID>(1) : nullptr, 0, nullptr);
-    if (t) CloseHandle(t); else InterlockedExchange(&g_hwBusy, 0);
-}
-
-static void TraceFinish() {  // Tick thread: write the recorded path once
-    if (g_trState != 2) return;
-    LONG n = g_trN;
-    char path[MAX_PATH];
-    sprintf_s(path, "%shitbox_trace.txt", g_dir);
-    int emit = 0, at335079 = 0, outside = 0;
-    FILE* f = nullptr;
-    if (fopen_s(&f, path, "w") == 0 && f) {
-        for (LONG i = 0; i < n; i++) {
-            DWORD r = g_trRva[i];
-            if (r == 0x1D7F30) ++emit;
-            if (r == 0x335079) ++at335079;
-            if (r == 0xFFFFFFFFu) ++outside;
-            fprintf(f, "%X\n", r);
-        }
-        fclose(f);
-    }
-    char tail[160];
-    int len = 0;
-    for (LONG i = (n > 6 ? n - 6 : 0); i < n; i++) len += sprintf_s(tail + len, sizeof(tail) - len, "%X ", g_trRva[i]);
-    HwLog("TRACE done: %ld instructions of one player call (chr %p, thread %lu), entered 0x1D7F30 x%d, reached 0x335079 x%d, outside-exe steps %d, last RVAs: %s-> %s",
-          n, reinterpret_cast<void*>(g_trChr), g_trTid, emit, at335079, outside, tail, path);
-    g_trState = 3;
-}
-
-static void HwSample(int idx) {
-    LONG h[4];
-    for (int i = 0; i < 4; i++) h[i] = g_hwHits[i];
-    HwLog("HWBP #%d (threads ok %ld fail %ld): %s +%ld, %s +%ld, %s +%ld, %s +%ld | pass guard masks 0x%X & 0x%X | trace state %ld steps %ld",
-          idx, g_hwThreadsOk, g_hwThreadsFail, kHwSet[0].name, h[0] - g_hwPrev[0], kHwSet[1].name, h[1] - g_hwPrev[1], kHwSet[2].name, h[2] - g_hwPrev[2],
-          kHwSet[3].name, h[3] - g_hwPrev[3], g_passMaskA, g_passMaskB, g_trState, g_trN);
-    for (int i = 0; i < 4; i++) g_hwPrev[i] = h[i];
-}
-
-// Raw state of the draw pipeline for the log: player ChrFlags2, command buffer cursor / base / size (cursor - base moves while
-// commands are recorded), whether the debug object byte is set.
-static void HitboxSample(const char* tag) {
-    BYTE* pl = Player();
-    BYTE* d = DbgObj();
-    DWORD f2 = 0;
-    unsigned dbgAll = 0xFF;
-    ULONG_PTR p1 = 0, ctx = 0, cmd = 0, cur = 0, bas = 0, sz = 0;
-    if (pl) __try { f2 = *Dw(pl, kChrFlags2); } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    if (d) __try { dbgAll = *(d + kDbgAllDrawHit); } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    __try {
-        p1 = *reinterpret_cast<ULONG_PTR*>(Base() + kDrawCtxRva);
-        if (Valid(reinterpret_cast<void*>(p1))) ctx = *reinterpret_cast<ULONG_PTR*>(p1 + 0x58);
-        if (Valid(reinterpret_cast<void*>(ctx))) cmd = *reinterpret_cast<ULONG_PTR*>(ctx + 0x40);
-        if (Valid(reinterpret_cast<void*>(cmd))) {
-            cur = *reinterpret_cast<ULONG_PTR*>(cmd + 0x10);
-            bas = *reinterpret_cast<ULONG_PTR*>(cmd + 0x18);
-            sz = *reinterpret_cast<ULONG_PTR*>(cmd + 0x20);
-        }
+        float* v = reinterpret_cast<float*>(proxy + 0x60);
+        const float speed = kNoclipRun * kNoclipLevels[g_noclipLevel];
+        float vy = (g_holdY - *reinterpret_cast<float*>(posData + 0x14)) / g_noclipDt;
+        vy = fmaxf(-60.f, fminf(60.f, vy));
+        v[0] = dx * speed;
+        v[1] = vy;
+        v[2] = dz * speed;
+        if (out) { out[0] = v[0]; out[1] = v[1]; out[2] = v[2]; }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    Report(true, true, "hitbox probe %s: player flags2=0x%08X (one-shot bit 0x%X %s) dbg+0x%X=%u drawctx=%p cmdbuf=%p cursor-base=%lld size=0x%llX",
-           tag, f2, kDrawProbeBit, (f2 & kDrawProbeBit) ? "still set" : "cleared", kDbgAllDrawHit, dbgAll,
-           reinterpret_cast<void*>(ctx), reinterpret_cast<void*>(cmd), static_cast<long long>(cur - bas),
-           static_cast<unsigned long long>(sz));
 }
 
-static void HitboxApply(bool on) {
-    BYTE* pl = Player();
-    BYTE* d = DbgObj();
-    int n = ForEachEnemy([&](BYTE* chr) { SetFlagBits(chr, kChrFlags2, kDrawHit, on); });
-    if (pl) SetFlagBits(pl, kChrFlags2, kDrawHit, on);
-    unsigned before = 0xFF, after = 0xFF;
-    if (d && kUseDbgByte) __try { before = *(d + kDbgAllDrawHit); *(d + kDbgAllDrawHit) = on ? 1 : 0; after = *(d + kDbgAllDrawHit); } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    DWORD w = 0;
-    if (pl) __try { w = *Dw(pl, kChrFlags2); } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    Report(pl != nullptr, on, "hitboxes %s: player + %d enemies (ChrFlags2 chr+0x%X = 0x%08X), All Draw Hit dbg(%p)+0x%X %u -> %u", on ? "ON" : "OFF",
-           n, kChrFlags2, w, d, kDbgAllDrawHit, before, after);
-    if (on && pl) {
-        SetFlagBits(pl, kChrFlags2, kDrawProbeBit, true);  // the debug function clears it at its end: shows whether it runs at all
-        g_probeStep = 1;
-        g_probeAt = GetTickCount();
-        HwArm(true);
-    } else {
-        g_probeStep = 0;
-        if (g_hwArmed) HwArm(false);
+// ---- 2 / H: hitboxes -----------------------------------------------------------------------------
+// Only with the debug menu mod (Nexus 266) in the game folder: it repairs the game's debug draw (without it nothing is
+// drawn and writing the "All Draw Hit" byte crashed the game, DZIENNIK W-52). Body capsules = CHR DBG object byte +0x39.
+// Attack volumes = DamageMan byte +0x30, read by FUN_1403cad20 which draws every active damage volume (+0x31 = its text;
+// +0x32 / +0x33 are gameplay switches, left alone). The 2026-12-06 breakpoint diagnostics are in
+// work\snapshots\HITBOXY_WSTRZYMANE_2026-12-06\.
+constexpr ULONG_PTR kDbgObjRva = 0x1C77E88, kDamageManRva = 0x1C7A050;
+constexpr ULONG_PTR kModPatchRva = 0x3CA864;  // one of the places the mod patches (its DamageMan menu init)
+
+static bool DebugMenuModPresent() {
+    static const BYTE kOriginal[] = {0x4C, 0x8D, 0x46, 0x30, 0x41, 0xB1, 0x01};
+    __try {
+        return memcmp(Base() + kModPatchRva, kOriginal, sizeof(kOriginal)) != 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+static void HitboxToggle(bool attack) {
+    const char* what = attack ? "attack" : "body";
+    if (!DebugMenuModPresent()) {
+        Report(false, false, "%s hitboxes: need the debug menu mod (game copy, GRACZ\\uruchom\\hitbox_2_z_naszym.bat)", what);
+        return;
+    }
+    __try {
+        BYTE* obj = *reinterpret_cast<BYTE**>(Base() + (attack ? kDamageManRva : kDbgObjRva));
+        if (!Valid(obj)) { Report(false, false, "%s hitboxes: game object not there yet", what); return; }
+        BYTE* flag = obj + (attack ? 0x30 : 0x39);
+        const BYTE before = *flag;
+        *flag = before ? 0 : 1;
+        Report(true, *flag != 0, "%s hitboxes %s (byte was %u)", what, *flag ? "ON" : "OFF", before);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        Report(false, false, "%s hitboxes: exception", what);
     }
 }
 
-static void HitboxTick() {  // new enemies appear while walking: re-apply four times a second
-    if (!g_hitbox) return;
-    DWORD now = GetTickCount();
-    TraceFinish();
-    if (g_probeStep > 0 && now - g_probeAt >= 700) {  // 4 samples, 0.7 s apart, then breakpoints off and silence
-        g_probeAt = now;
-        HwSample(g_probeStep);
-        if (++g_probeStep > 4) { g_probeStep = 0; HwArm(false); }
+// ---- time: slow motion, freeze, frame step -------------------------------------------------------
+// Animation speed of the player and every enemy (ChrIns+0x68 -> +0x18 -> +0xA8), so moves, their hit windows and root
+// motion slow down or stop together. Projectiles, particles, gravity and the engine's own timers keep real time.
+constexpr float kSlowLevels[] = {1.f, 0.5f, 0.25f, 0.1f};
+static int g_slowLevel = 0;
+static bool g_frozen = false;
+static int g_stepFrames = 0;
+static bool g_timeDirty = false;  // some character still has a speed other than 1
+
+static void WriteAnimSpeed(BYTE* chr, float s) {
+    __try {
+        BYTE* map = MapData(chr);
+        BYTE* anim = map ? *reinterpret_cast<BYTE**>(map + 0x18) : nullptr;
+        if (Valid(anim)) *reinterpret_cast<float*>(anim + 0xA8) = s;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+
+static void TimeSlower() {
+    if (g_frozen) g_frozen = false;  // Insert always gets time moving again
+    g_slowLevel = (g_slowLevel + 1) % 4;
+    Report(true, g_slowLevel != 0, "time speed x%.2f", kSlowLevels[g_slowLevel]);
+}
+
+static void TimeFreeze() {
+    g_frozen = !g_frozen;
+    Report(true, g_frozen, "time %s", g_frozen ? "FROZEN" : "running");
+}
+
+// Only while frozen: a press advances one frame; held longer than 0.4 s it keeps stepping. (It used to freeze running
+// time, so F11 pressed right after F10 froze the game again at once.)
+static void TimeTick(bool stepDown) {
+    static bool prev = false;
+    static DWORD downAt = 0, lastAt = 0;
+    const DWORD now = GetTickCount();
+    if (!g_frozen) stepDown = false;
+    if (stepDown && !prev) {
+        g_stepFrames = 1;
+        downAt = lastAt = now;
+    } else if (stepDown && now - downAt > 400 && now - lastAt > 80) {
+        g_stepFrames = 1;
+        lastAt = now;
     }
-    if (now - g_hitboxAt < 250) return;
-    g_hitboxAt = now;
-    if (BYTE* d = DbgObj()) if (kUseDbgByte) __try { *(d + kDbgAllDrawHit) = 1; } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    ForEachEnemy([&](BYTE* chr) { SetFlagBits(chr, kChrFlags2, kDrawHit, true); });
-    if (BYTE* pl = Player()) SetFlagBits(pl, kChrFlags2, kDrawHit, true);
+    prev = stepDown;
+    float scale = g_frozen ? 0.f : kSlowLevels[g_slowLevel];
+    if (g_stepFrames > 0) { scale = 1.f; --g_stepFrames; }
+    if (scale == 1.f && !g_timeDirty) return;  // normal speed: leave the game's and the engine's own speeds alone
+    g_dbgTimeScale = scale;
+    // direct write, also for the player: the engine's AnimSpeedPtr rejects a speed of 0, so SetAnimSpeed could not
+    // undo a freeze (player stuck for the rest of the session, test 2026-12-08)
+    if (BYTE* pl = Player()) WriteAnimSpeed(pl, scale);
+    ForEachEnemy([scale](BYTE* chr) { WriteAnimSpeed(chr, scale); });
+    g_timeDirty = scale != 1.f;
 }
 
 // ---- 3-6: ChrDbg flags ---------------------------------------------------------------------------
@@ -598,7 +532,7 @@ static void PosTeleport() {
     BYTE* pl = Player();
     BYTE* map = pl ? MapData(pl) : nullptr;
     if (!map) { Report(false, false, "teleport: no player"); return; }
-    if (!g_saved) { Report(false, false, "teleport: no saved position (Ctrl+Alt+7 first)"); return; }
+    if (!g_saved) { Report(false, false, "teleport: no saved position (SavePosition key first)"); return; }
     if (g_noclip) { g_noclip = false; NoclipApply(false); }  // the noclip height lock would fight the warp
     __try {
         *reinterpret_cast<float*>(map + kMapWarpX) = g_savedPos[0];
@@ -640,21 +574,44 @@ static void EventFlagSet(BYTE* mgr, int id, bool on) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
+static DWORD g_arenaCheckAt = 0;  // after a reset: which flags did the game set again (= a boss counted as dead at once)
+
+// Log every boss flag that is not 0, a few per line.
+static void LogBossFlags(BYTE* mgr, const char* label) {
+    char line[160] = "";
+    int l = 0, total = 0;
+    for (int id : kBossFlags) {
+        const int v = EventFlagGet(mgr, id);
+        if (v == 0) continue;
+        l += sprintf_s(line + l, sizeof(line) - l, "%d:%d ", id, v);
+        total++;
+        if (l > 120) {
+            Log("[%7lu ms] PANEL: %s: %s", GetTickCount() - g_t0, label, line);
+            l = 0;
+            line[0] = 0;
+        }
+    }
+    if (l || !total) Log("[%7lu ms] PANEL: %s: %s", GetTickCount() - g_t0, label, l ? line : "none");
+}
+
+static void ArenaCheckTick() {
+    if (!g_arenaCheckAt || static_cast<int>(GetTickCount() - g_arenaCheckAt) < 0) return;
+    BYTE* mgr = EventMgr();
+    if (!mgr || !Player()) return;  // still loading
+    g_arenaCheckAt = 0;
+    LogBossFlags(mgr, "boss flags set again 15 s after the reset");
+    LogDump();
+}
+
 static void ArenaReset() {
     BYTE* mgr = EventMgr();
     BYTE* pl = Player();
     BYTE* ctrl = pl;  // BonfireWarp only needs *(arg+8) != 0; PlayerIns+8 is the handle (PlayerIns+0x68+8 was 0, test 12-06)
     if (!mgr || !ctrl) { Report(false, false, "arena reset: no event manager or player (mgr=%p player=%p)", mgr, pl); return; }
-    char before[160] = "", after[160] = "";
-    int bl = 0, al = 0;
-    for (int id : kBossFlags) {
-        int b = EventFlagGet(mgr, id);
-        if (b != 0) bl += sprintf_s(before + bl, sizeof(before) - bl, "%d:%d ", id, b);  // only those not already 0
-        EventFlagSet(mgr, id, false);
-        int a = EventFlagGet(mgr, id);
-        if (a != 0) al += sprintf_s(after + al, sizeof(after) - al, "%d:%d ", id, a);
-    }
-    Log("[%7lu ms] PANEL: boss flags not 0 before clearing: [%s] still not 0 after: [%s]", GetTickCount() - g_t0, before, after);
+    LogBossFlags(mgr, "boss flags not 0 before clearing");
+    for (int id : kBossFlags) EventFlagSet(mgr, id, false);
+    LogBossFlags(mgr, "boss flags still not 0 after clearing");
+    g_arenaCheckAt = GetTickCount() + 15000;
     bool ok = false;
     __try {
         if (*reinterpret_cast<ULONG_PTR*>(ctrl + 8)) {
@@ -684,8 +641,8 @@ static void StateDump() {
     if (pl) __try { f2 = *Dw(pl, kChrFlags2); hp = *reinterpret_cast<int*>(pl + kChrHealth); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     if (pos) __try { gs = *reinterpret_cast<float*>(pos + kPhysGravityScale); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     Report(pl != nullptr, true,
-           "state: noclip=%d hitbox=%d immortal=%d saved=%d ChrDbg[0..D]=%s player pos %.2f %.2f %.2f hp=%d flags2=0x%08X gravScale=%.3f",
-           g_noclip, g_hitbox, g_immortal, g_saved, dbg, x, y, z, hp, f2, gs);
+           "state: noclip=%d debugMenuMod=%d immortal=%d saved=%d ChrDbg[0..D]=%s player pos %.2f %.2f %.2f hp=%d flags2=0x%08X gravScale=%.3f",
+           g_noclip, DebugMenuModPresent(), g_immortal, g_saved, dbg, x, y, z, hp, f2, gs);
 }
 
 // ---- keys ----------------------------------------------------------------------------------------
@@ -696,28 +653,29 @@ static void Tick(float dt) {
     if (pid != GetCurrentProcessId()) return;
     static bool posLoaded = false;
     if (!posLoaded) { posLoaded = true; PosFileLoad(); }
+    ConfigTick();
     NoclipTick(dt);
     ImmortalTick();
-    HitboxTick();
-    static bool prev[10] = {};
-    bool chord = (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000);
-    for (int i = 0; i < 10; i++) {
-        bool down = chord && (GetAsyncKeyState('0' + i) & 0x8000);
+    ArenaCheckTick();
+    TimeTick(BindDown(kActStep, true));
+    static bool prev[kActToggleCount] = {};
+    for (int i = 0; i < kActToggleCount; i++) {
+        bool down = BindDown(i, true);
         if (down && !prev[i]) {
             switch (i) {
-                case 1: g_noclip = !g_noclip; NoclipApply(g_noclip); break;
-                case 2:
-                    if (kHitboxEnabled) { g_hitbox = !g_hitbox; HitboxApply(g_hitbox); }
-                    else Report(false, false, "hitboxes: unavailable in this build (paused 2026-12-06)");
-                    break;
-                case 3: DbgToggle(kDbgPlayerNoDead, "PlayerNoDead"); break;
-                case 4: DbgToggle(kDbgPlayerExterminate, "PlayerExterminate"); break;
-                case 5: DbgToggle(kDbgAllNoUpdateAI, "AllNoUpdateAI"); break;
-                case 6: DbgToggle(kDbgAllNoAttack, "AllNoAttack"); break;
-                case 7: PosSave(); break;
-                case 8: PosTeleport(); break;
-                case 9: ArenaReset(); break;
-                case 0: StateDump(); break;
+                case kActNoclip: g_noclip = !g_noclip; NoclipApply(g_noclip); break;
+                case kActHitbox: HitboxToggle(false); break;
+                case kActAttackBox: HitboxToggle(true); break;
+                case kActFreeze: TimeFreeze(); break;
+                case kActSlow: TimeSlower(); break;
+                case kActImmortal: DbgToggle(kDbgPlayerNoDead, "PlayerNoDead"); break;
+                case kActOneShot: DbgToggle(kDbgPlayerExterminate, "PlayerExterminate"); break;
+                case kActFreezeAI: DbgToggle(kDbgAllNoUpdateAI, "AllNoUpdateAI"); break;
+                case kActNoAttack: DbgToggle(kDbgAllNoAttack, "AllNoAttack"); break;
+                case kActPosSave: PosSave(); break;
+                case kActPosLoad: PosTeleport(); break;
+                case kActArena: ArenaReset(); break;
+                case kActState: StateDump(); break;
             }
         }
         prev[i] = down;

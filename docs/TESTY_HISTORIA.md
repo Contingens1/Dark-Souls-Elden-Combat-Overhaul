@@ -4,6 +4,13 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- do 10.12, **4 i 10 (panel debugowy, hitboxy, zatrzymanie i zwolnienie czasu, noclip):** wszystko działa, kilka razy
+  poprawiane i sprawdzone przez gracza.
+- do 10.12, **5 (triggery Godfreya i Devonii):** sprawdzone, triggery zmienione; AI dalej poprawiane w wątku portów.
+- do 10.12, **8 (Asylum i Stray Demon w zestawie testowym):** sprawdzone.
+- 10.12, **3 (Centipede, macka):** w grze bez moda zachowuje się tak samo (nie da się trafić). Temat zamknięty, wrócimy
+  na życzenie gracza.
+
 - 07.12, **1zc i 1zd (przeskok nóg, maski `[Debug] JumpOffMask`):** przeskok przy maskach 1, 2, 4, 3, 5, 6; brak
   tylko przy 7. Każda grupa kodu skoku sama go daje (W-71). Dalej analiza, nie kolejne warianty.
 

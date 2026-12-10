@@ -1,6 +1,6 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-07. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-10. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
@@ -8,10 +8,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
-| 5 | **Godfrey w Anor Londo i Devonia na dachu Twierdzy Sena** | 15 min | po wcieleniu przez główny |
-| 8 | Asylum i Stray Demon w zwykłym zestawie testowym | 10 min | kiedy chcesz |
-| 4 | Panel debugowy: reset areny z bossem (Ctrl+Alt+9) | 3 min | kiedy chcesz |
-| 3 | Centipede: czy mackę da się trafić | 5 min | kiedy chcesz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
@@ -27,7 +23,9 @@ Grasz z paczki, nie z `GRACZ\uruchom`. Oboje macie tę samą paczkę i tę samą
   z modu (np. Asylum albo Stray Demon w Azylu, Gwynfrey w Anor Londo).
 - **Odpowiedz:** instrukcja była zrozumiała (co poprawić)? sesja się połączyła? co widział gość przy unikach i skoku hosta (i na
   odwrót)? walka z bossem: pasek HP u obojga, boss ginie u obojga, zapis pokonania po wczytaniu? Cokolwiek dziwnego: godzina i
-  kto był hostem. Logi: jeśli coś się zawiesi, następnym razem uruchomcie `Launch_with_logs.bat` (bez co-opu) albo napisz.
+  kto był hostem. Logi: `Launch_SeamlessCoop_with_logs.bat` (co-op z logiem i F8; panelu przy drugiej osobie nie używaj).
+- **Pierwsza próba (07.12):** sesja i świat działają; błędy ruchu i skoku u drugiej osoby idą do osobnego wątku
+  (nic tu nie rób, dostaniesz osobny test).
 
 ### 1k. Kamera: nagrania
 Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.
@@ -46,39 +44,10 @@ Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną 
   skok”), naciskaj to, o co prosi. Gra może być włączona albo nie.
 - **Oddajesz:** „pad padł, sprawdzony”.
 
-### 5. Godfrey (Anor Londo) i Devonia (dach Twierdzy Sena): triggery
-Bez łupu (nic nie wypada), dusze 2000, bez muzyki. Bossowie startują dopiero po wejściu w strefę, którą zapisałeś.
-- **Uruchom:** `dist\mods\bossy_nightreign\launch_test_all.bat`, wczytaj zapis sprzed pierwszego wejścia do Anor Londo.
-- **Godfrey (poprawka 07.12):** po wejściu do Anor Londo ognisko ma być rozpalone i dać się zapalić. Mgły w przejściu do windy
-  nie ma. Nie siadaj jeszcze przy ognisku i idź do windy: nic się nie dzieje. Wróć, zapal ognisko (usiądź, wstań), idź do
-  windy: ok. 3 m przed wejściem do windy ma się pojawić Godfrey (ok. 15 m za Tobą, na podłodze, nie w powietrzu), z paskiem
-  HP, i światło-ściana w przejściu.
-- **Devonia:** idź na dach schodami; pasek HP ma się pojawić dopiero na schodach przed dachem (tam, gdzie zapisałeś miejsce),
-  a nie wcześniej.
-- **Odpowiedz (tak/nie, osobno dla każdego):** nic się nie dzieje przed triggerem? po triggerze pasek HP z nazwą (`Godfrey,
-  First Elden Lord` / `Crucible Knight Devonia`) i boss rusza na Ciebie? (Godfrey) ściana pojawia się w przejściu do windy,
-  blokuje windę i znika po jego śmierci? patrzy na Ciebie, nie plecami? walczy ruchami z portu? po zabiciu jest napis
-  zwycięstwa, a po odpoczynku bossa nie ma? Czy HP i obrażenia pasują do tej części gry (za łatwy / w sam raz / za mocny)?
-- **Powtórka walki:** reset areny (Ctrl+Alt+9) przywraca tych dwóch dopiero po nowej wersji DLL; do tego czasu wczytaj zapis
-  sprzed walki.
-- **Oddajesz:** odpowiedzi i godzinę testu (log sprawdzi Claude).
-
 ## Później (bez pośpiechu)
 
-### 8. Asylum i Stray Demon w zwykłym zestawie testowym
-Wersja zaakceptowana u Codexa (kurz 25% / 40%) jest teraz w łańcuchu portów, pliki bit w bit te same. Sprawdzamy tylko,
-czy działa razem z resztą bossów.
-- **Uruchom:** `dist\mods\bossy_nightreign\launch_test_all.bat`, zapis przed walką z Asylum Demonem w Azylu.
-- **Stray Demon** (ten sam Azyl, powrót): nowe AI z kombinacjami, wersja zbudowana z tego, co sprawdzałeś u Codexa.
-- **Odpowiedz:** walka wygląda tak jak w wariancie u Codexa (te same ataki, mniej kurzu)? Stray: kombinacje i daleki skok
-  się pojawiają, gra się nie wysypuje przy wczytaniu? Coś innego: godzina.
-
-### 4. Panel debugowy: reset areny z bossem
-Panel jest sprawdzony (06.12), skróty poniżej do użytku. Został tylko jeden punkt.
-- **Uruchom:** `GRACZ\uruchom\normal.bat`, pokonaj dowolnego bossa, potem Ctrl+Alt+9.
-- **Odpowiedz:** czy po warpie do ogniska boss jest z powrotem na arenie?
-
-Skróty: **Ctrl+Alt+cyfra**, okno gry ma mieć fokus. Sygnał dźwiękowy: wysoki = włączone / zrobione, niski = wyłączone,
+### Panel debugowy i hitboxy: skróty
+Skróty domyślne (zmiana w `er_panel.ini`): **Ctrl+Alt+cyfra**, okno gry ma mieć fokus. Sygnał dźwiękowy (`Sounds=0` wyłącza): wysoki = włączone / zrobione, niski = wyłączone,
 długi bardzo niski = nie udało się lub niedostępne. Ekranu panel nie ma.
 
 | Skrót | Co robi |
@@ -87,14 +56,14 @@ długi bardzo niski = nie udało się lub niedostępne. Ekranu panel nie ma.
 | Ctrl+Alt+3 / 4 | gracz nie umiera / każdy cios zabija |
 | Ctrl+Alt+5 / 6 | AI wrogów zamrożone / wrogowie nie atakują |
 | Ctrl+Alt+7 / 8 | zapisz pozycję / teleport na zapisaną pozycję (ta sama mapa) |
-| Ctrl+Alt+9 | reset areny: boss wraca, warp do ostatniego ogniska |
+| Ctrl+Alt+9 | reset areny: **wszyscy** bossowie wracają, warp do ostatniego ogniska |
 | Ctrl+Alt+0 | zapisz stan panelu w logu |
+| F10 / F11 / Insert | zatrzymaj czas / jedna klatka / zwolnienie (animacje postaci; w zwolnieniu nasz skok może wyglądać dziwnie) |
 
-Ctrl+Alt+2 (hitboxy) jest wyłączony: daje tylko długi niski sygnał.
-
-### 3. Centipede: czy mackę da się trafić
-- **Uruchom:** `GRACZ\uruchom\easy.bat` (bez przeróbek bossów), Demon Ruins.
-- **Odpowiedz:** czy w grze bez naszych zmian bossa da się trafić wyciągniętą mackę, zwłaszcza koniec z paszczą?
+Hitboxy działają tylko w kopii gry z modem 266 (`GRACZ\uruchom\hitbox_2_z_naszym.bat`): Ctrl+Alt+2 kapsuły postaci,
+Ctrl+Alt+H bryły ataków. W zwykłej grze te skróty dają długi niski sygnał.
+Dowolny inny config testowy z hitboxami: przeciągnij jego plik `.toml` na `GRACZ\uruchom\debug.bat` (bez pliku = normalny
+zestaw).
 
 ### Paczka wydania 0.5.8 (launcher)
 Czeka do zamknięcia tematu skoku (decyzja 03.12). Nową paczkę i kroki testu dostaniesz wtedy.
@@ -111,7 +80,8 @@ mod działa (przy namierzeniu przewrót w każdą stronę). Pełne kroki: [TESTY
 - F8 działa w `normal.bat` / `easy.bat` i w paczce wydania przez `Launch_with_logs.bat`.
 
 ## Nie zgłaszaj (znane)
-- Zawieszenia w arenie Stray Demona; Stray ma tylko 2 ataki.
+- Zawieszenia w arenie Stray Demona.
+- Centipede: wyciągniętej macki nie da się trafić (w grze bez moda też nie).
 - Przeskok pozy przy lądowaniu po ataku z wyskoku (poza R2 młota).
 - Broń wchodzi w teren przy R2 ze sprintu i z wyskoku.
 - Przedmiot, którego masz już 99, zostaje na ziemi bez komunikatu (tak działa gra).

@@ -295,8 +295,9 @@ static void FallProbeTick();            // below: fall damage probe (read-only, 
 #if ER_DIAG != 0
 // debug_panel.h: Ctrl+Alt+digit test panel. Dev builds: always on; tester build (ER_DIAG=2): only with [Debug] Panel=1
 // (cheats and the arena reset change the save). Never in the release DLL.
-namespace dbgpanel { static void Tick(float dt); }
+namespace dbgpanel { static void Tick(float dt); static void NoclipVelocity(BYTE* posData, float* out); }
 static bool g_debugPanelOn = ER_DIAG == 1;
+static float g_dbgTimeScale = 1.f;  // panel slow motion / freeze: every SetAnimSpeed is multiplied by it
 #endif
 static void HangProbeTick(const BYTE* ctx, void* p3);  // below: frozen-player probe (read-only, ER_DIAG)
 static void HangRepairTick(void* p3);                    // below: move-flag watch and repair ([Fixes] HangRepair)
@@ -2521,6 +2522,9 @@ static float* AnimSpeedPtr() {
 }
 
 static void SetAnimSpeed(float s) {
+#if ER_DIAG != 0
+    s *= g_dbgTimeScale;
+#endif
     float* p = AnimSpeedPtr();
     if (!p) return;
     __try { *p = s; } __except (EXCEPTION_EXECUTE_HANDLER) {}
@@ -5568,6 +5572,9 @@ static float* __fastcall ChrVelDetour(BYTE* posData, float* out, void* a3, void*
             }
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
     }
+#if ER_DIAG != 0
+    if (g_debugPanelOn) dbgpanel::NoclipVelocity(posData, out);  // debug panel noclip: last word on this step
+#endif
     return r;
 }
 
@@ -6439,8 +6446,12 @@ static DWORD WINAPI InitThread(LPVOID) {
     if (!g_lockSprintFreeOn) g_lockSprintSpeedHold = false;
     if (!g_landRunOn) g_landDropBridge = false;
     const bool physHooks = !(g_jumpOffMask & 4);  // [Debug] JumpOffMask 4: neither physics hook (dev bisect)
-    if (physHooks && (g_lockSprintSpeedHold || g_landDropBridge || (g_landRunOn && g_landRunRootHoldMs) ||
-                      ((g_jumpAirModeOn || g_jumpFallG > 0.f || g_jumpReleaseMs > 0) && !g_origJump)))
+    bool panelHook = false;  // the debug panel's noclip drives the velocity through the same hook
+#if ER_DIAG != 0
+    panelHook = g_debugPanelOn;
+#endif
+    if (panelHook || (physHooks && (g_lockSprintSpeedHold || g_landDropBridge || (g_landRunOn && g_landRunRootHoldMs) ||
+                                    ((g_jumpAirModeOn || g_jumpFallG > 0.f || g_jumpReleaseMs > 0) && !g_origJump))))
         InstallChrVelHook();
     if (physHooks && g_jumpAirModeOn && !g_origJump) InstallJumpAirHook();
     if (g_lockSprintFreeOn && g_lockSprintLockGuard) InstallLockModeSetHook();
