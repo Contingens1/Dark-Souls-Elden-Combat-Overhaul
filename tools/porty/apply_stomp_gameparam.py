@@ -54,20 +54,23 @@ class SpikeChainFix:
     velocity: float
     gravity_out: float
     life: float
+    parent_angle_xz: int
+    hop_angle_xz: int
     # Optional per-hop overrides (e.g. align chain B hop4/hop5 with chain A)
     hop_overrides: dict[int, dict[str, float | int]]
 
 
 @dataclass(frozen=True)
-class TailBurstSpec:
+class TailRunSpec:
     bullet_id: int
     name: str
     template_id: int
     atk_id: int
     hit_radius: float
-    hit_radius_max: float
-    spread_time: float
+    velocity: float
     life: float
+    angle_xz: int
+    gravity_out: float
 
 
 @dataclass(frozen=True)
@@ -76,24 +79,27 @@ class StompBossSpec:
     name_prefix: str
     foot_melee: tuple[FootMeleeFix, ...]
     chains: tuple[SpikeChainFix, ...]
-    tail_burst: TailBurstSpec
+    tail_run: TailRunSpec
 
 
 # Reusable boss table (add Ordovis here once ported).
 # Design basis (documented in gemini\kolce\HANDOFF.md):
 # - ER Godfrey melee stomp (Atk 4720111/170/350) uses a single capsule r=0.50 m (shin-to-foot).
-#   We anchor low along the sole (dmy 40->400 / 50->420) with r=0.65 m (estimate) so the hitbox
-#   stays near the floor instead of reaching hip/chest height like the old 1.85 m + 1.15 m spheres.
-# - Devonia scaled consistently from Godfrey: low sole capsule dmy 31->420 with r=0.50 m (estimate;
-#   in ER c5800 3003 had no melee stomp, only bullet wave, but player requested consistent scaled stomp).
+#   We anchor low along the sole (dmy 40->400 / 50->420) with r=0.65 m so the hitbox stays near
+#   the floor instead of reaching hip/chest height like the old 1.85 m + 1.15 m spheres.
+# - Devonia scaled consistently from Godfrey: low sole capsule dmy 31->420 with r=0.50 m (in ER
+#   c5800 3003 had no melee stomp, only bullet wave, but player requested consistent scaled stomp).
 # - ER spike wave speed is 40 m/s (0.25 s total for Godfrey, 0.22 s for Devonia). Old DSR chains ran
 #   at 25/24 & 23/22 m/s (~0.33-0.40 s in-game). Bumping to 32/31 & 30/29 m/s with gOut=1250 keeps
 #   the same ~3.6-4.1 m cone reach while accelerating the wave ~25% closer to ER cadence.
+# - Jump-dodge clearance (verified in player test 2026-12-10): expanding spheres (hitRadiusMax=0.80-0.90 m)
+#   and positive launch pitch (shootAngleXZ=+1..+2 deg) raised bullet capsules too high for jump-dodging.
+#   We therefore force flat ground-hugging pitch (parent shootAngleXZ=-4, hops shootAngleXZ=0) and replace
+#   the spherical tail burst with a low flat tail-run bullet (r=0.25 / 0.20 m, shootAngleXZ=-4, isPenetrateMap=1,
+#   v=16 / 14 m/s, life=0.06 s -> ~0.84-0.96 m along the floor) so top of hitbox stays <= ~0.30 m.
 # - life=0.12 s (down from 0.35 s) prevents stray carriers from flying >4 m past spikes on slopes/edges.
 # - Silent parents (sfxId_Hit=-1) get atkId_Bullet=0 (matching ER 4720112/205800300) so no invisible hit
 #   triggers ahead of the first spike cluster.
-# - Stationary tail burst on hop5.HitBulletID (v=0, EmittePosType=2, isPenetrateMap=1, spread 0.05 s,
-#   life 0.14 s) closes the dead tip of the final spike cluster while remaining rollable.
 STOMP_SPECS: dict[str, StompBossSpec] = {
     "c4720": StompBossSpec(
         chr_id="c4720",
@@ -110,6 +116,8 @@ STOMP_SPECS: dict[str, StompBossSpec] = {
                 velocity=32.0,
                 gravity_out=1250.0,
                 life=0.12,
+                parent_angle_xz=-4,
+                hop_angle_xz=0,
                 hop_overrides={},
             ),
             SpikeChainFix(
@@ -118,21 +126,24 @@ STOMP_SPECS: dict[str, StompBossSpec] = {
                 velocity=31.0,
                 gravity_out=1250.0,
                 life=0.12,
+                parent_angle_xz=-4,
+                hop_angle_xz=0,
                 hop_overrides={
                     472014: {"dist": 0.34},
-                    472015: {"dist": 0.26, "shootAngleXZ": 2},
+                    472015: {"dist": 0.26},
                 },
             ),
         ),
-        tail_burst=TailBurstSpec(
+        tail_run=TailRunSpec(
             bullet_id=472006,
-            name="c4720_stomp_wave_tail_burst",
-            template_id=1090,
+            name="c4720_stomp_wave_tail_run",
+            template_id=11510,
             atk_id=472033,
-            hit_radius=0.30,
-            hit_radius_max=0.90,
-            spread_time=0.05,
-            life=0.14,
+            hit_radius=0.25,
+            velocity=16.0,
+            life=0.06,
+            angle_xz=0,
+            gravity_out=0.0,
         ),
     ),
     "c5800": StompBossSpec(
@@ -148,6 +159,8 @@ STOMP_SPECS: dict[str, StompBossSpec] = {
                 velocity=30.0,
                 gravity_out=1250.0,
                 life=0.12,
+                parent_angle_xz=-4,
+                hop_angle_xz=0,
                 hop_overrides={},
             ),
             SpikeChainFix(
@@ -156,21 +169,24 @@ STOMP_SPECS: dict[str, StompBossSpec] = {
                 velocity=29.0,
                 gravity_out=1250.0,
                 life=0.12,
+                parent_angle_xz=-4,
+                hop_angle_xz=0,
                 hop_overrides={
                     580024: {"dist": 0.34},
-                    580025: {"dist": 0.26, "shootAngleXZ": 2},
+                    580025: {"dist": 0.26},
                 },
             ),
         ),
-        tail_burst=TailBurstSpec(
+        tail_run=TailRunSpec(
             bullet_id=580016,
-            name="c5800_stomp_wave_tail_burst",
-            template_id=1090,
+            name="c5800_stomp_wave_tail_run",
+            template_id=11510,
             atk_id=580012,
-            hit_radius=0.25,
-            hit_radius_max=0.80,
-            spread_time=0.05,
-            life=0.14,
+            hit_radius=0.20,
+            velocity=14.0,
+            life=0.06,
+            angle_xz=0,
+            gravity_out=0.0,
         ),
     ),
 }
@@ -237,7 +253,7 @@ def apply_stomp_gameparam(in_path: Path, out_path: Path, bosses: list[str], sf_d
 
     for boss_key in bosses:
         spec = STOMP_SPECS[boss_key]
-        b_rep: dict = {"foot_melee": [], "chains": [], "tail_burst": {}}
+        b_rep: dict = {"foot_melee": [], "chains": [], "tail_run": {}}
 
         # 1. Foot-stomp melee hitboxes (only hit0/hit1 geometry; damage/poise untouched)
         for fm in spec.foot_melee:
@@ -255,38 +271,38 @@ def apply_stomp_gameparam(in_path: Path, out_path: Path, bosses: list[str], sf_d
             _set_cell(r, "hit1_hitType", 0)
             b_rep["foot_melee"].append({"atk_id": fm.atk_id, "dmy1": fm.dmy1, "dmy2": fm.dmy2, "r": fm.radius})
 
-        # 2. Tail burst stationary bullet (closes dead tip of final spike cluster)
-        tb = spec.tail_burst
-        tb_action = _upsert_bullet_clone(
+        # 2. Low flat tail-run bullet (closes dead tip of final spike cluster while keeping jump-dodge clearance)
+        tr = spec.tail_run
+        tr_action = _upsert_bullet_clone(
             sf,
             p_bul,
-            tb.template_id,
-            tb.bullet_id,
-            tb.name,
+            tr.template_id,
+            tr.bullet_id,
+            tr.name,
             spec.name_prefix,
             {
-                "atkId_Bullet": tb.atk_id,
+                "atkId_Bullet": tr.atk_id,
                 "sfxId_Bullet": -1,
                 "sfxId_Hit": -1,
                 "sfxId_Flick": -1,
-                "life": tb.life,
+                "life": tr.life,
                 "dist": 0.0,
                 "shootInterval": 0.0,
                 "gravityInRange": 0.0,
-                "gravityOutRange": 0.0,
-                "initVellocity": 0.0,
-                "maxVellocity": 0.0,
-                "minVellocity": 0.0,
-                "hitRadius": tb.hit_radius,
-                "hitRadiusMax": tb.hit_radius_max,
-                "spreadTime": tb.spread_time,
+                "gravityOutRange": tr.gravity_out,
+                "initVellocity": tr.velocity,
+                "maxVellocity": tr.velocity,
+                "minVellocity": tr.velocity,
+                "hitRadius": tr.hit_radius,
+                "hitRadiusMax": -1.0,
+                "spreadTime": 0.0,
                 "dmgHitRecordLifeTime": 1.0,
                 "HitBulletID": -1,
                 "numShoot": 1,
                 "homingAngle": 0,
                 "shootAngle": 0,
                 "shootAngleInterval": 0,
-                "shootAngleXZ": 0,
+                "shootAngleXZ": tr.angle_xz,
                 "lockShootLimitAng": 0,
                 "isPenetrate": 1,
                 "launchConditionType": 0,
@@ -295,9 +311,9 @@ def apply_stomp_gameparam(in_path: Path, out_path: Path, bosses: list[str], sf_d
                 "isUseSharedHitList": 1,
             },
         )
-        b_rep["tail_burst"] = {"id": tb.bullet_id, "action": tb_action, "r": f"{tb.hit_radius}->{tb.hit_radius_max}", "life": tb.life}
+        b_rep["tail_run"] = {"id": tr.bullet_id, "action": tr_action, "r": tr.hit_radius, "v": tr.velocity, "life": tr.life}
 
-        # 3. Spike carrier chains (silent parent atk=0, accelerated v & gOut, short life, hop5 -> tail_burst)
+        # 3. Spike carrier chains (silent parent atk=0, accelerated v & gOut, flat pitch, short life, hop5 -> tail_run)
         bul_by_id = {int(r.ID): r for r in p_bul.Rows}
         for ch in spec.chains:
             for idx, bid in enumerate((ch.parent_id,) + ch.hop_ids):
@@ -310,6 +326,7 @@ def apply_stomp_gameparam(in_path: Path, out_path: Path, bosses: list[str], sf_d
                 _set_cell(r, "minVellocity", ch.velocity)
                 _set_cell(r, "gravityOutRange", ch.gravity_out)
                 _set_cell(r, "life", ch.life)
+                _set_cell(r, "shootAngleXZ", ch.parent_angle_xz if idx == 0 else ch.hop_angle_xz)
                 if idx == 0:
                     # Silent parent carrier (sfxId_Hit=-1): zero damage ahead of first spikes
                     _set_cell(r, "atkId_Bullet", 0)
@@ -317,14 +334,15 @@ def apply_stomp_gameparam(in_path: Path, out_path: Path, bosses: list[str], sf_d
                     for fk, fv in ch.hop_overrides[bid].items():
                         _set_cell(r, fk, fv)
                 if bid == ch.hop_ids[-1]:
-                    _set_cell(r, "HitBulletID", tb.bullet_id)
+                    _set_cell(r, "HitBulletID", tr.bullet_id)
             b_rep["chains"].append({
                 "parent": ch.parent_id,
                 "hops": list(ch.hop_ids),
-                "tail_burst": tb.bullet_id,
+                "tail_run": tr.bullet_id,
                 "v": ch.velocity,
                 "gOut": ch.gravity_out,
                 "life": ch.life,
+                "pitch": f"parent={ch.parent_angle_xz}, hops={ch.hop_angle_xz}",
             })
 
         report["bosses"][boss_key] = b_rep
@@ -355,13 +373,17 @@ def apply_stomp_gameparam(in_path: Path, out_path: Path, bosses: list[str], sf_d
             assert int(a["hit0_DmyPoly1"]) == fm.dmy1 and int(a["hit0_DmyPoly2"]) == fm.dmy2
             assert abs(float(a["hit0_Radius"]) - fm.radius) < 1e-4
             assert int(a["hit1_DmyPoly1"]) == -1 and abs(float(a["hit1_Radius"])) < 1e-4
-        tb = spec.tail_burst
-        assert tb.bullet_id in bul_map
-        assert abs(float(bul_map[tb.bullet_id]["hitRadiusMax"]) - tb.hit_radius_max) < 1e-4
-        assert int(bul_map[tb.bullet_id]["EmittePosType"]) == 2
+        tr = spec.tail_run
+        assert tr.bullet_id in bul_map
+        assert abs(float(bul_map[tr.bullet_id]["hitRadius"]) - tr.hit_radius) < 1e-4
+        assert float(bul_map[tr.bullet_id]["hitRadiusMax"]) < 0
+        assert int(bul_map[tr.bullet_id]["EmittePosType"]) == 2
         for ch in spec.chains:
             assert int(bul_map[ch.parent_id]["atkId_Bullet"]) == 0
-            assert int(bul_map[ch.hop_ids[-1]]["HitBulletID"]) == tb.bullet_id
+            assert int(bul_map[ch.parent_id]["shootAngleXZ"]) == ch.parent_angle_xz
+            assert int(bul_map[ch.hop_ids[-1]]["HitBulletID"]) == tr.bullet_id
+            for bid in ch.hop_ids:
+                assert int(bul_map[bid]["shootAngleXZ"]) == ch.hop_angle_xz
             for bid in (ch.parent_id,) + ch.hop_ids:
                 assert abs(float(bul_map[bid]["initVellocity"]) - ch.velocity) < 1e-3
                 assert abs(float(bul_map[bid]["life"]) - ch.life) < 1e-4
