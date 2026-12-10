@@ -308,6 +308,9 @@ static void AirMomentumOnOtherAnim();
 static void LandRunOnTouchdown(const char* how);              // below: ER landing into a run ([Jump] LandToRun)
 static bool LandRunOnPlayAnim(void* ctx, int anim, int layer);  // below: the game's requests while it plays
 static void LandRunTick(void* p3);
+#if ER_DIAG == 1
+static void LocoProbeTick(void* p3);                            // below: locomotion controller around a touchdown
+#endif
 static void* g_momCtx = nullptr;        // ctx i a6 zlecenia skoku - do zakonczenia animacji
 static DWORD g_sprintSeenAt = 0;        // last input frame with the sprint flag (+0x1E4) on (SprintHeavySubstitute)
 static int g_momA6 = 0;
@@ -2372,6 +2375,9 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     FreeStaminaTick(static_cast<const BYTE*>(ctx), p3);
     BossPhasesTick(p3);
     HangRepairTick(p3);
+#if ER_DIAG == 1
+    LocoProbeTick(p3);
+#endif
     AttackSpeedTick(dt);
     PickupTick(p3);
     if (JumpCodeOn(1)) {
@@ -4387,6 +4393,54 @@ static float LandRunSprintRamp(bool fill) {  // returns the ramp before the writ
     }
     return r;
 }
+
+#if ER_DIAG == 1
+// Locomotion probe (W-89, test 1zk; dev builds only, read only). The locomotion controller mc = ChrCtrl+0x1A8 (update
+// FUN_1403a5030, Ghidra report work/analizy/ladowanie/reports/ghidra_lokomocja.md): +0x160 on (byte, 0 = only the
+// reset block runs), +0x28C stick scale ramp (float 0..1, += dt / DAT_141c7966c, decides walk vs run with |stick|),
+// +0x140 speed class (0 walk, 1 run, -1 none), +0x13C direction (0 forward), +0x1B8 sprint ramp (sprint above 0.3).
+// FUN_1403a4fa0 and the +0x160 == 0 block zero both ramps. Hypothesis: the controller is off in the air and the
+// touchdown turns it on with the ramp at 0, so the character walks ~0.4 s before running. A line on every change of
+// +0x160 / +0x140 and on a ramp reset; every frame for 1.2 s after the controller turns on or a ramp reset.
+static void LocoProbeTick(void* p3) {
+    static int lastOn = -1, lastCls = -2;
+    static float lastRamp = -1.f, lastRate = -12345.f;
+    static DWORD winFrom = 0, winUntil = 0;
+    if (!p3) return;
+    int on = -1, cls = -2, dir = -2;
+    float ramp = -1.f, sprint = -1.f, rate = -1.f;
+    __try {
+        BYTE* mc = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(p3) + 0x1A8);
+        if (reinterpret_cast<ULONG_PTR>(mc) < 0x10000) return;
+        on = mc[0x160];
+        cls = *reinterpret_cast<int*>(mc + 0x140);
+        dir = *reinterpret_cast<int*>(mc + 0x13C);
+        ramp = *reinterpret_cast<float*>(mc + 0x28C);
+        sprint = *reinterpret_cast<float*>(mc + 0x1B8);
+        rate = *reinterpret_cast<float*>(reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x1C7966C);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return;
+    }
+    DWORD now = GetTickCount();
+    if (rate != lastRate) {
+        Log("[%7lu ms] loco probe: stick scale ramp time DAT_141c7966c = %.3f s", now - g_t0, rate);
+        lastRate = rate;
+    }
+    bool reset = lastRamp > 0.05f && ramp < lastRamp - 0.05f;
+    if ((on && on != lastOn && lastOn >= 0) || reset) {
+        winFrom = now ? now : 1;
+        winUntil = now + 1200;
+    }
+    bool change = on != lastOn || cls != lastCls || reset;
+    if (change || (winUntil && now < winUntil))
+        Log("[%7lu ms] loco: on %d class %d dir %d stick scale %.3f sprint ramp %.3f | stick %.2f speed %.2f m/s%s "
+            "(+%lu ms)", now - g_t0, on, cls, dir, ramp, sprint, StickMag(), LandRunSpeed(), reset ? " RESET" : "",
+            winFrom ? now - winFrom : 0);
+    lastOn = on;
+    lastCls = cls;
+    lastRamp = ramp;
+}
+#endif
 
 static void LandRunPlay(float t) {
     unsigned long long out[2] = {};

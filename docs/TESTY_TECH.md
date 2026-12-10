@@ -5,6 +5,15 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 
 ## Opisy testów czekających (6, 1zc, 1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
 
+1zk. **Sonda lokomocji (10.12, DLL dev, `LocoProbeTick`).** Co klatkę czyta `mc = ChrCtrl+0x1A8`: `+0x160` (włączony),
+`+0x140` (klasa: 0 marsz, 1 bieg, -1 brak), `+0x13C` (kierunek), `+0x28C` (rampa skali gałki), `+0x1B8` (rampa
+sprintu) oraz `exe+0x1C7966C` (czas rampy, raz przy zmianie). Log: `loco probe: stick scale ramp time ...`, `loco: on
+X class X dir X stick scale X sprint ramp X | stick X speed X m/s [RESET] (+N ms)`: linia przy każdej zmianie on /
+klasy / resecie rampy, co klatkę przez 1,2 s po włączeniu albo resecie. Teza (W-89) potwierdzona, jeśli: w locie
+`on 0` (albo reset przy przyziemieniu), po przyziemieniu `stick scale` rośnie od 0 przez ~0,4 s z `class 0`, potem
+`class 1`, a sprint ramp od 0. Porównać z przewrotem (ten sam reset?). Przy 905 `sprint ramp` jest zapisywany przez
+DLL (`LandRunSprintRamp(true)`).
+
 1zj. **Koniec klipu lądowania (10.12).** Ten sam launcher: runda 1 = 0 / 0 / 200 (zwykłe od 1zi), runda 2 = 0 / 0 /
 -1000 (od 10.12 wieczorem czytane ze znakiem; wcześniej `GetPrivateProfileIntA` dawał 4294966,5 s, log
 `blend in 0.35 out 4294966.50 s` = runda 3 z 1zi nieważna). Analiza: `work\log_tools\land_speed.py <log> <od> <do>`
