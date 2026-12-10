@@ -373,7 +373,7 @@ static bool g_omniRollOn = true;         // F5 (diag) / er_engine.ini [Roll] Omn
 static BYTE* ChrPosData();               // defined below in AirControl section
 static BYTE* g_inputCtx = nullptr;       // local player's input ctx (0x396860)
 static void* g_playerAnimCtx = nullptr;  // local player's PlayAnim ctx (g_inputCtx + 0x3A0)
-static bool g_attackFaceOn = false;    // [Roll] AttackFaceTarget (test): attack after a locked-on roll faces the target
+static bool g_attackFaceOn = true;     // [Roll] AttackFaceTarget (test): attack after a locked-on roll faces the target
 static void AttackFaceOnRollStart();   // below ScanEnemyAggro
 static float g_omniLastStickYaw = 0.0f;
 static DWORD g_omniLastStickAt = 0;
@@ -548,7 +548,7 @@ static void LockOnSprintPostInput(BYTE* ctx, float dt, void* p3) {
 //   turn out - sprint over (key up, stick released): the DLL turns the character back to the target at
 //              LockOnSprintTurnOut and hands it to the game within 5 deg.
 // A main animation (roll, attack, hit, jump), an item, losing the target or leaving the ground ends it at once.
-static bool g_lockSprintFreeOn = false;  // er_engine.ini [Roll] LockOnSprintFree
+static bool g_lockSprintFreeOn = true;   // er_engine.ini [Roll] LockOnSprintFree
 static float g_lockSprintTurnIn = 540.f;   // [Roll] LockOnSprintTurnIn (deg/s)
 static float g_lockSprintTurnOut = 720.f;  // [Roll] LockOnSprintTurnOut (deg/s)
 static float g_lockSprintAlign = 30.f;     // [Roll] LockOnSprintAlign (deg): sprint allowed within this angle
@@ -571,8 +571,8 @@ static DWORD g_lockSprintTurnStartMs = 200;   // [Roll] LockOnSprintTurnStart (m
 //   the horizontal velocity the game computed (FUN_1402bbe40, hook ChrVelDetour) to at least the speed at the turn
 //   start (at most kLsFloorRunCap), rising to kLsFloorSprint after the sprint starts. It only lifts, never slows, and
 //   points along the stick.
-static float g_lockSprintBackAngle = 0.f;     // [Roll] LockOnSprintBackAngle (deg; the code default = v3.1)
-static bool g_lockSprintSpeedHold = false;    // [Roll] LockOnSprintSpeedHold
+static float g_lockSprintBackAngle = 120.f;   // [Roll] LockOnSprintBackAngle (deg)
+static bool g_lockSprintSpeedHold = true;     // [Roll] LockOnSprintSpeedHold
 constexpr float kLsFloorRunCap = 4.2f, kLsFloorSprint = 5.5f, kLsFloorRamp = 6.f;  // m/s, m/s, m/s^2
 constexpr DWORD kLsFloorSprintMs = 450;
 static float g_lsFloor = 0.f;                 // m/s, 0 = off (read by ChrVelDetour in the physics step)
@@ -595,7 +595,7 @@ static float g_lsFloorGameMin = -1.f;         // diag: lowest speed the game wan
 // and lets the switch through once the facing is within kLsSwitchAngle of the target: a forward lock-on in the next
 // frame, otherwise in the turn back to the target after the sprint. Every switch the setter makes during a sprint
 // keeps the ramp it clears.
-static bool g_lockSprintLockGuard = false;    // [Roll] LockOnSprintLockGuard
+static bool g_lockSprintLockGuard = true;     // [Roll] LockOnSprintLockGuard
 // v3.4 test (16.11 night): sprint on lock-on OK; the switch let through at 71 deg still got the turn clip (a roll
 // pressed then waited 469 ms in the queue), and a forward lock-on flip-flopped (let through, held again next frame,
 // ~0.3 s). v3.5: let through only near the target, one deferral per lock-on, turn back after an action.
@@ -627,13 +627,13 @@ static DWORD g_lsIdleAt = 0;       // tick of the last return to idle (diag: loc
 // puts the game's values back. Nothing is skipped (v3.3 hung) and ChrCtrl+0x1B0 is never written (v3.6 hung).
 // Window: the stick held and either within LockOnTurnClipWindow ms of a movement mode switch (ChrCtrl+0x21D, lock-on /
 // lock-off) made with the stick held, or while the DLL holds the lock switch back (v3.5) or runs its sprint turn.
-static bool g_lockTurnClipOff = false;        // [Roll] LockOnTurnClipOff
+static bool g_lockTurnClipOff = true;         // [Roll] LockOnTurnClipOff
 static DWORD g_lockTurnClipWindowMs = 800;    // [Roll] LockOnTurnClipWindow
-static bool g_lockTargetGuard = false;        // [Roll] LockOnTargetGuard (v3.8d, see TgtScoreDetour)
-static float g_lockRange = 0.f;               // [Roll] LockOnRange (m, v3.8c; 0 = the game's 15 m)
+static bool g_lockTargetGuard = true;         // [Roll] LockOnTargetGuard (v3.8d, see TgtScoreDetour)
+static float g_lockRange = 20.f;              // [Roll] LockOnRange (m, v3.8c; 0 = the game's 15 m)
 static unsigned long long g_camIgnoreLayers = 0;  // [Camera] IgnoreLayers (bit per collision layer, see CamCastDetour)
 static bool g_camProbe = false;               // [Camera] CollisionProbe (dev builds: log the layer the camera hits)
-static bool g_camPushOut = true;              // [Camera] PushOut (0 = no push-out spheres, see PatchCamPushOut)
+static bool g_camPushOut = false;             // [Camera] PushOut (0 = no push-out spheres, see PatchCamPushOut)
 static int g_fallDamagePct = 75;              // [Fall] DamagePercent (player fall damage, % of the game's, see SetFallDamage)
 static int g_fallDeathHeight = 26;            // [Fall] DeathHeight (m, the game's 20; player and enemies)
 static void TargetGuardTick();                // below, with the lock target guard hooks
@@ -663,31 +663,31 @@ static DWORD g_lsDllActiveAt = 0;             // tick the DLL's sprint states (g
 static bool g_tcFromDll = false;              // the last mode switch came during the DLL's sprint states
 constexpr DWORD kTcStickKeepMs = 150, kTcDllRecentMs = 200;
 static int g_tcUturnsOff = 0;                 // diag: large-turn answers turned off since the last log line
-static bool g_landStartTimeOn = false;   // er_engine.ini [Jump] LandStartTime (jump attack section)
-static float g_landBlendSec = 0.f;       // [Jump] LandBlend (ms): swing -> landing pose blend, 0 = the game's 0.03 s
-static float g_landSpeedCap = 0.f;       // [Jump] LandSpeedCap (m/s): horizontal speed cap after touchdown, 0 = off
-static bool g_fallSpeedFromGround = false;  // [Jump] FallSpeedFromGround: fall momentum <= speed before the jump
-static float g_landEndBlendSec = -1.f;   // [Jump] LandEndBlend (ms): blend when the landing ends (-1 = the game's)
+static bool g_landStartTimeOn = true;    // er_engine.ini [Jump] LandStartTime (jump attack section)
+static float g_landBlendSec = 0.30f;     // [Jump] LandBlend (ms): swing -> landing pose blend, 0 = the game's 0.03 s
+static float g_landSpeedCap = 5.f;       // [Jump] LandSpeedCap (m/s): horizontal speed cap after touchdown, 0 = off
+static bool g_fallSpeedFromGround = true;   // [Jump] FallSpeedFromGround: fall momentum <= speed before the jump
+static float g_landEndBlendSec = 0.20f;  // [Jump] LandEndBlend (ms): blend when the landing ends (-1 = the game's)
 // [Jump] LandToRun (test 2026-11-15): after a run / sprint jump the DLL plays the ER landing into a run / sprint
 // (904 / 905, tools/add_land_anims.py) instead of letting the game restart the locomotion from a standstill.
-static bool g_landRunOn = false;
-static float g_landRunStartSec = 0.15f, g_landDashStartSec = 0.30f;  // clip time to start from (run / sprint speed)
+static bool g_landRunOn = true;
+static float g_landRunStartSec = 0.f, g_landDashStartSec = 0.f;      // clip time to start from (run / sprint speed)
 static DWORD g_landRunHoldMs = 450, g_landDashHoldMs = 500;          // hand-over to the game's locomotion
-static float g_landRunBlendInSec = 0.10f, g_landRunBlendOutSec = 0.20f;
-static DWORD g_landRunRootHoldMs = 130;  // [Jump] LandRunRootHold: velocity set by the DLL while the landing blends in
+static float g_landRunBlendInSec = 0.35f, g_landRunBlendOutSec = -1.f;
+static DWORD g_landRunRootHoldMs = 0;    // [Jump] LandRunRootHold: velocity set by the DLL while the landing blends in
 static bool g_landDropBridge = false;    // [Jump] LandDropBridge: speed bridge after the hand-over (see g_lrBridge)
 static float g_landSmoothStep = 0.f;     // [Jump] LandSmoothRate (cm/s per physics step, 0 = off): see g_lrBridge
-static bool g_landKeepOnGameEnd = false; // [Jump] LandKeepOnGameEnd: see LandRunOnPlayAnim
+static bool g_landKeepOnGameEnd = true;  // [Jump] LandKeepOnGameEnd: see LandRunOnPlayAnim
 // [Jump] JumpClipToEnd (test 2026-11-15, needs JT27 ending before the clip's braking frames: 900 0.64 s, 901 0.76 s,
 // 902 0.72 s since 2026-11-30 (was 0.64, cut the clip's fast descent); tools/set_jump_gravity.py --jt27-end): the ER
 // jump clip plays to its end instead of being cut at 0.65 s; its last pose is the first pose of the ER flight loop.
-static bool g_jumpClipToEnd = false;
+static bool g_jumpClipToEnd = true;
 // [Jump] AirTurnSpeed (deg/s, 0 = off; player report 2026-11-15: on a long jump down the stick stops working ~0.8 s in):
 // the fall momentum follows the facing, and DSR turns the character only while the jump clip plays (its fall loops
 // 1500 / 1550 have no turning). ER turns in the air all the time: SetTurnSpeed (TAE 224) 60 deg/s over the whole
 // Jump_Loop 202040 and FallLoop 004000. With the switch on, after the jump clip the DLL turns the character toward the
 // stick (world direction from the input ctx, as OmniRoll) at this rate.
-static float g_airTurnSpeed = 0.f;
+static float g_airTurnSpeed = 60.f;
 
 static BYTE* LockTargetChr(void* p3) {
     if (!p3) return nullptr;
@@ -821,10 +821,10 @@ static void OmniRollOnPlayAnim(void* ctx, int anim, int layer, int a6) {
 
 static bool g_freeStaminaOn = true;  // [Stamina] FreeOutOfCombat (see FreeStaminaTick)
 static bool g_hangRepairOn = true;   // [Fixes] HangRepair (see HangRepairTick)
-static bool g_hangRepairV2On = false;  // [Fixes] HangRepairV2 (test): silent move-flag drops, faster repair
+static bool g_hangRepairV2On = true;   // [Fixes] HangRepairV2 (test): silent move-flag drops, faster repair
 static bool g_itemHitCancelOn = true;  // [Items] HitCancelsItem (see ItemUpperOnPlayAnim)
-static bool g_pickupMoveOn = false;    // [Items] PickupWhileMoving (see PickupOnPlayAnim)
-static int g_drinkStageBlendMs = -1;   // [Items] DrinkStageBlend (see DrinkStageAfterPlayAnim), -1 = the game's
+static bool g_pickupMoveOn = true;     // [Items] PickupWhileMoving (see PickupOnPlayAnim)
+static int g_drinkStageBlendMs = 0;    // [Items] DrinkStageBlend (see DrinkStageAfterPlayAnim), -1 = the game's
 // [Original] (since 0.5.8, launcher "przywróć oryginał" switches): 1 = the whole feature as in the game. The DLL part
 // is switched off here; the game files of Estus and the jump come from files\player\<variant> chosen by Setup.ps1.
 static bool g_origEstus = false;        // [Original] Estus: drinking standing, full body (no upper-body logic)
@@ -847,7 +847,7 @@ static float g_jumpFallG = 16.f;
 // take-off to the end of its fall (a short hang at the apex, then 6-7 m/s down, as in Elden Ring: W-59), 0 = the
 // clip only up to the apex, then the FallGravity parabola (the behaviour of 0.5.8 before this).
 static bool g_jumpFallCurve = true;
-static int g_jumpReleaseMs = 400;       // [Jump] ReleaseBrake: ms from full horizontal speed down to ReleaseKeep (stick released)
+static int g_jumpReleaseMs = 0;         // [Jump] ReleaseBrake: ms from full horizontal speed down to ReleaseKeep (stick released)
 static float g_jumpReleaseKeep = 0.4f;  // [Jump] ReleaseKeep: share of a run / sprint jump's speed kept with the stick released
 // [Jump] TakeoffDip (2026-12-05, W-29): the ER clips 900-902 first drop the root ~0.3 m (crouch) and lift off when it
 // is back at 0 (~0.233 s; ER 0.21 s, peak 1.13 m). In DSR the ground blocks the drop, so the clip's rise started from
@@ -934,29 +934,29 @@ static void LoadConfigIni() {
     g_lockSprintOn = GetPrivateProfileIntA("Roll", "LockOnSprint", 1, iniPath) != 0;
     g_freeStaminaOn = GetPrivateProfileIntA("Stamina", "FreeOutOfCombat", 1, iniPath) != 0;
     g_itemHitCancelOn = GetPrivateProfileIntA("Items", "HitCancelsItem", 1, iniPath) != 0;
-    g_pickupMoveOn = GetPrivateProfileIntA("Items", "PickupWhileMoving", 0, iniPath) != 0;
-    g_drinkStageBlendMs = GetPrivateProfileIntA("Items", "DrinkStageBlend", -1, iniPath);
+    g_pickupMoveOn = GetPrivateProfileIntA("Items", "PickupWhileMoving", 1, iniPath) != 0;
+    g_drinkStageBlendMs = GetPrivateProfileIntA("Items", "DrinkStageBlend", 0, iniPath);
     Log("config: PickupWhileMoving=%d DrinkStageBlend=%d ms", g_pickupMoveOn ? 1 : 0, g_drinkStageBlendMs);
 #if ER_DIAG != 0
     g_debugPanelOn = GetPrivateProfileIntA("Debug", "Panel", ER_DIAG == 1 ? 1 : 0, iniPath) != 0;
     Log("config: [Debug] Panel=%d (Ctrl+Alt+digit test panel)", g_debugPanelOn ? 1 : 0);
 #endif
     g_hangRepairOn = GetPrivateProfileIntA("Fixes", "HangRepair", 1, iniPath) != 0;
-    g_hangRepairV2On = GetPrivateProfileIntA("Fixes", "HangRepairV2", 0, iniPath) != 0;
-    g_attackFaceOn = GetPrivateProfileIntA("Roll", "AttackFaceTarget", 0, iniPath) != 0;
-    g_lockSprintFreeOn = GetPrivateProfileIntA("Roll", "LockOnSprintFree", 0, iniPath) != 0;
+    g_hangRepairV2On = GetPrivateProfileIntA("Fixes", "HangRepairV2", 1, iniPath) != 0;
+    g_attackFaceOn = GetPrivateProfileIntA("Roll", "AttackFaceTarget", 1, iniPath) != 0;
+    g_lockSprintFreeOn = GetPrivateProfileIntA("Roll", "LockOnSprintFree", 1, iniPath) != 0;
     g_lockSprintTurnIn = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintTurnIn", 540, iniPath));
     g_lockSprintTurnOut = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintTurnOut", 720, iniPath));
     g_lockSprintAlign = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintAlign", 30, iniPath));
     g_lockSprintTurnAccel = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintTurnAccel", 4000, iniPath));
     g_lockSprintTurnStartMs = GetPrivateProfileIntA("Roll", "LockOnSprintTurnStart", 200, iniPath);
-    g_lockSprintBackAngle = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintBackAngle", 0, iniPath));
-    g_lockSprintSpeedHold = GetPrivateProfileIntA("Roll", "LockOnSprintSpeedHold", 0, iniPath) != 0;
-    g_lockSprintLockGuard = GetPrivateProfileIntA("Roll", "LockOnSprintLockGuard", 0, iniPath) != 0;
-    g_lockTurnClipOff = GetPrivateProfileIntA("Roll", "LockOnTurnClipOff", 0, iniPath) != 0;
+    g_lockSprintBackAngle = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintBackAngle", 120, iniPath));
+    g_lockSprintSpeedHold = GetPrivateProfileIntA("Roll", "LockOnSprintSpeedHold", 1, iniPath) != 0;
+    g_lockSprintLockGuard = GetPrivateProfileIntA("Roll", "LockOnSprintLockGuard", 1, iniPath) != 0;
+    g_lockTurnClipOff = GetPrivateProfileIntA("Roll", "LockOnTurnClipOff", 1, iniPath) != 0;
     g_lockTurnClipWindowMs = GetPrivateProfileIntA("Roll", "LockOnTurnClipWindow", 800, iniPath);
-    g_lockTargetGuard = GetPrivateProfileIntA("Roll", "LockOnTargetGuard", 0, iniPath) != 0;
-    g_lockRange = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnRange", 0, iniPath));
+    g_lockTargetGuard = GetPrivateProfileIntA("Roll", "LockOnTargetGuard", 1, iniPath) != 0;
+    g_lockRange = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnRange", 20, iniPath));
     Log("config: LockOnTargetGuard=%d LockOnRange=%.0f m", g_lockTargetGuard ? 1 : 0, g_lockRange);
     {
         underside::LoadConfig(iniPath);
@@ -972,7 +972,7 @@ static void LoadConfigIni() {
             }
         }
         g_camProbe = kDevDiag && GetPrivateProfileIntA("Camera", "CollisionProbe", 0, iniPath) != 0;
-        g_camPushOut = GetPrivateProfileIntA("Camera", "PushOut", 1, iniPath) != 0;
+        g_camPushOut = GetPrivateProfileIntA("Camera", "PushOut", 0, iniPath) != 0;
         Log("config: [Camera] IgnoreLayers=%s (mask %016llX) CollisionProbe=%d PushOut=%d", buf, g_camIgnoreLayers,
             g_camProbe ? 1 : 0, g_camPushOut ? 1 : 0);
     }
@@ -993,36 +993,36 @@ static void LoadConfigIni() {
         g_lockSprintTurnIn, g_lockSprintTurnOut, g_lockSprintAlign, g_lockSprintTurnAccel, g_lockSprintTurnStartMs,
         g_lockSprintBackAngle, g_lockSprintSpeedHold ? 1 : 0, g_lockSprintLockGuard ? 1 : 0, g_lockTurnClipOff ? 1 : 0,
         g_lockTurnClipWindowMs);
-    g_landStartTimeOn = GetPrivateProfileIntA("Jump", "LandStartTime", 0, iniPath) != 0;
-    g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 0, iniPath) / 1000.f;
-    g_landSpeedCap = static_cast<float>(GetPrivateProfileIntA("Jump", "LandSpeedCap", 0, iniPath));
-    g_fallSpeedFromGround = GetPrivateProfileIntA("Jump", "FallSpeedFromGround", 0, iniPath) != 0;
+    g_landStartTimeOn = GetPrivateProfileIntA("Jump", "LandStartTime", 1, iniPath) != 0;
+    g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 300, iniPath) / 1000.f;
+    g_landSpeedCap = static_cast<float>(GetPrivateProfileIntA("Jump", "LandSpeedCap", 5, iniPath));
+    g_fallSpeedFromGround = GetPrivateProfileIntA("Jump", "FallSpeedFromGround", 1, iniPath) != 0;
     Log("config: FallSpeedFromGround=%d", g_fallSpeedFromGround ? 1 : 0);
     {
-        int ms = GetPrivateProfileIntA("Jump", "LandEndBlend", -1, iniPath);
+        int ms = GetPrivateProfileIntA("Jump", "LandEndBlend", 200, iniPath);
         g_landEndBlendSec = ms < 0 ? -1.f : ms / 1000.f;
         Log("config: LandEndBlend=%d ms", ms);
     }
     Log("config: LandStartTime=%d LandBlend=%.0f ms LandSpeedCap=%.0f m/s", g_landStartTimeOn ? 1 : 0,
         g_landBlendSec * 1000.f, g_landSpeedCap);
-    g_landRunOn = GetPrivateProfileIntA("Jump", "LandToRun", 0, iniPath) != 0;
-    g_landRunStartSec = GetPrivateProfileIntA("Jump", "LandRunStart", 150, iniPath) / 1000.f;
-    g_landDashStartSec = GetPrivateProfileIntA("Jump", "LandDashStart", 300, iniPath) / 1000.f;
+    g_landRunOn = GetPrivateProfileIntA("Jump", "LandToRun", 1, iniPath) != 0;
+    g_landRunStartSec = GetPrivateProfileIntA("Jump", "LandRunStart", 0, iniPath) / 1000.f;
+    g_landDashStartSec = GetPrivateProfileIntA("Jump", "LandDashStart", 0, iniPath) / 1000.f;
     g_landRunHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunHold", 450, iniPath));
     g_landDashHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandDashHold", 500, iniPath));
-    g_landRunBlendInSec = GetPrivateProfileIntA("Jump", "LandRunBlendIn", 100, iniPath) / 1000.f;
+    g_landRunBlendInSec = GetPrivateProfileIntA("Jump", "LandRunBlendIn", 350, iniPath) / 1000.f;
     // signed: -1000 = -1.0, the value the game itself passes when it ends layers 7/23 (GetPrivateProfileInt is UINT)
-    g_landRunBlendOutSec = static_cast<int>(GetPrivateProfileIntA("Jump", "LandRunBlendOut", 200, iniPath)) / 1000.f;
-    g_landRunRootHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunRootHold", 130, iniPath));
+    g_landRunBlendOutSec = static_cast<int>(GetPrivateProfileIntA("Jump", "LandRunBlendOut", -1000, iniPath)) / 1000.f;
+    g_landRunRootHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunRootHold", 0, iniPath));
     g_landDropBridge = GetPrivateProfileIntA("Jump", "LandDropBridge", 0, iniPath) != 0;
     g_landSmoothStep = GetPrivateProfileIntA("Jump", "LandSmoothRate", 0, iniPath) / 100.f;
-    g_landKeepOnGameEnd = GetPrivateProfileIntA("Jump", "LandKeepOnGameEnd", 0, iniPath) != 0;
-    g_jumpClipToEnd = GetPrivateProfileIntA("Jump", "JumpClipToEnd", 0, iniPath) != 0;
+    g_landKeepOnGameEnd = GetPrivateProfileIntA("Jump", "LandKeepOnGameEnd", 1, iniPath) != 0;
+    g_jumpClipToEnd = GetPrivateProfileIntA("Jump", "JumpClipToEnd", 1, iniPath) != 0;
     Log("config: LandRunRootHold=%lu ms LandDropBridge=%d LandSmoothRate=%.2f m/s per step LandKeepOnGameEnd=%d "
         "JumpClipToEnd=%d",
         g_landRunRootHoldMs, g_landDropBridge ? 1 : 0, g_landSmoothStep, g_landKeepOnGameEnd ? 1 : 0,
         g_jumpClipToEnd ? 1 : 0);
-    g_airTurnSpeed = static_cast<float>(GetPrivateProfileIntA("Jump", "AirTurnSpeed", 0, iniPath));
+    g_airTurnSpeed = static_cast<float>(GetPrivateProfileIntA("Jump", "AirTurnSpeed", 60, iniPath));
     Log("config: AirTurnSpeed=%.0f deg/s", g_airTurnSpeed);
     Log("config: LandToRun=%d start %.2f/%.2f s, hold %lu/%lu ms, blend in %.2f out %.2f s", g_landRunOn ? 1 : 0,
         g_landRunStartSec, g_landDashStartSec, g_landRunHoldMs, g_landDashHoldMs, g_landRunBlendInSec, g_landRunBlendOutSec);
@@ -1034,8 +1034,8 @@ static void LoadConfigIni() {
     g_jumpAirModeOn = GetPrivateProfileIntA("Jump", "AirMode", 1, iniPath) != 0;
     g_jumpFallG = static_cast<float>(GetPrivateProfileIntA("Jump", "FallGravity", 16, iniPath));
     if (g_jumpFallG < 0.f || g_jumpFallG > 40.f) g_jumpFallG = 16.f;
-    g_jumpReleaseMs = GetPrivateProfileIntA("Jump", "ReleaseBrake", 400, iniPath);
-    if (g_jumpReleaseMs < 0 || g_jumpReleaseMs > 5000) g_jumpReleaseMs = 400;
+    g_jumpReleaseMs = GetPrivateProfileIntA("Jump", "ReleaseBrake", 0, iniPath);
+    if (g_jumpReleaseMs < 0 || g_jumpReleaseMs > 5000) g_jumpReleaseMs = 0;
     {
         int keep = GetPrivateProfileIntA("Jump", "ReleaseKeep", 40, iniPath);
         g_jumpReleaseKeep = (keep < 0 || keep > 100 ? 40 : keep) / 100.f;
