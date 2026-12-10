@@ -464,7 +464,7 @@ static void OmniApplyYawNow(float yaw) {
     }
 }
 
-// --- Sprint while locked on (as in ER) ----------------------------------------------------------
+// --- Sprint while locked on (ER-inspired) -------------------------------------------------------
 // Vanilla (FUN_140398920, branch LAB_140398fa8): with a lock-on target the game raises a side/back roll
 // (+0x94..0x96) the moment the roll/sprint key goes down, so holding the key can never become a sprint in
 // those directions; only "forward" waits for the key release. Here the roll raised while the key is held is
@@ -533,7 +533,7 @@ static void LockOnSprintPostInput(BYTE* ctx, float dt, void* p3) {
         stamina, roll ? "roll" : "no roll");
 }
 
-// --- Sprint in any direction while locked on, as in ER ([Roll] LockOnSprintFree, v3 2026-11-16, default 0) ----------
+// --- Sprint in any direction while locked on (ER-inspired; turn/floor values tuned by tests 16-17.11, not measured in ER) ---
 // Ghidra (notes: docs/nieoficjalne/PLAN_SPRINT_NAMIERZENIE.md): the locomotion controller (ChrCtrl+0x1A8, update
 // FUN_1403a5030) plays the sprint clip only when the move direction against the facing is "forward" (+0x13C == 0), the
 // run speed is reached, the sprint flag (copied from input ctx+0x1E4 by FUN_140378d00) is on and its ramp timer (+0x1B8)
@@ -847,7 +847,7 @@ static float g_jumpFallG = 16.f;
 // take-off to the end of its fall (a short hang at the apex, then 6-7 m/s down, as in Elden Ring: W-59), 0 = the
 // clip only up to the apex, then the FallGravity parabola (the behaviour of 0.5.8 before this).
 static bool g_jumpFallCurve = true;
-static int g_jumpReleaseMs = 0;         // [Jump] ReleaseBrake: ms from full horizontal speed down to ReleaseKeep (stick released)
+static int g_jumpReleaseMs = 0;         // [Jump] ReleaseBrake: ms down to ReleaseKeep; W-22: ER does not brake, off by default
 static float g_jumpReleaseKeep = 0.4f;  // [Jump] ReleaseKeep: share of a run / sprint jump's speed kept with the stick released
 // [Jump] TakeoffDip (2026-12-05, W-29): the ER clips 900-902 first drop the root ~0.3 m (crouch) and lift off when it
 // is back at 0 (~0.233 s; ER 0.21 s, peak 1.13 m). In DSR the ground blocks the drop, so the clip's rise started from
@@ -2932,14 +2932,14 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     return ret;
 }
 
-// --- Sterowanie w locie (jak w ER) ----------------------------------------------------------
+// --- Sterowanie w locie (ER-inspired; drift speeds tuned by test, not measured in ER) -------
 // Skok DSR to animacja z ruchem w srodku - bez sterowania. W TAE skokow zdjeta blokada obrotu
 // (postac obraca sie do galki), a tu dosuwamy pozycje w kierunku patrzenia proporcjonalnie do
 // wychylenia galki, od oderwania (~0.33 s) do konca skoku. Pozycja: PlayerIns+0x68 -> +0x28 (ChrPosData,
 // DSR-Gadget): +0x4 kat, +0x10/+0x18 X/Z.
 constexpr DWORD kAirFromMs = 330, kAirToMs = 950;
-constexpr float kAirDriftStand = 2.0f;  // m/s, skok z miejsca (animacja bez ruchu poziomego)
-constexpr float kAirDriftMoving = 0.8f; // m/s, skoki w ruchu (animacja juz niesie do przodu)
+constexpr float kAirDriftStand = 2.0f;  // m/s, standing jump (tuned by test; ER recording a002_202010 median 1.62 m/s, n=12)
+constexpr float kAirDriftMoving = 0.8f; // m/s, moving jumps (tuned by test, not measured in ER)
 static DWORD g_airJumpAt = 0;
 static float g_airY0 = 0.f;            // wysokosc w chwili skoku
 static bool g_jumpLanded = false;       // wykryte ladowanie (konczy skok bez czekania na kLandingCancelMs)
@@ -3110,7 +3110,7 @@ static void AirControlOnPlayAnim(int anim, int layer) {
 //   - zamach skonczony w powietrzu (dlugi upadek) -> koniec animacji, dalej zwykle spadanie gry.
 constexpr DWORD kAirAttackFromMs = 230, kAirAttackToMs = 1100;
 constexpr float kJumpApex = 1.16f;        // szczyt skoku nad poziomem startu [m] (root motion 900/902)
-constexpr float kAirAtkGravity = 16.0f;   // m/s^2 w ataku z wyskoku (luk animacji skoku jest ostrzejszy niz 9.8)
+constexpr float kAirAtkGravity = 16.0f;   // m/s^2 w ataku z wyskoku (wartosc dobrana testem 30.11, niezmierzona w ER)
 // one gravity for jumps and jump attacks: [Jump] FallGravity when on, else the attacks' own value
 static float AirGravity() { return g_jumpFallG > 0.f ? g_jumpFallG : kAirAtkGravity; }
 // Landing sync: the landing animation is advanced to the swing time in ONE frame by a one-frame speed
@@ -3123,8 +3123,8 @@ constexpr bool kLandSync = true;          // false = ladowanie zawsze od poczatk
 // +0x1F3 i zeruje predkosc (log 2026-11-12: atak w 250 ms, wysokosc 0.31 m -> 'ladowanie' po 15 ms).
 // Przez ten czas od przejecia lotu trzymamy +0x1F3 = 1, dopoki postac nie oderwie sie od ziemi.
 constexpr DWORD kAirAtkLiftMs = 250;
-// Rozped poziomy po ataku: czesc predkosci skoku i bez dodatku za galke (test 2026-11-12: 'postac jest
-// pchana do przodu' - 7.6-7.8 m/s trzymane do ladowania; zwykly skok ze sprintu ma srednio ~6.5 i hamuje).
+// Rozped poziomy po ataku: czesc predkosci skoku i bez dodatku za galke (wartosc dobrana testem 12.11,
+// niezmierzona w ER; test: 'postac jest pchana do przodu' - 7.6-7.8 m/s trzymane do ladowania).
 constexpr float kAirAtkHoriz = 0.85f;
 static int g_airSubFrom = -1, g_airSubTo = -1;
 static DWORD g_airSubAt = 0;
@@ -3601,7 +3601,7 @@ static void AirAttackBuffer(BYTE* ctx) {
     BYTE r1 = ctx[0x89], r2 = ctx[0x8B];
     bool e1 = r1 && !prev1, e2 = r2 && !prev2;
     prev1 = r1; prev2 = r2;
-    if (g_airAtkState == kAtkLand && g_airAtkRow) {  // recovery po ladowaniu: ataki i unik dopiero w czasach ER
+    if (g_airAtkState == kAtkLand && g_airAtkRow) {  // recovery po ladowaniu: ataki w czasach ER; unik = szacowana srednia (niezmierzone w ER)
         float ms = AirAttackLandMs();
         if (ms < g_airAtkRow->landAtkMs) { ctx[0x84] = 0; ctx[0x8B] = 0; ctx[0x89] = 0; }
         if (ms < (g_airAtkRow->landAtkMs + g_airAtkRow->landMoveMs) / 2.f) { for (int o = 0x93; o <= 0x96; ++o) ctx[o] = 0; ctx[0x8E] = 0; }
@@ -3706,7 +3706,7 @@ static void AirControlTick(float dt) {
 constexpr DWORD kMomSampleFromMs = 400;
 constexpr DWORD kMomArmMs = 400;        // wczesniej grawitacja bywa wlaczona przez 1-2 klatki wybicia
 constexpr DWORD kMomMaxMs = 8000;       // bezpiecznik (bardzo dlugi upadek, smierc, ekran ladowania)
-constexpr float kMomAirAccel = 4.0f;    // m/s^2: jak szybko galka zmienia rozped w spadaniu
+constexpr float kMomAirAccel = 4.0f;    // m/s^2: jak szybko galka zmienia rozped w spadaniu (dobrane testem, niezmierzone w ER)
 constexpr float kMomGravity = 9.8f;     // m/s^2 (z sondy: 0.163 m/s na klatke)
 constexpr float kFallClampVanilla = 6.0f, kFallClampRaised = 12.0f;  // limit XZ na os w spadaniu
 // Koniec animacji skoku [ms od zlecenia]. Z sondy: hamowanie root motion widac od klatki ~700 ms
@@ -3749,8 +3749,8 @@ static float g_momG = kMomGravity;
 //   kept share of the root motion goes from 1 to g_jumpReleaseKeep over g_jumpReleaseMs (the first version went to 0
 //   in 300 ms: the character froze in the air) and back at half that rate when the stick is held again.
 constexpr float kJumpReleaseStick = 0.2f;
-constexpr float kAirCtlAccel = 6.0f;    // m/s^2 toward the stick's drift velocity
-constexpr float kAirCtlRelease = 3.0f;  // m/s^2 back to 0 with the stick released (a tap keeps drifting a little)
+constexpr float kAirCtlAccel = 6.0f;    // m/s^2 toward the stick's drift velocity (tuned by test 30.11, not measured in ER)
+constexpr float kAirCtlRelease = 3.0f;  // m/s^2 back to 0 with the stick released (tuned by test 30.11, not measured in ER)
 struct JumpFallState {
     DWORD jumpAt;     // g_momJumpAt this state belongs to
     int anim;
@@ -4225,7 +4225,7 @@ static void AirMomentumTick(float dt) {
 // over to the game with a blend - by then the locomotion under layer 7 has spun up (the game's state machine is in
 // the move state and only layer 7 shows our clip). A longer fall where the game plays its own landing (1600-1799 on
 // layer 8, e.g. 1750 = ER LandDefault) stays as it is: the player wants a short landing without running at once
-// there, as in ER. Standing and walking jumps keep the game's landing too.
+// there (player preference, not measured from ER recordings). Standing and walking jumps keep the game's landing too.
 constexpr int kLandRunAnim = 904, kLandDashAnim = 905;
 constexpr float kLandRunMinGroundSpeed = 2.8f;  // m/s before the jump (DSR walk < 2, run 4.15, sprint ~6)
 constexpr float kLandRunMinStick = 0.5f;
@@ -4437,11 +4437,11 @@ static void LandRunEnd(const char* why, bool endAnim, float blend) {
 
 // Sprint jump soon after a sprint landing (player test 2026-11-29): while our 905 plays the game's move state is not
 // sprint, so a jump pressed 0.2-0.5 s after the touchdown was the run jump 902 (4.8 m/s) and one after the hand-over
-// the full 900 (7.1 m/s): a window with a 1/3 shorter jump that ended in a step. As in ER (the player: right after a
-// landing the next jump cannot go as far, without any braking), the sprint jump is used and its horizontal speed
-// (root motion in ChrVelDetour, then the momentum sampled from it) rises smoothly from the run jump's share at the
-// touchdown to full at the hand-over (g_lrHoldMs).
-constexpr float kLandDashJumpMin = 0.67f;  // 902 / 900 horizontal clip speed (4.77 / 7.10 m/s)
+// the full 900 (7.1 m/s): a window with a 1/3 shorter jump that ended in a step. ER-inspired (player impression 29.11:
+// right after a landing the next jump cannot go as far, without braking; linear ramp tuned by test, not measured from
+// ER recordings): the sprint jump is used and its horizontal speed (root motion in ChrVelDetour, then the momentum
+// sampled from it) rises smoothly from the run jump's share at the touchdown to full at the hand-over (g_lrHoldMs).
+constexpr float kLandDashJumpMin = 0.67f;  // 902 / 900 horizontal clip speed ratio (4.77 / 7.10 m/s)
 static bool LandDashJumpScale(float* scale) {
     if (g_origJump || g_lrAnim != kLandDashAnim || !g_chrVelHooked) return false;
     if (!SprintKeyNow().Any() || StickMag() < kLandRunMinStick) return false;
@@ -4930,11 +4930,10 @@ static void HangRepairTick(void* p3) {
     g_rollEndAt = 0;
 }
 
-// --- Wolny chod w trakcie picia (jak w ER) ---------------------------------------------------
+// --- Wolny chod w trakcie picia (ER-inspired) ------------------------------------------------
 // Osie ruchu (klawiatura/pad) gra pobiera funkcjami 0x1A3700 i 0x1A3750 (zrodlo: DSROmniRoll;
 // zwracaja float w xmm0). W trakcie picia ograniczamy dlugosc wektora ruchu do kDrinkMoveCap -
-// gra sama wybiera wtedy wolny chod. Picie aktywne: od 7585/7588 na warstwie gornej (5) do -1 po
-// ostatniej czesci (7587/7588); bezpiecznik 5 s.
+// gra sama wybiera wtedy wolny chod (wartosc dobrana testem; W-22: ER 1.85 m/s vs mod 2.35 m/s).
 constexpr float kDrinkMoveCap = 0.45f;
 using AxisFn = float(__fastcall*)(void*);
 static AxisFn g_origAxisA = nullptr, g_origAxisB = nullptr;
@@ -4945,8 +4944,8 @@ static AxisFn g_origAxisA = nullptr, g_origAxisB = nullptr;
 // Walking picie idzie ChangeUpperBodyAnim, ktore omija obserwowany PlayAnim (0x37A040).
 // 7587 (odlozenie flaszki) trwa w TAE 2.63 s, ale od ~0.53 s mozna ja przerwac ruchem (JT11) -
 // po tym czasie zdejmujemy ograniczenie, zeby powrot do biegu/sprintu nie byl opozniony.
-// 2026-11-12: cancel windows of 7587 moved to ER times (movement from 0.30 s, tools\apply_estus_walk.py);
-// ER lifts its walk limit 0.30 s into the put-away animation as well.
+// 2026-11-12: cancel windows of 7587 moved to ER TAE times (ER 50111 / 50112, movement JT11 from 0.30 s,
+// tools\apply_estus_walk.py); walk limit lifted at the same 0.30 s mark.
 constexpr DWORD kDrinkEndReleaseMs = 300;
 constexpr DWORD kDrinkPartMaxMs = 3000;
 // 7586 (the sip) repeats with the same ID when the player chains drinks, so the value in ActionCtrl does not
@@ -5755,8 +5754,8 @@ static void TargetManagerApply(BYTE* m) {
     }
 }
 
-// v3.8d (test of v3.8c 17.11: range up to ~17 m OK, a kill now releases the lock - player: fine, as ER without
-// auto-lock - but at the new range limit the lock still jumped to another enemy). The manager update FUN_14040B0F0
+// v3.8d (test of v3.8c 17.11: range up to ~17 m OK, a kill now releases the lock - player 17.11: fine, matches ER's
+// "Auto Target: Off" behavior by design - but at the new range limit the lock still jumped to another enemy). The manager update FUN_14040B0F0
 // rates every candidate in range each frame (FUN_14040BE00, called at 0x14040BBBA) and takes the best; the current
 // target (flag 0x20) gets the top rating (3.37e38) while locked, but only while it is in range. Out of range it drops
 // out and the best other one wins: that is the switch. The manual switch (FUN_14040C2C0) only moves flag 0x20 to the
