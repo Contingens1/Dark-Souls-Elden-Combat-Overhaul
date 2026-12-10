@@ -5,12 +5,25 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
+| 1ze | **Przeskok stóp: po 5 zejść z krawędzi w trzech ustawieniach** | 10 min | teraz |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
+
+### 1ze. Przeskok stóp: powtórka z większą liczbą prób
+Poprzednio (1zc / 1zd) była jedna ocena na całą sesję, z zejściami i skokami razem, a w kodzie nie widać, czym przy zwykłym
+zejściu z krawędzi te ustawienia miałyby się różnić. Teraz oceniamy każde zejście osobno.
+- **Uruchom:** `GRACZ\uruchom\normal.bat`. Wybierz jedną niską półkę (spadek ok. 1–2 m) i schodź z niej zawsze tak samo:
+  **biegiem (nie sprintem), bez skoku**, prosto z krawędzi.
+- **Trzy rundy po 5 zejść,** między rundami wyjdź z gry i zmień `dist\mods\c0000_er_engine\bin\er_engine.ini`:
+  1. bez zmian;
+  2. na końcu pliku dopisz dwie linie `[Debug]` i `JumpOffMask=7`;
+  3. usuń te dwie linie, a w sekcji `[Original]` ustaw `Jump=1`. Po teście wróć do `Jump=0`.
+- **Po każdym zejściu, w którym widzisz przeskok stóp:** od razu F8. Bez przeskoku nic nie naciskaj.
+- **Oddajesz:** „1ze zrobiony” i w każdej rundzie, ile z 5 zejść miało przeskok.
 
 ### 9. Paczka 0.5.9: Seamless Co-op we dwoje
 Grasz z paczki, nie z `GRACZ\uruchom`. Oboje macie tę samą paczkę i tę samą wersję Seamless Co-op (SC).

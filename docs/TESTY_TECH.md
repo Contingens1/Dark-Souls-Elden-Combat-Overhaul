@@ -14,6 +14,12 @@ ramka exe = adres powrotu: `387212` (z `FUN_1403871e0`) albo `3886AE` (reset ani
 wołających `FUN_14037a490` (`39f3f0`, `39c400`, `39c850`, `39fcc0` obrót w miejscu, `3a0440`, `3a0900`).
 Zwykłe ataki też wołają reset (`3886AE`), więc wpisów będzie dużo; liczy się ścieżka przy zawieszeniach.
 
+1ze. **Powtórka masek (10.12, W-85).** `work\log_tools\mask_sessions.py <log> <od> <do>` liczy na sesję (linia `config:
+[Debug] JumpOffMask=N`; runda 1 nie ma tej linii, runda 3 ma `[Original] ... Jump=1`) zejścia (`NOWA animacja 1550
+warstwa 8`), skoki i znaczniki F8. Oczekiwane: 5 zejść na rundę. Jeśli przeskok jest w rundach 2 lub 3, maski nic nie
+rozstrzygają i przyczyny trzeba szukać poza kodem skoku (sonda warstw animacji per klatka po 1550). Jeśli w rundzie 1 jest
+zawsze, a w 2 i 3 nigdy, szukać kodu poza grupami (raport W-85, „Niesprawdzone”).
+
 1zd. **Wynik 1zc (07.12, gracz):** przeskoku nie ma tylko przy 7; przy 1, 2 i 4 jest. Więc przeskok robi więcej niż
 jedna grupa (każda z dwóch zostawionych wystarcza) albo ich połączenie. 1zd: maski 3 (włączona tylko grupa 4), 5
 (tylko 2), 6 (tylko 1) pokażą, które grupy same z siebie dają przeskok. Jeśli żadna, to przeskok wymaga połączenia
