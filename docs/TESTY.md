@@ -5,7 +5,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 1zf | **Przeskok stóp: oryginalne animacje spadania i gra bez moda** | 10 min | teraz |
+| 1zg | **Przeskok stóp: tylko oryginalna animacja spadania** | 5 min | teraz |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
@@ -13,14 +13,14 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 ## TERAZ
 
-### 1zf. Przeskok stóp: oryginalne animacje spadania i gra bez moda
-1ze (10.12): przeskok był we wszystkich trzech rundach, także z wyłączonym kodem skoku. W tamtych rundach animacje spadania i
-lądowania były jednak dalej z moda. Teraz sprawdzamy je i grę bez moda.
-- **Uruchom:** `GRACZ\uruchom\test_przeskok_stop.bat`, runda **4** (oryginalny skok razem z oryginalnymi animacjami
-  spadania i lądowania), potem **5** (gra bez moda, przez Steam; najlepiej Steam offline). Okna launchera nie zamykaj.
-- To samo miejsce co w 1ze (wysokość, przy której przeskok był widoczny), po 5 zejść biegiem, bez skoku.
-- **Po każdym zejściu z przeskokiem:** F8 (w rundzie 5 F8 nic nie zapisze, wtedy po prostu policz).
-- **Oddajesz:** w każdej rundzie, ile z 5 zejść miało przeskok i czy wyglądał tak samo jak w 1ze.
+### 1zg. Przeskok stóp: tylko oryginalna animacja spadania
+1zf (10.12): z oryginalnymi animacjami skoku, spadania i lądowania oraz w grze bez moda przeskoku nie ma. Podejrzana jest
+animacja spadania z ER: jej ułożenie nóg leży dalej od początku lądowania niż w oryginale. Teraz wszystko jest z moda
+(także zwykły kod skoku), wymieniona jest tylko ta jedna animacja.
+- **Uruchom:** `GRACZ\uruchom\test_przeskok_stop.bat`, runda **6**. Okna launchera nie zamykaj.
+- To samo miejsce co w 1ze, 5 zejść biegiem, bez skoku; **F8** po każdym zejściu z przeskokiem.
+- **Przy okazji:** 3 zwykłe skoki z biegu (nie sprint). Lot może wyglądać trochę inaczej niż zwykle, to oczekiwane.
+- **Oddajesz:** ile z 5 zejść miało przeskok; czy w skokach był przeskok albo coś nowego, dziwnego.
 
 ### 9. Paczka 0.5.9: Seamless Co-op we dwoje
 Grasz z paczki, nie z `GRACZ\uruchom`. Oboje macie tę samą paczkę i tę samą wersję Seamless Co-op (SC).

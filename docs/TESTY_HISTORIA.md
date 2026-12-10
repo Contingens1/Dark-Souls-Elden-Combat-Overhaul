@@ -4,6 +4,8 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 10.12, **1zf (rundy 4 i 5):** z oryginalnymi plikami skoku / spadania / lądowania (wariant z paczki 0.5.9) i w grze bez
+  moda przeskoku nie ma ani razu. Przyczyna jest w plikach animacji gracza z moda (1zg).
 - 10.12, **1ze (przeskok stóp przy zejściu z krawędzi, po zejściu osobno, F8):** przeskok we wszystkich rundach: zwykłej,
   maska 7 i `[Original] Jump=1` (najwyraźniejszy przy 3, przy masce 7 może trochę słabszy, niepewne). Przy niskich
   zejściach (ok. 1–2 m) go nie ma. Kod skoku w DLL nie jest przyczyną; animacje spadania i lądowania były z moda (1zf).
