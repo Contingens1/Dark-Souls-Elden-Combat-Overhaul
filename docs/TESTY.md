@@ -16,12 +16,10 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 ### 1ze. Przeskok stóp: powtórka z większą liczbą prób
 Poprzednio (1zc / 1zd) była jedna ocena na całą sesję, z zejściami i skokami razem, a w kodzie nie widać, czym przy zwykłym
 zejściu z krawędzi te ustawienia miałyby się różnić. Teraz oceniamy każde zejście osobno.
-- **Uruchom:** `GRACZ\uruchom\normal.bat`. Wybierz jedną niską półkę (spadek ok. 1–2 m) i schodź z niej zawsze tak samo:
-  **biegiem (nie sprintem), bez skoku**, prosto z krawędzi.
-- **Trzy rundy po 5 zejść,** między rundami wyjdź z gry i zmień `dist\mods\c0000_er_engine\bin\er_engine.ini`:
-  1. bez zmian;
-  2. na końcu pliku dopisz dwie linie `[Debug]` i `JumpOffMask=7`;
-  3. usuń te dwie linie, a w sekcji `[Original]` ustaw `Jump=1`. Po teście wróć do `Jump=0`.
+- **Uruchom:** `GRACZ\uruchom\test_przeskok_stop.bat`, wybierz rundę **1**, potem **2**, potem **3** (za każdym razem nowe
+  uruchomienie). Launcher sam ustawia konfigurację i przywraca zwykłą po zamknięciu gry; jego okna nie zamykaj.
+- Wybierz jedną niską półkę (spadek ok. 1–2 m) i w każdej rundzie schodź z niej 5 razy tak samo: **biegiem (nie
+  sprintem), bez skoku**, prosto z krawędzi.
 - **Po każdym zejściu, w którym widzisz przeskok stóp:** od razu F8. Bez przeskoku nic nie naciskaj.
 - **Oddajesz:** „1ze zrobiony” i w każdej rundzie, ile z 5 zejść miało przeskok.
 
