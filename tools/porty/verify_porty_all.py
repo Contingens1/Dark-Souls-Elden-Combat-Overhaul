@@ -49,6 +49,9 @@ def main() -> int:
     for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009")):
         chk(rid in rows and rows[rid]["spEffectID4"] == sp4, f"NpcParam {rid} present, spEffectID4 = {sp4} (got {rows.get(rid, {}).get('spEffectID4')})")
     chk(rows[472000]["hp"] == "1100" and rows[580000]["hp"] == "520", "hp of the ports as in the source (1100 / 520)")
+    chk(rows[472000]["superArmorDurability"] == "300" and rows[580000]["superArmorDurability"] == "200"
+        and rows[580000]["spEffectID0"] == "5333" and rows[580000]["spEffectID1"] == "5360",
+        "poise updated (Godfrey 300, Devonia 200 + boss SA effects 5333/5360)")
     chk(rows[472000]["itemLotId_1"] == "-1" and rows[580000]["itemLotId_1"] == "-1", "no loot (itemLotId_1 = -1)")
 
     for port, s in PORTS.items():
@@ -95,8 +98,12 @@ def main() -> int:
             on = [struct.unpack_from("<i", x)[0] for x in find(2006, 2)]
             chk(on == [w["sfx_entity"] for w in walls], f"{m}: light wall SFX spawned by the event ({len(walls)})")
             chk(len(find(2005, 3)) == 3 * len(walls), f"{m}: wall objects switched off, on, off ({3 * len(walls)} toggles)")
-            if s.get("spawn_delay"):
-                chk([struct.unpack("<f", x)[0] for x in find(1001, 0)] == [float(s["spawn_delay"])], f"{m}: wait {s['spawn_delay']} s before AI on")
+            exp_waits = [float(s[k]) for k in ("appear_delay", "ai_delay") if s.get(k)]
+            if not exp_waits and s.get("spawn_delay"):
+                exp_waits = [float(s["spawn_delay"])]
+            if exp_waits:
+                got_waits = [round(struct.unpack("<f", x)[0], 3) for x in find(1001, 0)]
+                chk(got_waits == [round(w, 3) for w in exp_waits], f"{m}: waits {exp_waits} s (got {got_waits})")
             if s.get("spawn_region"):
                 warps = [struct.unpack_from("<iBxxxiii", x) for x in find(2004, 40)]
                 chk(warps == [(s["entity"], 1, int(s["spawn_region"]), -1, PLAYER)], f"{m}: WarpCharacterAndCopyFloor to spawn region {s['spawn_region']}")

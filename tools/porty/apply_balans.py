@@ -27,6 +27,12 @@ PORTS = {
     "c4720": (472000, (472000, 472034), 7010),  # Godfrey, Anor Londo: vanilla enemies there use 7010
     "c5800": (580000, (580000, 580015), 7009),  # Devonia, Sen's Fortress: vanilla enemies there use 7009
 }
+# P-11 poise overrides (player decision 2026-12-10): boss-grade poise durability, recovery correction, and SA damage-anim effects.
+# Devonia previously had knight effects (spEffectID0=0, spEffectID1=5364) which allowed flinch on heavy hits even with poise > 0.
+POISE_DEFAULTS = {
+    "c4720": {"superArmorDurability": 300, "superArmorRecoverCorrection": -0.5},
+    "c5800": {"superArmorDurability": 200, "superArmorRecoverCorrection": -0.5, "spEffectID0": 5333, "spEffectID1": 5360},
+}
 ATK_FIELDS = ("atkPhys", "atkMag", "atkFire", "atkThun")
 
 
@@ -45,8 +51,9 @@ def _get(row, field: str):
     return next(c for c in row.Cells if str(c.Def.InternalName) == field).Value
 
 
-def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict, atk_factor: dict, souls: dict) -> dict:
-    sf = load_soulsformats()
+def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict, atk_factor: dict, souls: dict,
+                 poise: dict | None = None, sf_dir: Path | None = None) -> dict:
+    sf = load_soulsformats(str(sf_dir) if sf_dir else None)
     src = read_binder(sf.BND3, str(src_path))
     base = read_binder(sf.BND3, str(in_path))
     report: dict = {"in": str(in_path), "out": str(out_path), "ports": {}}
@@ -70,14 +77,22 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
         _set(sf, b, "hp", hp)
         if port in souls:
             _set(sf, b, "getSoul", souls[port])
+        p_cfg = dict(POISE_DEFAULTS.get(port, {}))
+        if poise and port in poise:
+            p_cfg["superArmorDurability"] = int(poise[port])
+        for pf, pv in p_cfg.items():
+            _set(sf, b, pf, pv)
         n = 0
         for rid in range(lo, hi + 1):
             if rid in base_atk and rid in src_atk:
                 for f in ATK_FIELDS:
                     _set(sf, base_atk[rid], f, int(round(int(_get(src_atk[rid], f)) * atk_factor.get(port, 1.0))))
                 n += 1
-        report["ports"][port] = {"sp4": area_sp, "hp": hp, "getSoul": int(_get(b, "getSoul")), "atk_rows": n,
-                                 "atk_factor": atk_factor.get(port, 1.0)}
+        report["ports"][port] = {"sp4": area_sp, "hp": hp, "getSoul": int(_get(b, "getSoul")),
+                                 "poise": int(_get(b, "superArmorDurability")),
+                                 "sa_rec": round(float(_get(b, "superArmorRecoverCorrection")), 2),
+                                 "sp0": int(_get(b, "spEffectID0")), "sp1": int(_get(b, "spEffectID1")),
+                                 "atk_rows": n, "atk_factor": atk_factor.get(port, 1.0)}
 
     bf_npc.Bytes = to_memory(bp_npc.Write())
     bf_atk.Bytes = to_memory(bp_atk.Write())
@@ -95,15 +110,19 @@ def main() -> int:
     ap.add_argument("--in", dest="in_path", type=Path, required=True)
     ap.add_argument("--out", dest="out_path", type=Path, required=True)
     ap.add_argument("--src", type=Path, default=DEFAULT_SRC)
+    ap.add_argument("--sf-dir", type=Path, default=None)
     for p in PORTS:
         ap.add_argument(f"--hp-factor-{p}", type=float, default=1.0)
         ap.add_argument(f"--atk-factor-{p}", type=float, default=1.0)
         ap.add_argument(f"--souls-{p}", type=int, default=None)
+        ap.add_argument(f"--poise-{p}", type=int, default=None)
     a = ap.parse_args()
     hpf = {p: getattr(a, f"hp_factor_{p}") for p in PORTS}
     atkf = {p: getattr(a, f"atk_factor_{p}") for p in PORTS}
     souls = {p: getattr(a, f"souls_{p}") for p in PORTS if getattr(a, f"souls_{p}") is not None}
-    print(json.dumps(apply_balans(a.in_path, a.out_path, a.src, hpf, atkf, souls), indent=2))
+    poise = {p: getattr(a, f"poise_{p}") for p in PORTS if getattr(a, f"poise_{p}") is not None}
+    print(json.dumps(apply_balans(a.in_path, a.out_path, a.src, hpf, atkf, souls, poise=poise,
+                                  sf_dir=a.sf_dir.resolve() if a.sf_dir else None), indent=2))
     return 0
 
 

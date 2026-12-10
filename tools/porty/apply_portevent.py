@@ -71,14 +71,17 @@ def build_event(sf, s: dict):
         add(ins(sf, 3, 0, struct.pack("<bBBxi", 1, 1, 0, int(bonfire))))          # IF Event Flag (group 1): bonfire lit
     add(ins(sf, 3, 2, struct.pack("<bBxxii", 1, 1, PLAYER, region)))              # IF In/Outside Area (group 1): player inside
     add(ins(sf, 0, 0, struct.pack("<bBbx", 0, 1, 1)))                             # IF Condition Group: main <- group 1
+    walls_on()
+    appear_delay = float(s.get("appear_delay", 0.0))
+    if appear_delay > 0:
+        add(ins(sf, 1001, 0, struct.pack("<f", appear_delay)))                    # Wait Fixed Time: wall up, boss not spawned yet
     if s.get("spawn_region"):
         add(ins(sf, 2004, 40, struct.pack("<iBxxxiii", ent, 1, int(s["spawn_region"]), -1, PLAYER)))  # Warp + copy floor (collision) from the player
     if hidden:
         add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 1)))                      # enabled
-    walls_on()
-    delay = float(s.get("spawn_delay", 0.0))
-    if delay > 0:
-        add(ins(sf, 1001, 0, struct.pack("<f", delay)))                           # Wait Fixed Time: the boss stands there, AI still off
+    ai_delay = float(s.get("ai_delay", s.get("spawn_delay", 0.0)))
+    if ai_delay > 0:
+        add(ins(sf, 1001, 0, struct.pack("<f", ai_delay)))                        # Wait Fixed Time: the boss stands there, AI still off
     add(ins(sf, 2004, 1, struct.pack("<iBxxx", ent, 1)))                          # AI enabled
     add(ins(sf, 2003, 11, struct.pack("<bxxxihh", 1, ent, 0, int(s["name_id"])))) # Display Boss Health Bar, slot 0
     add(ins(sf, 4, 0, struct.pack("<bxxxiBxxx", 0, ent, 1)))                      # IF Character Dead (main group)
@@ -90,9 +93,9 @@ def build_event(sf, s: dict):
     return ev
 
 
-def apply_event(port: str, in_path: Path, out_path: Path) -> dict:
+def apply_event(port: str, in_path: Path, out_path: Path, sf_dir: Path | None = None) -> dict:
     s = PORTS[port]
-    sf = load_soulsformats()
+    sf = load_soulsformats(str(sf_dir) if sf_dir else None)
     em = read_file(sf.EMEVD, str(in_path))
     eid = int(s["event_base"])
     for e in list(em.Events):  # rebuild: the result does not depend on a previous run
@@ -124,8 +127,9 @@ def main() -> int:
     ap.add_argument("--port", required=True, choices=sorted(PORTS))
     ap.add_argument("--in", dest="in_path", type=Path, required=True)
     ap.add_argument("--out", dest="out_path", type=Path, required=True)
+    ap.add_argument("--sf-dir", type=Path, default=None)
     a = ap.parse_args()
-    print(json.dumps(apply_event(a.port, a.in_path.resolve(), a.out_path.resolve()), indent=2))
+    print(json.dumps(apply_event(a.port, a.in_path.resolve(), a.out_path.resolve(), a.sf_dir.resolve() if a.sf_dir else None), indent=2))
     return 0
 
 
