@@ -203,7 +203,7 @@ static void Report(bool ok, bool on, const char* fmt, ...) {
     if (!ok) BeepAsync(200, 300); else BeepAsync(on ? 1400 : 600, 90);
 }
 
-// Visit the player and every EnemyIns of WorldChrMan (same walk as ScanEnemyAggro).
+// Visit every EnemyIns of WorldChrMan (vtEnemy only; same walk as ScanEnemyAggro).
 template <class F> static int ForEachEnemy(F fn) {
     int n = 0;
     __try {

@@ -329,7 +329,6 @@ static BYTE* AnimLayerRecord(void* ctx, int layer);  // below (jump attack secti
 static void AirAttackAfterPlayAnim(int anim, int layer);  // nizej: ladowanie po tym, jak gra konczy atak
 static bool g_airAtkMoveLock = false;   // recovery po ladowaniu ataku z wyskoku: osie ruchu = 0
 static float g_axis[2] = {};           // ostatnie osie ruchu (hook 0x1A3700/0x1A3750)
-static void DrinkDiffProbe(bool itemRequestedNow);  // nizej, sonda roznicowa pamieci
 
 // Sonda uzycia przedmiotu: flaga +0x92 (zadanie uzycia przedmiotu, sonda 2026-11-11).
 constexpr int kItemFlag = 0x92;
@@ -377,7 +376,7 @@ static bool g_omniRollOn = true;         // F5 (diag) / er_engine.ini [Roll] Omn
 static BYTE* ChrPosData();               // defined below in AirControl section
 static BYTE* g_inputCtx = nullptr;       // local player's input ctx (0x396860)
 static void* g_playerAnimCtx = nullptr;  // local player's PlayAnim ctx (g_inputCtx + 0x3A0)
-static bool g_attackFaceOn = false;    // [Roll] AttackFaceTarget (test): attack after a locked-on roll faces the target
+static bool g_attackFaceOn = true;     // [Roll] AttackFaceTarget (test): attack after a locked-on roll faces the target
 static void AttackFaceOnRollStart();   // below ScanEnemyAggro
 static float g_omniLastStickYaw = 0.0f;
 static DWORD g_omniLastStickAt = 0;
@@ -468,7 +467,7 @@ static void OmniApplyYawNow(float yaw) {
     }
 }
 
-// --- Sprint while locked on (as in ER) ----------------------------------------------------------
+// --- Sprint while locked on (ER-inspired) -------------------------------------------------------
 // Vanilla (FUN_140398920, branch LAB_140398fa8): with a lock-on target the game raises a side/back roll
 // (+0x94..0x96) the moment the roll/sprint key goes down, so holding the key can never become a sprint in
 // those directions; only "forward" waits for the key release. Here the roll raised while the key is held is
@@ -537,7 +536,7 @@ static void LockOnSprintPostInput(BYTE* ctx, float dt, void* p3) {
         stamina, roll ? "roll" : "no roll");
 }
 
-// --- Sprint in any direction while locked on, as in ER ([Roll] LockOnSprintFree, v3 2026-11-16, default 0) ----------
+// --- Sprint in any direction while locked on (ER-inspired; turn/floor values tuned by tests 16-17.11, not measured in ER) ---
 // Ghidra (notes: docs/nieoficjalne/PLAN_SPRINT_NAMIERZENIE.md): the locomotion controller (ChrCtrl+0x1A8, update
 // FUN_1403a5030) plays the sprint clip only when the move direction against the facing is "forward" (+0x13C == 0), the
 // run speed is reached, the sprint flag (copied from input ctx+0x1E4 by FUN_140378d00) is on and its ramp timer (+0x1B8)
@@ -552,7 +551,7 @@ static void LockOnSprintPostInput(BYTE* ctx, float dt, void* p3) {
 //   turn out - sprint over (key up, stick released): the DLL turns the character back to the target at
 //              LockOnSprintTurnOut and hands it to the game within 5 deg.
 // A main animation (roll, attack, hit, jump), an item, losing the target or leaving the ground ends it at once.
-static bool g_lockSprintFreeOn = false;  // er_engine.ini [Roll] LockOnSprintFree
+static bool g_lockSprintFreeOn = true;   // er_engine.ini [Roll] LockOnSprintFree
 static float g_lockSprintTurnIn = 540.f;   // [Roll] LockOnSprintTurnIn (deg/s)
 static float g_lockSprintTurnOut = 720.f;  // [Roll] LockOnSprintTurnOut (deg/s)
 static float g_lockSprintAlign = 30.f;     // [Roll] LockOnSprintAlign (deg): sprint allowed within this angle
@@ -575,8 +574,8 @@ static DWORD g_lockSprintTurnStartMs = 200;   // [Roll] LockOnSprintTurnStart (m
 //   the horizontal velocity the game computed (FUN_1402bbe40, hook ChrVelDetour) to at least the speed at the turn
 //   start (at most kLsFloorRunCap), rising to kLsFloorSprint after the sprint starts. It only lifts, never slows, and
 //   points along the stick.
-static float g_lockSprintBackAngle = 0.f;     // [Roll] LockOnSprintBackAngle (deg; the code default = v3.1)
-static bool g_lockSprintSpeedHold = false;    // [Roll] LockOnSprintSpeedHold
+static float g_lockSprintBackAngle = 120.f;   // [Roll] LockOnSprintBackAngle (deg)
+static bool g_lockSprintSpeedHold = true;     // [Roll] LockOnSprintSpeedHold
 constexpr float kLsFloorRunCap = 4.2f, kLsFloorSprint = 5.5f, kLsFloorRamp = 6.f;  // m/s, m/s, m/s^2
 constexpr DWORD kLsFloorSprintMs = 450;
 static float g_lsFloor = 0.f;                 // m/s, 0 = off (read by ChrVelDetour in the physics step)
@@ -599,7 +598,7 @@ static float g_lsFloorGameMin = -1.f;         // diag: lowest speed the game wan
 // and lets the switch through once the facing is within kLsSwitchAngle of the target: a forward lock-on in the next
 // frame, otherwise in the turn back to the target after the sprint. Every switch the setter makes during a sprint
 // keeps the ramp it clears.
-static bool g_lockSprintLockGuard = false;    // [Roll] LockOnSprintLockGuard
+static bool g_lockSprintLockGuard = true;     // [Roll] LockOnSprintLockGuard
 // v3.4 test (16.11 night): sprint on lock-on OK; the switch let through at 71 deg still got the turn clip (a roll
 // pressed then waited 469 ms in the queue), and a forward lock-on flip-flopped (let through, held again next frame,
 // ~0.3 s). v3.5: let through only near the target, one deferral per lock-on, turn back after an action.
@@ -631,13 +630,13 @@ static DWORD g_lsIdleAt = 0;       // tick of the last return to idle (diag: loc
 // puts the game's values back. Nothing is skipped (v3.3 hung) and ChrCtrl+0x1B0 is never written (v3.6 hung).
 // Window: the stick held and either within LockOnTurnClipWindow ms of a movement mode switch (ChrCtrl+0x21D, lock-on /
 // lock-off) made with the stick held, or while the DLL holds the lock switch back (v3.5) or runs its sprint turn.
-static bool g_lockTurnClipOff = false;        // [Roll] LockOnTurnClipOff
+static bool g_lockTurnClipOff = true;         // [Roll] LockOnTurnClipOff
 static DWORD g_lockTurnClipWindowMs = 800;    // [Roll] LockOnTurnClipWindow
-static bool g_lockTargetGuard = false;        // [Roll] LockOnTargetGuard (v3.8, see TargetSetDetour)
-static float g_lockRange = 0.f;               // [Roll] LockOnRange (m, v3.8c; 0 = the game's 15 m)
+static bool g_lockTargetGuard = true;         // [Roll] LockOnTargetGuard (v3.8d, see TgtScoreDetour)
+static float g_lockRange = 20.f;              // [Roll] LockOnRange (m, v3.8c; 0 = the game's 15 m)
 static unsigned long long g_camIgnoreLayers = 0;  // [Camera] IgnoreLayers (bit per collision layer, see CamCastDetour)
 static bool g_camProbe = false;               // [Camera] CollisionProbe (dev builds: log the layer the camera hits)
-static bool g_camPushOut = true;              // [Camera] PushOut (0 = no push-out spheres, see PatchCamPushOut)
+static bool g_camPushOut = false;             // [Camera] PushOut (0 = no push-out spheres, see PatchCamPushOut)
 static int g_fallDamagePct = 75;              // [Fall] DamagePercent (player fall damage, % of the game's, see SetFallDamage)
 static int g_fallDeathHeight = 26;            // [Fall] DeathHeight (m, the game's 20; player and enemies)
 static void TargetGuardTick();                // below, with the lock target guard hooks
@@ -667,31 +666,31 @@ static DWORD g_lsDllActiveAt = 0;             // tick the DLL's sprint states (g
 static bool g_tcFromDll = false;              // the last mode switch came during the DLL's sprint states
 constexpr DWORD kTcStickKeepMs = 150, kTcDllRecentMs = 200;
 static int g_tcUturnsOff = 0;                 // diag: large-turn answers turned off since the last log line
-static bool g_landStartTimeOn = false;   // er_engine.ini [Jump] LandStartTime (jump attack section)
-static float g_landBlendSec = 0.f;       // [Jump] LandBlend (ms): swing -> landing pose blend, 0 = the game's 0.03 s
-static float g_landSpeedCap = 0.f;       // [Jump] LandSpeedCap (m/s): horizontal speed cap after touchdown, 0 = off
-static bool g_fallSpeedFromGround = false;  // [Jump] FallSpeedFromGround: fall momentum <= speed before the jump
-static float g_landEndBlendSec = -1.f;   // [Jump] LandEndBlend (ms): blend when the landing ends (-1 = the game's)
+static bool g_landStartTimeOn = true;    // er_engine.ini [Jump] LandStartTime (jump attack section)
+static float g_landBlendSec = 0.30f;     // [Jump] LandBlend (ms): swing -> landing pose blend, 0 = the game's 0.03 s
+static float g_landSpeedCap = 5.f;       // [Jump] LandSpeedCap (m/s): horizontal speed cap after touchdown, 0 = off
+static bool g_fallSpeedFromGround = true;   // [Jump] FallSpeedFromGround: fall momentum <= speed before the jump
+static float g_landEndBlendSec = 0.20f;  // [Jump] LandEndBlend (ms): blend when the landing ends (-1 = the game's)
 // [Jump] LandToRun (test 2026-11-15): after a run / sprint jump the DLL plays the ER landing into a run / sprint
 // (904 / 905, tools/add_land_anims.py) instead of letting the game restart the locomotion from a standstill.
-static bool g_landRunOn = false;
-static float g_landRunStartSec = 0.15f, g_landDashStartSec = 0.30f;  // clip time to start from (run / sprint speed)
+static bool g_landRunOn = true;
+static float g_landRunStartSec = 0.f, g_landDashStartSec = 0.f;      // clip time to start from (run / sprint speed)
 static DWORD g_landRunHoldMs = 450, g_landDashHoldMs = 500;          // hand-over to the game's locomotion
-static float g_landRunBlendInSec = 0.10f, g_landRunBlendOutSec = 0.20f;
-static DWORD g_landRunRootHoldMs = 130;  // [Jump] LandRunRootHold: velocity set by the DLL while the landing blends in
+static float g_landRunBlendInSec = 0.35f, g_landRunBlendOutSec = -1.f;
+static DWORD g_landRunRootHoldMs = 0;    // [Jump] LandRunRootHold: velocity set by the DLL while the landing blends in
 static bool g_landDropBridge = false;    // [Jump] LandDropBridge: speed bridge after the hand-over (see g_lrBridge)
 static float g_landSmoothStep = 0.f;     // [Jump] LandSmoothRate (cm/s per physics step, 0 = off): see g_lrBridge
-static bool g_landKeepOnGameEnd = false; // [Jump] LandKeepOnGameEnd: see LandRunOnPlayAnim
+static bool g_landKeepOnGameEnd = true;  // [Jump] LandKeepOnGameEnd: see LandRunOnPlayAnim
 // [Jump] JumpClipToEnd (test 2026-11-15, needs JT27 ending before the clip's braking frames: 900 0.64 s, 901 0.76 s,
 // 902 0.72 s since 2026-11-30 (was 0.64, cut the clip's fast descent); tools/set_jump_gravity.py --jt27-end): the ER
 // jump clip plays to its end instead of being cut at 0.65 s; its last pose is the first pose of the ER flight loop.
-static bool g_jumpClipToEnd = false;
+static bool g_jumpClipToEnd = true;
 // [Jump] AirTurnSpeed (deg/s, 0 = off; player report 2026-11-15: on a long jump down the stick stops working ~0.8 s in):
 // the fall momentum follows the facing, and DSR turns the character only while the jump clip plays (its fall loops
 // 1500 / 1550 have no turning). ER turns in the air all the time: SetTurnSpeed (TAE 224) 60 deg/s over the whole
 // Jump_Loop 202040 and FallLoop 004000. With the switch on, after the jump clip the DLL turns the character toward the
 // stick (world direction from the input ctx, as OmniRoll) at this rate.
-static float g_airTurnSpeed = 0.f;
+static float g_airTurnSpeed = 60.f;
 
 static BYTE* LockTargetChr(void* p3) {
     if (!p3) return nullptr;
@@ -825,10 +824,10 @@ static void OmniRollOnPlayAnim(void* ctx, int anim, int layer, int a6) {
 
 static bool g_freeStaminaOn = true;  // [Stamina] FreeOutOfCombat (see FreeStaminaTick)
 static bool g_hangRepairOn = true;   // [Fixes] HangRepair (see HangRepairTick)
-static bool g_hangRepairV2On = false;  // [Fixes] HangRepairV2 (test): silent move-flag drops, faster repair
+static bool g_hangRepairV2On = true;   // [Fixes] HangRepairV2 (test): silent move-flag drops, faster repair
 static bool g_itemHitCancelOn = true;  // [Items] HitCancelsItem (see ItemUpperOnPlayAnim)
-static bool g_pickupMoveOn = false;    // [Items] PickupWhileMoving (see PickupOnPlayAnim)
-static int g_drinkStageBlendMs = -1;   // [Items] DrinkStageBlend (see DrinkStageAfterPlayAnim), -1 = the game's
+static bool g_pickupMoveOn = true;     // [Items] PickupWhileMoving (see PickupOnPlayAnim)
+static int g_drinkStageBlendMs = 0;    // [Items] DrinkStageBlend (see DrinkStageAfterPlayAnim), -1 = the game's
 // [Original] (since 0.5.8, launcher "przywróć oryginał" switches): 1 = the whole feature as in the game. The DLL part
 // is switched off here; the game files of Estus and the jump come from files\player\<variant> chosen by Setup.ps1.
 static bool g_origEstus = false;        // [Original] Estus: drinking standing, full body (no upper-body logic)
@@ -851,7 +850,7 @@ static float g_jumpFallG = 16.f;
 // take-off to the end of its fall (a short hang at the apex, then 6-7 m/s down, as in Elden Ring: W-59), 0 = the
 // clip only up to the apex, then the FallGravity parabola (the behaviour of 0.5.8 before this).
 static bool g_jumpFallCurve = true;
-static int g_jumpReleaseMs = 400;       // [Jump] ReleaseBrake: ms from full horizontal speed down to ReleaseKeep (stick released)
+static int g_jumpReleaseMs = 0;         // [Jump] ReleaseBrake: ms down to ReleaseKeep; W-22: ER does not brake, off by default
 static float g_jumpReleaseKeep = 0.4f;  // [Jump] ReleaseKeep: share of a run / sprint jump's speed kept with the stick released
 // [Jump] TakeoffDip (2026-12-05, W-29): the ER clips 900-902 first drop the root ~0.3 m (crouch) and lift off when it
 // is back at 0 (~0.233 s; ER 0.21 s, peak 1.13 m). In DSR the ground blocks the drop, so the clip's rise started from
@@ -938,29 +937,29 @@ static void LoadConfigIni() {
     g_lockSprintOn = GetPrivateProfileIntA("Roll", "LockOnSprint", 1, iniPath) != 0;
     g_freeStaminaOn = GetPrivateProfileIntA("Stamina", "FreeOutOfCombat", 1, iniPath) != 0;
     g_itemHitCancelOn = GetPrivateProfileIntA("Items", "HitCancelsItem", 1, iniPath) != 0;
-    g_pickupMoveOn = GetPrivateProfileIntA("Items", "PickupWhileMoving", 0, iniPath) != 0;
-    g_drinkStageBlendMs = GetPrivateProfileIntA("Items", "DrinkStageBlend", -1, iniPath);
+    g_pickupMoveOn = GetPrivateProfileIntA("Items", "PickupWhileMoving", 1, iniPath) != 0;
+    g_drinkStageBlendMs = GetPrivateProfileIntA("Items", "DrinkStageBlend", 0, iniPath);
     Log("config: PickupWhileMoving=%d DrinkStageBlend=%d ms", g_pickupMoveOn ? 1 : 0, g_drinkStageBlendMs);
 #if ER_DIAG != 0
     g_debugPanelOn = GetPrivateProfileIntA("Debug", "Panel", ER_DIAG == 1 ? 1 : 0, iniPath) != 0;
     Log("config: [Debug] Panel=%d (Ctrl+Alt+digit test panel)", g_debugPanelOn ? 1 : 0);
 #endif
     g_hangRepairOn = GetPrivateProfileIntA("Fixes", "HangRepair", 1, iniPath) != 0;
-    g_hangRepairV2On = GetPrivateProfileIntA("Fixes", "HangRepairV2", 0, iniPath) != 0;
-    g_attackFaceOn = GetPrivateProfileIntA("Roll", "AttackFaceTarget", 0, iniPath) != 0;
-    g_lockSprintFreeOn = GetPrivateProfileIntA("Roll", "LockOnSprintFree", 0, iniPath) != 0;
+    g_hangRepairV2On = GetPrivateProfileIntA("Fixes", "HangRepairV2", 1, iniPath) != 0;
+    g_attackFaceOn = GetPrivateProfileIntA("Roll", "AttackFaceTarget", 1, iniPath) != 0;
+    g_lockSprintFreeOn = GetPrivateProfileIntA("Roll", "LockOnSprintFree", 1, iniPath) != 0;
     g_lockSprintTurnIn = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintTurnIn", 540, iniPath));
     g_lockSprintTurnOut = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintTurnOut", 720, iniPath));
     g_lockSprintAlign = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintAlign", 30, iniPath));
     g_lockSprintTurnAccel = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintTurnAccel", 4000, iniPath));
     g_lockSprintTurnStartMs = GetPrivateProfileIntA("Roll", "LockOnSprintTurnStart", 200, iniPath);
-    g_lockSprintBackAngle = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintBackAngle", 0, iniPath));
-    g_lockSprintSpeedHold = GetPrivateProfileIntA("Roll", "LockOnSprintSpeedHold", 0, iniPath) != 0;
-    g_lockSprintLockGuard = GetPrivateProfileIntA("Roll", "LockOnSprintLockGuard", 0, iniPath) != 0;
-    g_lockTurnClipOff = GetPrivateProfileIntA("Roll", "LockOnTurnClipOff", 0, iniPath) != 0;
+    g_lockSprintBackAngle = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintBackAngle", 120, iniPath));
+    g_lockSprintSpeedHold = GetPrivateProfileIntA("Roll", "LockOnSprintSpeedHold", 1, iniPath) != 0;
+    g_lockSprintLockGuard = GetPrivateProfileIntA("Roll", "LockOnSprintLockGuard", 1, iniPath) != 0;
+    g_lockTurnClipOff = GetPrivateProfileIntA("Roll", "LockOnTurnClipOff", 1, iniPath) != 0;
     g_lockTurnClipWindowMs = GetPrivateProfileIntA("Roll", "LockOnTurnClipWindow", 800, iniPath);
-    g_lockTargetGuard = GetPrivateProfileIntA("Roll", "LockOnTargetGuard", 0, iniPath) != 0;
-    g_lockRange = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnRange", 0, iniPath));
+    g_lockTargetGuard = GetPrivateProfileIntA("Roll", "LockOnTargetGuard", 1, iniPath) != 0;
+    g_lockRange = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnRange", 20, iniPath));
     Log("config: LockOnTargetGuard=%d LockOnRange=%.0f m", g_lockTargetGuard ? 1 : 0, g_lockRange);
     {
         underside::LoadConfig(iniPath);
@@ -976,7 +975,7 @@ static void LoadConfigIni() {
             }
         }
         g_camProbe = kDevDiag && GetPrivateProfileIntA("Camera", "CollisionProbe", 0, iniPath) != 0;
-        g_camPushOut = GetPrivateProfileIntA("Camera", "PushOut", 1, iniPath) != 0;
+        g_camPushOut = GetPrivateProfileIntA("Camera", "PushOut", 0, iniPath) != 0;
         Log("config: [Camera] IgnoreLayers=%s (mask %016llX) CollisionProbe=%d PushOut=%d", buf, g_camIgnoreLayers,
             g_camProbe ? 1 : 0, g_camPushOut ? 1 : 0);
     }
@@ -997,36 +996,36 @@ static void LoadConfigIni() {
         g_lockSprintTurnIn, g_lockSprintTurnOut, g_lockSprintAlign, g_lockSprintTurnAccel, g_lockSprintTurnStartMs,
         g_lockSprintBackAngle, g_lockSprintSpeedHold ? 1 : 0, g_lockSprintLockGuard ? 1 : 0, g_lockTurnClipOff ? 1 : 0,
         g_lockTurnClipWindowMs);
-    g_landStartTimeOn = GetPrivateProfileIntA("Jump", "LandStartTime", 0, iniPath) != 0;
-    g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 0, iniPath) / 1000.f;
-    g_landSpeedCap = static_cast<float>(GetPrivateProfileIntA("Jump", "LandSpeedCap", 0, iniPath));
-    g_fallSpeedFromGround = GetPrivateProfileIntA("Jump", "FallSpeedFromGround", 0, iniPath) != 0;
+    g_landStartTimeOn = GetPrivateProfileIntA("Jump", "LandStartTime", 1, iniPath) != 0;
+    g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 300, iniPath) / 1000.f;
+    g_landSpeedCap = static_cast<float>(GetPrivateProfileIntA("Jump", "LandSpeedCap", 5, iniPath));
+    g_fallSpeedFromGround = GetPrivateProfileIntA("Jump", "FallSpeedFromGround", 1, iniPath) != 0;
     Log("config: FallSpeedFromGround=%d", g_fallSpeedFromGround ? 1 : 0);
     {
-        int ms = GetPrivateProfileIntA("Jump", "LandEndBlend", -1, iniPath);
+        int ms = GetPrivateProfileIntA("Jump", "LandEndBlend", 200, iniPath);
         g_landEndBlendSec = ms < 0 ? -1.f : ms / 1000.f;
         Log("config: LandEndBlend=%d ms", ms);
     }
     Log("config: LandStartTime=%d LandBlend=%.0f ms LandSpeedCap=%.0f m/s", g_landStartTimeOn ? 1 : 0,
         g_landBlendSec * 1000.f, g_landSpeedCap);
-    g_landRunOn = GetPrivateProfileIntA("Jump", "LandToRun", 0, iniPath) != 0;
-    g_landRunStartSec = GetPrivateProfileIntA("Jump", "LandRunStart", 150, iniPath) / 1000.f;
-    g_landDashStartSec = GetPrivateProfileIntA("Jump", "LandDashStart", 300, iniPath) / 1000.f;
+    g_landRunOn = GetPrivateProfileIntA("Jump", "LandToRun", 1, iniPath) != 0;
+    g_landRunStartSec = GetPrivateProfileIntA("Jump", "LandRunStart", 0, iniPath) / 1000.f;
+    g_landDashStartSec = GetPrivateProfileIntA("Jump", "LandDashStart", 0, iniPath) / 1000.f;
     g_landRunHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunHold", 450, iniPath));
     g_landDashHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandDashHold", 500, iniPath));
-    g_landRunBlendInSec = GetPrivateProfileIntA("Jump", "LandRunBlendIn", 100, iniPath) / 1000.f;
+    g_landRunBlendInSec = GetPrivateProfileIntA("Jump", "LandRunBlendIn", 350, iniPath) / 1000.f;
     // signed: -1000 = -1.0, the value the game itself passes when it ends layers 7/23 (GetPrivateProfileInt is UINT)
-    g_landRunBlendOutSec = static_cast<int>(GetPrivateProfileIntA("Jump", "LandRunBlendOut", 200, iniPath)) / 1000.f;
-    g_landRunRootHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunRootHold", 130, iniPath));
+    g_landRunBlendOutSec = static_cast<int>(GetPrivateProfileIntA("Jump", "LandRunBlendOut", -1000, iniPath)) / 1000.f;
+    g_landRunRootHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunRootHold", 0, iniPath));
     g_landDropBridge = GetPrivateProfileIntA("Jump", "LandDropBridge", 0, iniPath) != 0;
     g_landSmoothStep = GetPrivateProfileIntA("Jump", "LandSmoothRate", 0, iniPath) / 100.f;
-    g_landKeepOnGameEnd = GetPrivateProfileIntA("Jump", "LandKeepOnGameEnd", 0, iniPath) != 0;
-    g_jumpClipToEnd = GetPrivateProfileIntA("Jump", "JumpClipToEnd", 0, iniPath) != 0;
+    g_landKeepOnGameEnd = GetPrivateProfileIntA("Jump", "LandKeepOnGameEnd", 1, iniPath) != 0;
+    g_jumpClipToEnd = GetPrivateProfileIntA("Jump", "JumpClipToEnd", 1, iniPath) != 0;
     Log("config: LandRunRootHold=%lu ms LandDropBridge=%d LandSmoothRate=%.2f m/s per step LandKeepOnGameEnd=%d "
         "JumpClipToEnd=%d",
         g_landRunRootHoldMs, g_landDropBridge ? 1 : 0, g_landSmoothStep, g_landKeepOnGameEnd ? 1 : 0,
         g_jumpClipToEnd ? 1 : 0);
-    g_airTurnSpeed = static_cast<float>(GetPrivateProfileIntA("Jump", "AirTurnSpeed", 0, iniPath));
+    g_airTurnSpeed = static_cast<float>(GetPrivateProfileIntA("Jump", "AirTurnSpeed", 60, iniPath));
     Log("config: AirTurnSpeed=%.0f deg/s", g_airTurnSpeed);
     Log("config: LandToRun=%d start %.2f/%.2f s, hold %lu/%lu ms, blend in %.2f out %.2f s", g_landRunOn ? 1 : 0,
         g_landRunStartSec, g_landDashStartSec, g_landRunHoldMs, g_landDashHoldMs, g_landRunBlendInSec, g_landRunBlendOutSec);
@@ -1038,8 +1037,8 @@ static void LoadConfigIni() {
     g_jumpAirModeOn = GetPrivateProfileIntA("Jump", "AirMode", 1, iniPath) != 0;
     g_jumpFallG = static_cast<float>(GetPrivateProfileIntA("Jump", "FallGravity", 16, iniPath));
     if (g_jumpFallG < 0.f || g_jumpFallG > 40.f) g_jumpFallG = 16.f;
-    g_jumpReleaseMs = GetPrivateProfileIntA("Jump", "ReleaseBrake", 400, iniPath);
-    if (g_jumpReleaseMs < 0 || g_jumpReleaseMs > 5000) g_jumpReleaseMs = 400;
+    g_jumpReleaseMs = GetPrivateProfileIntA("Jump", "ReleaseBrake", 0, iniPath);
+    if (g_jumpReleaseMs < 0 || g_jumpReleaseMs > 5000) g_jumpReleaseMs = 0;
     {
         int keep = GetPrivateProfileIntA("Jump", "ReleaseKeep", 40, iniPath);
         g_jumpReleaseKeep = (keep < 0 || keep > 100 ? 40 : keep) / 100.f;
@@ -2439,7 +2438,6 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
         g_lastItemReq = GetTickCount();
         Log("[%7lu ms] zadanie uzycia przedmiotu (+0x92)", g_lastItemReq - g_t0);
     }
-    if (kDiag) DrinkDiffProbe(itemNow);
     char line[512];
     int len = 0;
     for (int i = 0; i < static_cast<int>(sizeof(g_prevFlags)); ++i) {
@@ -2465,12 +2463,7 @@ static void* g_jumpAnimCtx = nullptr;   // ctx PlayAnim z momentu podmiany skoku
 static int g_jumpAnimArg6 = 0;          // a6 z wywolania skoku (bity float -1.0)
 static bool g_jumpEnded = true;         // gra (lub my) zakonczyla animacje skoku
 static int g_layerLogLeft = 800;        // limit logu wywolan na warstwach innych niz 7/23
-static bool g_drinkOnUpper = false;     // picie przeniesione na warstwy 5/17 jest aktywne
-// Wylaczone: picie w ruchu robi teraz ESD z modu Simple Estus Walking (ChangeUpperBodyAnim na
-// warstwie 5 + usuniete SwitchMotion). Przekierowanie zostawione jako referencja.
-constexpr bool kDrinkUpperRedirect = false;
 
-static void TrackDrink(int animId, int layer);  // nizej, wolny chod przy piciu
 static void TrackItemBreak(int animId, int layer);  // below, DrinkSlowWalk section
 static void TrackPlayerMainAnim(int animId, int layer);  // above InputDetour, free stamina
 
@@ -2899,7 +2892,6 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     // Pomiar atakow: kazde zlecenie animacji ataku (grupa broni 20-49, ID 3000-5999) na warstwie glownej.
     if (kDiag && a4 == 7 && a3 >= 200000 && a3 < 500000 && a3 % 10000 >= 3000 && a3 % 10000 < 6000)
         Log("[%7lu ms] ATAK %d", GetTickCount() - g_t0, a3);
-    if (!g_origEstus) TrackDrink(a3, a4);
     if (isPlayer) {
         if (!g_origEstus) TrackItemBreak(a3, a4);
         TrackPlayerMainAnim(a3, a4);
@@ -2913,18 +2905,6 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         g_jumpEnded = false;
         Log("[%7lu ms] skok: animacja %d -> %d (warstwa %d)", GetTickCount() - g_t0, a3, g_jumpVariant, a4);
         a3 = g_jumpVariant;
-    } else if (kDrinkUpperRedirect && a3 >= 7585 && a3 <= 7587 && (a4 == 7 || a4 == 23)) {
-        // EKSPERYMENT estus na gornej czesci ciala: warstwy 7/23 (cale cialo) -> 5/17 (gorna czesc
-        // ciala, jak blok w marszu: warstwa 5 z a7=2, warstwa 17 z a7=0 - wzorzec z logu tarczy).
-        int upper = a4 == 7 ? 5 : 17;
-        g_drinkOnUpper = true;
-        Log("[%7lu ms] estus: anim %d warstwa %d -> %d (eksperyment gorna czesc ciala)", GetTickCount() - g_t0, a3, a4, upper);
-        return g_origPlayAnim(ctx, out, a3, upper, a5, a6, upper == 5 ? 2 : 0);
-    } else if (a3 == -1 && g_drinkOnUpper && (a4 == 7 || a4 == 23)) {
-        // Gra konczy czesc picia na 7/23 - konczymy tez nasza kopie na 5/17.
-        int upper = a4 == 7 ? 5 : 17;
-        g_origPlayAnim(ctx, out, -1, upper, a5, a6, upper == 5 ? 2 : 0);
-        if (a4 == 23) g_drinkOnUpper = false;  // kolejna czesc picia ustawi flage ponownie
     } else if (kDiag && a4 != 7 && a4 != 23 && g_layerLogLeft-- > 0) {
         // Warstwy inne niz glowne 7/23 - szukamy, jak gra odtwarza animacje gornej czesci ciala
         // (tarcza w marszu). Limit 800 wpisow.
@@ -2958,14 +2938,14 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     return ret;
 }
 
-// --- Sterowanie w locie (jak w ER) ----------------------------------------------------------
+// --- Sterowanie w locie (ER-inspired; drift speeds tuned by test, not measured in ER) -------
 // Skok DSR to animacja z ruchem w srodku - bez sterowania. W TAE skokow zdjeta blokada obrotu
 // (postac obraca sie do galki), a tu dosuwamy pozycje w kierunku patrzenia proporcjonalnie do
 // wychylenia galki, od oderwania (~0.33 s) do konca skoku. Pozycja: PlayerIns+0x68 -> +0x28 (ChrPosData,
 // DSR-Gadget): +0x4 kat, +0x10/+0x18 X/Z.
 constexpr DWORD kAirFromMs = 330, kAirToMs = 950;
-constexpr float kAirDriftStand = 2.0f;  // m/s, skok z miejsca (animacja bez ruchu poziomego)
-constexpr float kAirDriftMoving = 0.8f; // m/s, skoki w ruchu (animacja juz niesie do przodu)
+constexpr float kAirDriftStand = 2.0f;  // m/s, standing jump (tuned by test; ER recording a002_202010 median 1.62 m/s, n=12)
+constexpr float kAirDriftMoving = 0.8f; // m/s, moving jumps (tuned by test, not measured in ER)
 static DWORD g_airJumpAt = 0;
 static float g_airY0 = 0.f;            // wysokosc w chwili skoku
 static bool g_jumpLanded = false;       // wykryte ladowanie (konczy skok bez czekania na kLandingCancelMs)
@@ -3136,7 +3116,7 @@ static void AirControlOnPlayAnim(int anim, int layer) {
 //   - zamach skonczony w powietrzu (dlugi upadek) -> koniec animacji, dalej zwykle spadanie gry.
 constexpr DWORD kAirAttackFromMs = 230, kAirAttackToMs = 1100;
 constexpr float kJumpApex = 1.16f;        // szczyt skoku nad poziomem startu [m] (root motion 900/902)
-constexpr float kAirAtkGravity = 16.0f;   // m/s^2 w ataku z wyskoku (luk animacji skoku jest ostrzejszy niz 9.8)
+constexpr float kAirAtkGravity = 16.0f;   // m/s^2 w ataku z wyskoku (wartosc dobrana testem 30.11, niezmierzona w ER)
 // one gravity for jumps and jump attacks: [Jump] FallGravity when on, else the attacks' own value
 static float AirGravity() { return g_jumpFallG > 0.f ? g_jumpFallG : kAirAtkGravity; }
 // Landing sync: the landing animation is advanced to the swing time in ONE frame by a one-frame speed
@@ -3149,8 +3129,8 @@ constexpr bool kLandSync = true;          // false = ladowanie zawsze od poczatk
 // +0x1F3 i zeruje predkosc (log 2026-11-12: atak w 250 ms, wysokosc 0.31 m -> 'ladowanie' po 15 ms).
 // Przez ten czas od przejecia lotu trzymamy +0x1F3 = 1, dopoki postac nie oderwie sie od ziemi.
 constexpr DWORD kAirAtkLiftMs = 250;
-// Rozped poziomy po ataku: czesc predkosci skoku i bez dodatku za galke (test 2026-11-12: 'postac jest
-// pchana do przodu' - 7.6-7.8 m/s trzymane do ladowania; zwykly skok ze sprintu ma srednio ~6.5 i hamuje).
+// Rozped poziomy po ataku: czesc predkosci skoku i bez dodatku za galke (wartosc dobrana testem 12.11,
+// niezmierzona w ER; test: 'postac jest pchana do przodu' - 7.6-7.8 m/s trzymane do ladowania).
 constexpr float kAirAtkHoriz = 0.85f;
 static int g_airSubFrom = -1, g_airSubTo = -1;
 static DWORD g_airSubAt = 0;
@@ -3627,7 +3607,7 @@ static void AirAttackBuffer(BYTE* ctx) {
     BYTE r1 = ctx[0x89], r2 = ctx[0x8B];
     bool e1 = r1 && !prev1, e2 = r2 && !prev2;
     prev1 = r1; prev2 = r2;
-    if (g_airAtkState == kAtkLand && g_airAtkRow) {  // recovery po ladowaniu: ataki i unik dopiero w czasach ER
+    if (g_airAtkState == kAtkLand && g_airAtkRow) {  // recovery po ladowaniu: ataki w czasach ER; unik = szacowana srednia (niezmierzone w ER)
         float ms = AirAttackLandMs();
         if (ms < g_airAtkRow->landAtkMs) { ctx[0x84] = 0; ctx[0x8B] = 0; ctx[0x89] = 0; }
         if (ms < (g_airAtkRow->landAtkMs + g_airAtkRow->landMoveMs) / 2.f) { for (int o = 0x93; o <= 0x96; ++o) ctx[o] = 0; ctx[0x8E] = 0; }
@@ -3732,7 +3712,7 @@ static void AirControlTick(float dt) {
 constexpr DWORD kMomSampleFromMs = 400;
 constexpr DWORD kMomArmMs = 400;        // wczesniej grawitacja bywa wlaczona przez 1-2 klatki wybicia
 constexpr DWORD kMomMaxMs = 8000;       // bezpiecznik (bardzo dlugi upadek, smierc, ekran ladowania)
-constexpr float kMomAirAccel = 4.0f;    // m/s^2: jak szybko galka zmienia rozped w spadaniu
+constexpr float kMomAirAccel = 4.0f;    // m/s^2: jak szybko galka zmienia rozped w spadaniu (dobrane testem, niezmierzone w ER)
 constexpr float kMomGravity = 9.8f;     // m/s^2 (z sondy: 0.163 m/s na klatke)
 constexpr float kFallClampVanilla = 6.0f, kFallClampRaised = 12.0f;  // limit XZ na os w spadaniu
 // Koniec animacji skoku [ms od zlecenia]. Z sondy: hamowanie root motion widac od klatki ~700 ms
@@ -3775,8 +3755,8 @@ static float g_momG = kMomGravity;
 //   kept share of the root motion goes from 1 to g_jumpReleaseKeep over g_jumpReleaseMs (the first version went to 0
 //   in 300 ms: the character froze in the air) and back at half that rate when the stick is held again.
 constexpr float kJumpReleaseStick = 0.2f;
-constexpr float kAirCtlAccel = 6.0f;    // m/s^2 toward the stick's drift velocity
-constexpr float kAirCtlRelease = 3.0f;  // m/s^2 back to 0 with the stick released (a tap keeps drifting a little)
+constexpr float kAirCtlAccel = 6.0f;    // m/s^2 toward the stick's drift velocity (tuned by test 30.11, not measured in ER)
+constexpr float kAirCtlRelease = 3.0f;  // m/s^2 back to 0 with the stick released (tuned by test 30.11, not measured in ER)
 struct JumpFallState {
     DWORD jumpAt;     // g_momJumpAt this state belongs to
     int anim;
@@ -4251,7 +4231,7 @@ static void AirMomentumTick(float dt) {
 // over to the game with a blend - by then the locomotion under layer 7 has spun up (the game's state machine is in
 // the move state and only layer 7 shows our clip). A longer fall where the game plays its own landing (1600-1799 on
 // layer 8, e.g. 1750 = ER LandDefault) stays as it is: the player wants a short landing without running at once
-// there, as in ER. Standing and walking jumps keep the game's landing too.
+// there (player preference, not measured from ER recordings). Standing and walking jumps keep the game's landing too.
 constexpr int kLandRunAnim = 904, kLandDashAnim = 905;
 constexpr float kLandRunMinGroundSpeed = 2.8f;  // m/s before the jump (DSR walk < 2, run 4.15, sprint ~6)
 constexpr float kLandRunMinStick = 0.5f;
@@ -4511,11 +4491,11 @@ static void LandRunEnd(const char* why, bool endAnim, float blend) {
 
 // Sprint jump soon after a sprint landing (player test 2026-11-29): while our 905 plays the game's move state is not
 // sprint, so a jump pressed 0.2-0.5 s after the touchdown was the run jump 902 (4.8 m/s) and one after the hand-over
-// the full 900 (7.1 m/s): a window with a 1/3 shorter jump that ended in a step. As in ER (the player: right after a
-// landing the next jump cannot go as far, without any braking), the sprint jump is used and its horizontal speed
-// (root motion in ChrVelDetour, then the momentum sampled from it) rises smoothly from the run jump's share at the
-// touchdown to full at the hand-over (g_lrHoldMs).
-constexpr float kLandDashJumpMin = 0.67f;  // 902 / 900 horizontal clip speed (4.77 / 7.10 m/s)
+// the full 900 (7.1 m/s): a window with a 1/3 shorter jump that ended in a step. ER-inspired (player impression 29.11:
+// right after a landing the next jump cannot go as far, without braking; linear ramp tuned by test, not measured from
+// ER recordings): the sprint jump is used and its horizontal speed (root motion in ChrVelDetour, then the momentum
+// sampled from it) rises smoothly from the run jump's share at the touchdown to full at the hand-over (g_lrHoldMs).
+constexpr float kLandDashJumpMin = 0.67f;  // 902 / 900 horizontal clip speed ratio (4.77 / 7.10 m/s)
 static bool LandDashJumpScale(float* scale) {
     if (g_origJump || g_lrAnim != kLandDashAnim || !g_chrVelHooked) return false;
     if (!SprintKeyNow().Any() || StickMag() < kLandRunMinStick) return false;
@@ -4729,15 +4709,10 @@ static void InstallSubmitProbes() {
     }
 }
 
-// --- Sonda roznicowa pamieci gracza przy piciu ----------------------------------------------
-// Lancuch z DSROmniRoll: [WorldChrMan @0x1C77E50]+0x68 -> PlayerIns; +0x68 PlayerCtrl;
-// PlayerCtrl+0x48 ActionCtrl. Migawki: A = tuz przed piciem (marsz), B = 1.5 s po zadaniu,
-// C = 3.5 s po zadaniu. Logujemy dwordy z A == C != B (zmienione na czas picia).
+// --- Player memory regions (DrinkActive, HangProbeTick) ---------------------------------------
+// Chain: [WorldChrMan @0x1C77E50]+0x68 -> PlayerIns; +0x68 PlayerCtrl; PlayerCtrl+0x48 ActionCtrl.
 struct MemRegion { const char* name; BYTE* ptr; size_t size; };
 constexpr size_t kSnapSize = 0x800;
-static BYTE g_snap[3][3][kSnapSize];  // [migawka][region][bajty]
-static BYTE* g_snapPtr[3] = {};
-static bool g_snapTaken[3] = {};
 
 static bool PlayerRegions(MemRegion out[3]) {
     __try {
@@ -4754,35 +4729,6 @@ static bool PlayerRegions(MemRegion out[3]) {
         return ctrl && action;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
-    }
-}
-
-static void TakeSnapshot(int which) {
-    MemRegion r[3];
-    if (!PlayerRegions(r)) return;
-    __try {
-        for (int i = 0; i < 3; ++i) {
-            memcpy(g_snap[which][i], r[i].ptr, r[i].size);
-            g_snapPtr[i] = r[i].ptr;
-        }
-        g_snapTaken[which] = true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-    }
-}
-
-static void ReportDrinkDiff() {
-    static const char* names[3] = {"PlayerIns", "PlayerCtrl", "ActionCtrl"};
-    for (int r = 0; r < 3; ++r) {
-        int shown = 0;
-        for (size_t o = 0; o + 4 <= kSnapSize && shown < 40; o += 4) {
-            DWORD a = *reinterpret_cast<DWORD*>(&g_snap[0][r][o]);
-            DWORD b = *reinterpret_cast<DWORD*>(&g_snap[1][r][o]);
-            DWORD c = *reinterpret_cast<DWORD*>(&g_snap[2][r][o]);
-            if (a == c && a != b) {
-                Log("  diff %s+0x%03zX: marsz=%08lX picie=%08lX", names[r], o, a, b);
-                ++shown;
-            }
-        }
     }
 }
 
@@ -5038,76 +4984,22 @@ static void HangRepairTick(void* p3) {
     g_rollEndAt = 0;
 }
 
-// --- EKSPERYMENT: odblokowanie ruchu w trakcie picia ----------------------------------------
-// Kandydaci z sondy roznicowej (3/3 prob): PlayerIns+0x4B3 i +0x4B7 (0 marsz, 1 picie) oraz
-// zgody ActionCtrl+0x1A0..0x1B7 (1 marsz, 0 picie). Kazde kolejne picie wymusza co klatke inny
-// wariant (rotacja), zeby jeden test sprawdzil wszystkich kandydatow.
-static int g_drinkExperiment = -1;   // -1 brak; 0..3 aktywny wariant w trakcie picia
-static int g_drinkCounter = 0;
-static BYTE g_walkPerms[0x18];       // zgody ActionCtrl+0x1A0 z migawki "marsz"
-static const char* kExperimentNames[] = {"PlayerIns+0x4B3=0", "PlayerIns+0x4B7=0", "oba 0x4B3+0x4B7=0",
-                                         "zgody ActionCtrl+0x1A0..0x1B7 z marszu"};
-
-static void ApplyDrinkExperiment() {
-    if (g_drinkExperiment < 0) return;
-    MemRegion r[3];
-    if (!PlayerRegions(r)) return;
-    __try {
-        if (g_drinkExperiment == 0 || g_drinkExperiment == 2) r[0].ptr[0x4B3] = 0;
-        if (g_drinkExperiment == 1 || g_drinkExperiment == 2) r[0].ptr[0x4B7] = 0;
-        if (g_drinkExperiment == 3) memcpy(r[2].ptr + 0x1A0, g_walkPerms, sizeof(g_walkPerms));
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-    }
-}
-
-// Wolane co klatke z handlera wejscia. Migawka A jest robiona stale (co klatke nadpisywana),
-// dopoki nie przyjdzie zadanie przedmiotu - wtedy zamraza stan "tuz przed piciem".
-static void DrinkDiffProbe(bool itemRequestedNow) {
-    static DWORD reqAt = 0;
-    if (itemRequestedNow && !reqAt) {
-        reqAt = GetTickCount();
-        g_snapTaken[1] = g_snapTaken[2] = false;
-        memcpy(g_walkPerms, g_snap[0][2] + 0x1A0, sizeof(g_walkPerms));
-        // Eksperyment z zapisem pamieci wylaczony - blokade ruchu (SwitchMotion w ESD) zdejmuje
-        // ESD z Simple Estus Walking. Sonda roznicowa dalej tylko loguje.
-        ++g_drinkCounter;
-        Log("[%7lu ms] sonda roznicowa: start; picie #%d", reqAt - g_t0, g_drinkCounter);
-        return;
-    }
-    if (!reqAt) { TakeSnapshot(0); return; }
-    DWORD since = GetTickCount() - reqAt;
-    if (since < 3000) ApplyDrinkExperiment();
-    else g_drinkExperiment = -1;
-    if (since >= 1500 && !g_snapTaken[1]) TakeSnapshot(1);
-    if (since >= 3500 && !g_snapTaken[2]) {
-        TakeSnapshot(2);
-        if (g_snapTaken[0] && g_snapTaken[1] && g_snapTaken[2]) {
-            Log("[%7lu ms] sonda roznicowa: pola zmienione na czas picia (A==C!=B):", GetTickCount() - g_t0);
-            ReportDrinkDiff();
-        }
-        reqAt = 0;
-    }
-}
-
-// --- Wolny chod w trakcie picia (jak w ER) ---------------------------------------------------
+// --- Wolny chod w trakcie picia (ER-inspired) ------------------------------------------------
 // Osie ruchu (klawiatura/pad) gra pobiera funkcjami 0x1A3700 i 0x1A3750 (zrodlo: DSROmniRoll;
 // zwracaja float w xmm0). W trakcie picia ograniczamy dlugosc wektora ruchu do kDrinkMoveCap -
-// gra sama wybiera wtedy wolny chod. Picie aktywne: od 7585/7588 na warstwie gornej (5) do -1 po
-// ostatniej czesci (7587/7588); bezpiecznik 5 s.
+// gra sama wybiera wtedy wolny chod (wartosc dobrana testem; W-22: ER 1.85 m/s vs mod 2.35 m/s).
 constexpr float kDrinkMoveCap = 0.45f;
 using AxisFn = float(__fastcall*)(void*);
 static AxisFn g_origAxisA = nullptr, g_origAxisB = nullptr;
 // g_axis zadeklarowane wyzej (uzywa tez sterowanie w locie)
-static DWORD g_drinkStart = 0;
-static int g_drinkLastPart = 0;
 
 // Picie aktywne wg pamieci gry: ID biezacej animacji akcji w ActionCtrl (+0x78; w innej sesji
 // sonda pokazala +0x80 - sprawdzamy oba) w zakresie animacji picia 7585-7588. Z ESD Simple Estus
 // Walking picie idzie ChangeUpperBodyAnim, ktore omija obserwowany PlayAnim (0x37A040).
 // 7587 (odlozenie flaszki) trwa w TAE 2.63 s, ale od ~0.53 s mozna ja przerwac ruchem (JT11) -
 // po tym czasie zdejmujemy ograniczenie, zeby powrot do biegu/sprintu nie byl opozniony.
-// 2026-11-12: cancel windows of 7587 moved to ER times (movement from 0.30 s, tools\apply_estus_walk.py);
-// ER lifts its walk limit 0.30 s into the put-away animation as well.
+// 2026-11-12: cancel windows of 7587 moved to ER TAE times (ER 50111 / 50112, movement JT11 from 0.30 s,
+// tools\apply_estus_walk.py); walk limit lifted at the same 0.30 s mark.
 constexpr DWORD kDrinkEndReleaseMs = 300;
 constexpr DWORD kDrinkPartMaxMs = 3000;
 // 7586 (the sip) repeats with the same ID when the player chains drinks, so the value in ActionCtrl does not
@@ -5190,19 +5082,6 @@ static float CapAxis(int idx, float v) {
 }
 static float __fastcall AxisADetour(void* p) { return CapAxis(0, g_origAxisA(p)); }
 static float __fastcall AxisBDetour(void* p) { return CapAxis(1, g_origAxisB(p)); }
-
-// Wolane z PlayAnimDetour dla kazdego zlecenia animacji.
-static void TrackDrink(int animId, int layer) {
-    if (layer != 5) return;
-    if (animId >= 7585 && animId <= 7588) {
-        if (!g_drinkStart) Log("[%7lu ms] picie: start (wolny chod)", GetTickCount() - g_t0);
-        if (!g_drinkStart || animId == 7585 || animId == 7588) g_drinkStart = GetTickCount();
-        g_drinkLastPart = animId;
-    } else if (animId == -1 && g_drinkStart && (g_drinkLastPart == 7587 || g_drinkLastPart == 7588)) {
-        Log("[%7lu ms] picie: koniec po %lu ms", GetTickCount() - g_t0, GetTickCount() - g_drinkStart);
-        g_drinkStart = 0;
-    }
-}
 
 static void InstallDrinkSlowWalk() {
     auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
@@ -5898,79 +5777,20 @@ static void InstallBigTurnHook() {
     Log("turn clips: U-turn check hook @0x39F980: %s", MH_StatusToString(st));
 }
 
-// --- Lock-on target guard ([Roll] LockOnTargetGuard, v3.8, 2026-11-17) --------------------------------------------
-// Player tests 17.11 (pad, several enemies): the target switched by itself, with the right stick at rest, between
-// two enemies 10.9 m apart, back and forth (once 4 times in 200 ms), during the lock-on sprint at 11-12 m, then the
-// lock was dropped; standing still, a flick of the right stick moved the lock to the other enemy and the game took it
-// back to the faced one 3 frames later. The camera swung with every switch (the "camera jump" when sprinting off a
-// lock). A higher LockCamParam range (20 m) did not change it. Player: on the pad the target may change only by the
-// right stick, on the mouse by a clear mouse movement.
-// Every lock target change goes through PadManipulator::SetLockTarget (vtable 0x14132F1E8 slot +0x48, RVA 0x391970:
-// [manip+0x220] = handle; the only writer besides the constructor). The hook lets through: a new lock (from -1), a
-// release (to -1), the same handle, a switch away from a dead target (TgTargetDead: character list, HP chr+0x3E8),
-// and one switch per camera input deflection (right stick / mouse from rest, read from the
-// camera axis getters 0x1A3940 / 0x1A3990 and the pad's raw right stick). Any other switch is refused (the handle stays).
-using TargetSetFn = void(__fastcall*)(BYTE* manip, int handle);
-static TargetSetFn g_origTargetSet = nullptr;
-static AxisFn g_origCamAxisX = nullptr, g_origCamAxisY = nullptr;
-static float g_camAxisIn[2] = {};
-static DWORD g_camAxisAt = 0;          // last call of a camera axis getter
-static bool g_tgActive = false;        // camera input deflected
-static DWORD g_tgRestSince = 0;        // camera input at rest since (0 = active)
-static bool g_tgSwitchUsed = false;    // the switch of this deflection was used
-static int g_tgRefused = 0;
-static DWORD g_tgLogAt = 0;
-constexpr float kTgPadOn = 0.5f, kTgPadRest = 0.25f;   // raw right stick (XInput, -1..1)
-constexpr float kTgAxisOn = 0.2f, kTgAxisRest = 0.05f; // camera axis getters (pad or mouse, game scale)
-constexpr DWORD kTgRestMs = 60;
-
-static float __fastcall CamAxisXDetour(void* p) {
-    float v = g_origCamAxisX(p);
-    g_camAxisIn[0] = v;
-    DWORD t = GetTickCount();
-    g_camAxisAt = t ? t : 1;
-    return v;
-}
-static float __fastcall CamAxisYDetour(void* p) {
-    float v = g_origCamAxisY(p);
-    g_camAxisIn[1] = v;
-    DWORD t = GetTickCount();
-    g_camAxisAt = t ? t : 1;
-    return v;
-}
-
-static void TgRightStick(float* rx, float* ry) {
-    using GetStateFn = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);
-    static GetStateFn getState = [] {
-        HMODULE m = GetModuleHandleA("xinput1_3.dll");
-        return m ? reinterpret_cast<GetStateFn>(GetProcAddress(m, "XInputGetState")) : nullptr;
-    }();
-    XINPUT_STATE xs{};
-    *rx = *ry = 0.f;
-    if (getState && getState(0, &xs) == ERROR_SUCCESS) {
-        *rx = xs.Gamepad.sThumbRX / 32767.f;
-        *ry = xs.Gamepad.sThumbRY / 32767.f;
-    }
-}
-
-// v3.8c (test of v3.8b 17.11: the hook refused every switch - the game asked for one every frame - yet the lock-on
-// point and the camera still went to the other enemy, so the game keeps its target in the lock target manager too and
-// the manipulator handle is only a copy). The manager LockTgtManImp ([exe+0x1C7A138], built by FUN_14040AD70, debug
-// menu FUN_14040D7D0 names its fields): +0x1571 m_enableAutoLockChange (1), +0x152C ChrLockRangeMaxRadius (15),
-// +0x1530 ChrAllRangeLockRadius (4), +0x1534 ChrFrontRangeLockHalfAng (30 deg), +0x1538 ChrFrontRangeLockRadius (15),
-// +0x1548 CamAllRangeLockRadius (0), +0x154C camFrontRangeLockHalfAng (60 deg), +0x1550 CamFrontRangeLockRadius (15).
+// --- Lock-on target guard and range ([Roll] LockOnTargetGuard / LockOnRange, v3.8c/d, 2026-11-17) -----------------
+// The manager LockTgtManImp ([exe+0x1C7A138], built by FUN_14040AD70, debug menu FUN_14040D7D0 names its fields):
+// +0x1571 m_enableAutoLockChange (1), +0x152C ChrLockRangeMaxRadius (15), +0x1530 ChrAllRangeLockRadius (4),
+// +0x1534 ChrFrontRangeLockHalfAng (30 deg), +0x1538 ChrFrontRangeLockRadius (15), +0x1548 CamAllRangeLockRadius (0),
+// +0x154C camFrontRangeLockHalfAng (60 deg), +0x1550 CamFrontRangeLockRadius (15).
 // Sprinting away from the target puts it behind the character, so only the camera's front cone holds it: 15 m from
 // the camera, which sits ~3.8 m behind the character = the 11-12 m where the game switched and dropped the lock (the
-// LockCamParam range did not change it). The guard switches the auto lock change off in the manager every frame and
-// raises the range (LockOnRange) from the camera and from the character; the SetLockTarget hook only logs.
+// LockCamParam range did not change it). TargetManagerApply switches auto lock change off when LockOnTargetGuard=1
+// and raises the range (LockOnRange) from the camera and from the character independently of LockOnTargetGuard.
 constexpr ULONG_PTR kLockTgtManRva = 0x1C7A138;
 static bool g_tgMgrLogged = false;
 
-static void TargetManagerApply() {
+static void TargetManagerApply(BYTE* m) {
     __try {
-        auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
-        BYTE* m = *reinterpret_cast<BYTE**>(base + kLockTgtManRva);
-        if (reinterpret_cast<ULONG_PTR>(m) < 0x10000) return;
         auto F = [m](int o) -> float& { return *reinterpret_cast<float*>(m + o); };
         if (!g_tgMgrLogged) {
             g_tgMgrLogged = true;
@@ -5978,7 +5798,7 @@ static void TargetManagerApply() {
                 "cam all %.1f front %.1f (%.0f deg), bonus %.1f", m, m[0x1571], m[0x1572], m[0x156F], F(0x152C),
                 F(0x1530), F(0x1538), F(0x1534) * 57.29578f, F(0x1548), F(0x1550), F(0x154C) * 57.29578f, F(0x1520));
         }
-        m[0x1571] = 0;
+        if (g_lockTargetGuard) m[0x1571] = 0;
         if (g_lockRange > 0.f) {
             if (F(0x152C) < g_lockRange) F(0x152C) = g_lockRange;
             if (F(0x1538) < g_lockRange) F(0x1538) = g_lockRange;
@@ -5988,8 +5808,8 @@ static void TargetManagerApply() {
     }
 }
 
-// v3.8d (test of v3.8c 17.11: range up to ~17 m OK, a kill now releases the lock - player: fine, as ER without
-// auto-lock - but at the new range limit the lock still jumped to another enemy). The manager update FUN_14040B0F0
+// v3.8d (test of v3.8c 17.11: range up to ~17 m OK, a kill now releases the lock - player 17.11: fine, matches ER's
+// "Auto Target: Off" behavior by design - but at the new range limit the lock still jumped to another enemy). The manager update FUN_14040B0F0
 // rates every candidate in range each frame (FUN_14040BE00, called at 0x14040BBBA) and takes the best; the current
 // target (flag 0x20) gets the top rating (3.37e38) while locked, but only while it is in range. Out of range it drops
 // out and the best other one wins: that is the switch. The manual switch (FUN_14040C2C0) only moves flag 0x20 to the
@@ -6016,122 +5836,31 @@ static float __fastcall TgtScoreDetour(BYTE* mgr, float a, float b) {
     return s;
 }
 
-// Every frame (input handler): camera input deflected / at rest; a new deflection re-arms the one switch.
+// Every frame (input handler): apply lock target manager guard / range with a single LockTgtManImp read.
 static void TargetGuardTick() {
-    if (!g_lockTargetGuard) return;
-    TargetManagerApply();
+    if (!g_lockTargetGuard && g_lockRange <= 0.f) return;
+    BYTE* m = nullptr;
     __try {
-        BYTE* m = *reinterpret_cast<BYTE**>(reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + kLockTgtManRva);
-        if (reinterpret_cast<ULONG_PTR>(m) >= 0x10000) {
-            BYTE locked = m[0x1430];
-            if (g_tgMgrLocked && !locked)
-                Log("[%7lu ms] lock target guard: lock released by the game (%d rival ratings blocked while locked)",
-                    GetTickCount() - g_t0, g_tgtScoreBlocked);
-            if (!locked) g_tgtScoreBlocked = 0;
-            g_tgMgrLocked = locked;
-        }
+        m = *reinterpret_cast<BYTE**>(reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + kLockTgtManRva);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
-    }
-    DWORD now = GetTickCount();
-    float rx, ry;
-    TgRightStick(&rx, &ry);
-    float pad = sqrtf(rx * rx + ry * ry);
-    bool fresh = g_camAxisAt && now - g_camAxisAt < 100;
-    float ax = fresh ? sqrtf(g_camAxisIn[0] * g_camAxisIn[0] + g_camAxisIn[1] * g_camAxisIn[1]) : 0.f;
-    bool on = pad >= kTgPadOn || ax >= kTgAxisOn;
-    bool rest = pad < kTgPadRest && ax < kTgAxisRest;
-    if (rest) {
-        if (!g_tgRestSince) g_tgRestSince = now ? now : 1;
-        if (g_tgActive && now - g_tgRestSince >= kTgRestMs) g_tgActive = false;
-    } else {
-        g_tgRestSince = 0;
-    }
-    if (on && !g_tgActive) {
-        g_tgActive = true;
-        g_tgSwitchUsed = false;
-    }
-}
-
-// 1 = the character with this handle (ChrIns+8, as FUN_140353B70 passes it) is dead, 0 = alive, -1 = not found.
-// v3.8 test 17.11: FUN_140371B50 takes network IDs, not these handles (0x10028055); used as the lookup it found
-// nothing, so every switch counted as "old target gone" and went through. The character list is scanned instead
-// (WorldChrMan +0x28 / +0x30 blocks, as ScanEnemyAggro).
-static int TgTargetDead(int handle) {
-    __try {
-        auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
-        BYTE* w = *reinterpret_cast<BYTE**>(base + 0x1C77E50);
-        if (!w) return -1;
-        int blocks = *reinterpret_cast<int*>(w + 0x28);
-        BYTE* arr = *reinterpret_cast<BYTE**>(w + 0x30);
-        if (blocks <= 0 || blocks > 64 || reinterpret_cast<ULONG_PTR>(arr) < 0x10000) return -1;
-        for (int b = 0; b < blocks; b++) {
-            BYTE* blk = arr + b * 0xE8;
-            int n = *reinterpret_cast<int*>(blk + 0x48);
-            BYTE* ent = *reinterpret_cast<BYTE**>(blk + 0x50);
-            if (n <= 0 || n > 2048 || reinterpret_cast<ULONG_PTR>(ent) < 0x10000) continue;
-            for (int i = 0; i < n; i++) {
-                BYTE* chr = *reinterpret_cast<BYTE**>(ent + i * 0x38);
-                if (reinterpret_cast<ULONG_PTR>(chr) < 0x10000) continue;
-                if (*reinterpret_cast<int*>(chr + 8) != handle) continue;
-                return *reinterpret_cast<int*>(chr + 0x3E8) <= 0 ? 1 : 0;
-            }
-        }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-    }
-    return -1;
-}
-
-static void __fastcall TargetSetDetour(BYTE* manip, int handle) {
-    int cur = -1;
-    __try { cur = *reinterpret_cast<int*>(manip + 0x220); } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    if (!g_lockTargetGuard || handle == cur || handle == -1 || cur == -1) { g_origTargetSet(manip, handle); return; }
-    DWORD now = GetTickCount();
-    float rx, ry;
-    TgRightStick(&rx, &ry);
-    const char* why = nullptr;
-    int dead = TgTargetDead(cur);
-    if (dead == 1) why = "old target dead";
-    else if (g_tgActive && !g_tgSwitchUsed) { why = "camera input"; g_tgSwitchUsed = true; }
-    // not found (-1) counts as alive: the switch needs the camera input like any other (logged below)
-    if (why) {
-        Log("[%7lu ms] lock target guard: switch %08X -> %08X let through (%s), right stick %.2f %.2f, cam axis %.2f %.2f",
-            now - g_t0, cur, handle, why, rx, ry, g_camAxisIn[0], g_camAxisIn[1]);
-        g_origTargetSet(manip, handle);
         return;
     }
-    // v3.8c: logged only - refusing here left the manager's target (and the camera) on the other enemy
-    g_origTargetSet(manip, handle);
-    ++g_tgRefused;
-    if (now - g_tgLogAt >= 200) {
-        Log("[%7lu ms] lock target guard: switch %08X -> %08X WITHOUT camera input (%d since the last line), old target %s, deflected %d "
-            "used %d, right stick %.2f %.2f, cam axis %.2f %.2f, DLL state %d", now - g_t0, cur, handle, g_tgRefused,
-            dead == 0 ? "alive" : "not found", g_tgActive ? 1 : 0, g_tgSwitchUsed ? 1 : 0, rx, ry, g_camAxisIn[0],
-            g_camAxisIn[1], static_cast<int>(g_lsState));
-        g_tgLogAt = now;
-        g_tgRefused = 0;
+    if (reinterpret_cast<ULONG_PTR>(m) < 0x10000) return;
+    TargetManagerApply(m);
+    if (!g_lockTargetGuard) return;
+    __try {
+        BYTE locked = m[0x1430];
+        if (g_tgMgrLocked && !locked)
+            Log("[%7lu ms] lock target guard: lock released by the game (%d rival ratings blocked while locked)",
+                GetTickCount() - g_t0, g_tgtScoreBlocked);
+        if (!locked) g_tgtScoreBlocked = 0;
+        g_tgMgrLocked = locked;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
 }
 
 static void InstallTargetGuardHooks() {
     auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
-    static const BYTE kSetPro[] = {0x89, 0x91, 0x20, 0x02, 0x00, 0x00, 0xC3};
-    static const BYTE kAxisPro[] = {0x40, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x0F, 0x29, 0x74, 0x24, 0x20};
-    BYTE* set = base + 0x391970;
-    if (memcmp(set, kSetPro, sizeof(kSetPro)) != 0 || memcmp(base + 0x1A3940, kAxisPro, sizeof(kAxisPro)) != 0 ||
-        memcmp(base + 0x1A3990, kAxisPro, sizeof(kAxisPro)) != 0) {
-        Log("lock target guard: unexpected bytes @0x391970 / 0x1A3940 / 0x1A3990 - off");
-        g_lockTargetGuard = false;
-        return;
-    }
-    MH_STATUS a = MH_CreateHook(base + 0x1A3940, reinterpret_cast<void*>(&CamAxisXDetour), reinterpret_cast<void**>(&g_origCamAxisX));
-    if (a == MH_OK) a = MH_EnableHook(base + 0x1A3940);
-    MH_STATUS b = MH_CreateHook(base + 0x1A3990, reinterpret_cast<void*>(&CamAxisYDetour), reinterpret_cast<void**>(&g_origCamAxisY));
-    if (b == MH_OK) b = MH_EnableHook(base + 0x1A3990);
-    MH_STATUS s = MH_CreateHook(set, reinterpret_cast<void*>(&TargetSetDetour), reinterpret_cast<void**>(&g_origTargetSet));
-    if (s == MH_OK) s = MH_EnableHook(set);
-    if (s != MH_OK) { g_origTargetSet = nullptr; g_lockTargetGuard = false; }
-    Log("lock target guard: SetLockTarget hook @0x391970: %s, camera axes @0x1A3940 / 0x1A3990: %s / %s",
-        MH_StatusToString(s), MH_StatusToString(a), MH_StatusToString(b));
     // v3.8d: target rating in the manager's selection loop (call E8 at 0x40BBBA -> 0x40BE00)
     static const BYTE kScorePro[] = {0xF3, 0x0F, 0x11, 0x4C, 0x24, 0x10, 0x48, 0x83, 0xEC, 0x18, 0xF3, 0x0F, 0x10, 0x99, 0x2C, 0x15};
     static const BYTE kCallSite[] = {0xE8, 0x41, 0x02, 0x00, 0x00};
