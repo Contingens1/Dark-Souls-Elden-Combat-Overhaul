@@ -5,7 +5,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 1zh | **Przeskok stóp: skoki z oryginalną animacją spadania** | 5 min | teraz |
+| 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
@@ -14,6 +14,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 ## TERAZ
 
 ### 1zh. Przeskok stóp: skoki z oryginalną animacją spadania
+**Wstrzymany (10.12):** przeskok przy zejściu wrócił w rundzie 6, najpierw analiza. Nie rób tego testu.
 1zg (10.12): z oryginalną animacją spadania zejścia z krawędzi są bez przeskoku, więc przyczyną jest animacja spadania z ER.
 Tę animację wstawiliśmy w listopadzie, bo z oryginalną przy dłuższym locie po skoku szarpały ręce i nogi. Teraz trzeba
 sprawdzić same skoki z tą samą rundą, żeby wybrać naprawę.
