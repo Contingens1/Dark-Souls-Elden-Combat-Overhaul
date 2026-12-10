@@ -4,6 +4,10 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 10.12, **1ze (przeskok stóp przy zejściu z krawędzi, po zejściu osobno, F8):** przeskok we wszystkich rundach: zwykłej,
+  maska 7 i `[Original] Jump=1` (najwyraźniejszy przy 3, przy masce 7 może trochę słabszy, niepewne). Przy niskich
+  zejściach (ok. 1–2 m) go nie ma. Kod skoku w DLL nie jest przyczyną; animacje spadania i lądowania były z moda (1zf).
+
 - do 10.12, **4 i 10 (panel debugowy, hitboxy, zatrzymanie i zwolnienie czasu, noclip):** wszystko działa, kilka razy
   poprawiane i sprawdzone przez gracza.
 - do 10.12, **5 (triggery Godfreya i Devonii):** sprawdzone, triggery zmienione; AI dalej poprawiane w wątku portów.

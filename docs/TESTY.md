@@ -5,7 +5,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 1ze | **Przeskok stóp: po 5 zejść z krawędzi w trzech ustawieniach** | 10 min | teraz |
+| 1zf | **Przeskok stóp: oryginalne animacje spadania i gra bez moda** | 10 min | teraz |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
@@ -13,15 +13,14 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 ## TERAZ
 
-### 1ze. Przeskok stóp: powtórka z większą liczbą prób
-Poprzednio (1zc / 1zd) była jedna ocena na całą sesję, z zejściami i skokami razem, a w kodzie nie widać, czym przy zwykłym
-zejściu z krawędzi te ustawienia miałyby się różnić. Teraz oceniamy każde zejście osobno.
-- **Uruchom:** `GRACZ\uruchom\test_przeskok_stop.bat`, wybierz rundę **1**, potem **2**, potem **3** (za każdym razem nowe
-  uruchomienie). Launcher sam ustawia konfigurację i przywraca zwykłą po zamknięciu gry; jego okna nie zamykaj.
-- Wybierz jedną niską półkę (spadek ok. 1–2 m) i w każdej rundzie schodź z niej 5 razy tak samo: **biegiem (nie
-  sprintem), bez skoku**, prosto z krawędzi.
-- **Po każdym zejściu, w którym widzisz przeskok stóp:** od razu F8. Bez przeskoku nic nie naciskaj.
-- **Oddajesz:** „1ze zrobiony” i w każdej rundzie, ile z 5 zejść miało przeskok.
+### 1zf. Przeskok stóp: oryginalne animacje spadania i gra bez moda
+1ze (10.12): przeskok był we wszystkich trzech rundach, także z wyłączonym kodem skoku. W tamtych rundach animacje spadania i
+lądowania były jednak dalej z moda. Teraz sprawdzamy je i grę bez moda.
+- **Uruchom:** `GRACZ\uruchom\test_przeskok_stop.bat`, runda **4** (oryginalny skok razem z oryginalnymi animacjami
+  spadania i lądowania), potem **5** (gra bez moda, przez Steam; najlepiej Steam offline). Okna launchera nie zamykaj.
+- To samo miejsce co w 1ze (wysokość, przy której przeskok był widoczny), po 5 zejść biegiem, bez skoku.
+- **Po każdym zejściu z przeskokiem:** F8 (w rundzie 5 F8 nic nie zapisze, wtedy po prostu policz).
+- **Oddajesz:** w każdej rundzie, ile z 5 zejść miało przeskok i czy wyglądał tak samo jak w 1ze.
 
 ### 9. Paczka 0.5.9: Seamless Co-op we dwoje
 Grasz z paczki, nie z `GRACZ\uruchom`. Oboje macie tę samą paczkę i tę samą wersję Seamless Co-op (SC).
