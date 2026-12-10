@@ -20,7 +20,10 @@ pobiegnie (w ER tak nie jest).
 - **Uruchom:** `GRACZ\uruchom\normal.bat` (zwykłe ustawienia).
 - Na płaskim: 5 skoków z biegu i 5 ze sprintu, gałka i sprint trzymane dalej po lądowaniu. Potem 2 zejścia z krawędzi
   biegiem i 2 przewroty w biegu.
-- **Oddajesz:** tylko „zrobione”; resztę biorę z logu. F8 nie jest potrzebne.
+- **Przy okazji (sprzątanie kodu przez Gemini):** raz wypij Estus w marszu; raz namierz wroga i odbiegnij od niego
+  (namierzenie ma się trzymać jak dotąd).
+- **Oddajesz:** „zrobione” i czy Estus albo namierzanie działały inaczej niż zwykle; resztę biorę z logu. F8 nie jest
+  potrzebne.
 
 ### 1zh. Przeskok stóp: skoki z oryginalną animacją spadania
 **Wstrzymany (10.12):** przeskok przy zejściu wrócił w rundzie 6, najpierw analiza. Nie rób tego testu.
