@@ -38,7 +38,9 @@ POISE_DEFAULTS = {
 # while keeping finite backhomeDist for field bosses.
 THINK_DEFAULTS = {
     "c4720": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2, "farDist": 18.0, "outDist": 30.0},
-    "c5800": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2, "outDist": 28.0},
+    # Devonia: tight backhomeDist (11 m from roof spawn) keeps her from chasing onto the stairs past the player's roof line (78.33, 67.00, 291.66).
+    "c5800": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2,
+              "outDist": 28.0, "backhomeDist": 11, "maxBackhomeDist": 16},
 }
 ATK_FIELDS = ("atkPhys", "atkMag", "atkFire", "atkThun")
 

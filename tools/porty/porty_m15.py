@@ -63,8 +63,9 @@ PORTS = {
         # the pot-throwing giant c2860_0001 (entity 1500100; map events 11505110/11505111 fire its pots when the player enters the
         # pot regions 1502700..02): off until Devonia is defeated (found from er_engine.log: anim 3010/3011 every ~23 s at 31..37 m)
         "suppress_entities": [1500100],
-        "trigger_pos": (92.88, 60.92, 296.39),    # stairs before the roof (panel save 12-06 late)
-        "region_radius": 7.0,
+        # Roof threshold marked by player (Ctrl+Alt+7: 78.33, 67.00, 291.66): Devonia waits on the roof instead of marching down the stairs.
+        "trigger_pos": (78.50, 67.00, 292.50),
+        "region_radius": 4.5,
         "npc": 580000,
         "flag_defeated": 11500880,
         "event_base": 11500880,

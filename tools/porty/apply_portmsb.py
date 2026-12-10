@@ -22,9 +22,9 @@ class CollisionError(RuntimeError):
     pass
 
 
-def apply_msb(port: str, in_path: Path, out_path: Path) -> dict:
+def apply_msb(port: str, in_path: Path, out_path: Path, sf_dir: Path | None = None) -> dict:
     s = PORTS[port]
-    sf = load_soulsformats()
+    sf = load_soulsformats(str(sf_dir) if sf_dir else None)
     from System.Numerics import Vector3  # type: ignore
 
     msb = read_file(sf.MSB1, str(in_path))
@@ -166,9 +166,11 @@ def main() -> int:
     ap.add_argument("--port", required=True, choices=sorted(PORTS))
     ap.add_argument("--in", dest="in_path", type=Path, required=True)
     ap.add_argument("--out", dest="out_path", type=Path, required=True)
+    ap.add_argument("--sf-dir", type=Path, default=None)
     a = ap.parse_args()
     try:
-        print(json.dumps(apply_msb(a.port, a.in_path.resolve(), a.out_path.resolve()), indent=2))
+        print(json.dumps(apply_msb(a.port, a.in_path.resolve(), a.out_path.resolve(),
+                                   a.sf_dir.resolve() if a.sf_dir else None), indent=2))
     except CollisionError as e:
         print(f"ERROR (collision): {e}", file=sys.stderr)
         return 2
