@@ -326,7 +326,6 @@ static BYTE* AnimLayerRecord(void* ctx, int layer);  // below (jump attack secti
 static void AirAttackAfterPlayAnim(int anim, int layer);  // nizej: ladowanie po tym, jak gra konczy atak
 static bool g_airAtkMoveLock = false;   // recovery po ladowaniu ataku z wyskoku: osie ruchu = 0
 static float g_axis[2] = {};           // ostatnie osie ruchu (hook 0x1A3700/0x1A3750)
-static void DrinkDiffProbe(bool itemRequestedNow);  // nizej, sonda roznicowa pamieci
 
 // Sonda uzycia przedmiotu: flaga +0x92 (zadanie uzycia przedmiotu, sonda 2026-11-11).
 constexpr int kItemFlag = 0x92;
@@ -2433,7 +2432,6 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
         g_lastItemReq = GetTickCount();
         Log("[%7lu ms] zadanie uzycia przedmiotu (+0x92)", g_lastItemReq - g_t0);
     }
-    if (kDiag) DrinkDiffProbe(itemNow);
     char line[512];
     int len = 0;
     for (int i = 0; i < static_cast<int>(sizeof(g_prevFlags)); ++i) {
@@ -2459,12 +2457,7 @@ static void* g_jumpAnimCtx = nullptr;   // ctx PlayAnim z momentu podmiany skoku
 static int g_jumpAnimArg6 = 0;          // a6 z wywolania skoku (bity float -1.0)
 static bool g_jumpEnded = true;         // gra (lub my) zakonczyla animacje skoku
 static int g_layerLogLeft = 800;        // limit logu wywolan na warstwach innych niz 7/23
-static bool g_drinkOnUpper = false;     // picie przeniesione na warstwy 5/17 jest aktywne
-// Wylaczone: picie w ruchu robi teraz ESD z modu Simple Estus Walking (ChangeUpperBodyAnim na
-// warstwie 5 + usuniete SwitchMotion). Przekierowanie zostawione jako referencja.
-constexpr bool kDrinkUpperRedirect = false;
 
-static void TrackDrink(int animId, int layer);  // nizej, wolny chod przy piciu
 static void TrackItemBreak(int animId, int layer);  // below, DrinkSlowWalk section
 static void TrackPlayerMainAnim(int animId, int layer);  // above InputDetour, free stamina
 
@@ -2893,7 +2886,6 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     // Pomiar atakow: kazde zlecenie animacji ataku (grupa broni 20-49, ID 3000-5999) na warstwie glownej.
     if (kDiag && a4 == 7 && a3 >= 200000 && a3 < 500000 && a3 % 10000 >= 3000 && a3 % 10000 < 6000)
         Log("[%7lu ms] ATAK %d", GetTickCount() - g_t0, a3);
-    if (!g_origEstus) TrackDrink(a3, a4);
     if (isPlayer) {
         if (!g_origEstus) TrackItemBreak(a3, a4);
         TrackPlayerMainAnim(a3, a4);
@@ -2907,18 +2899,6 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         g_jumpEnded = false;
         Log("[%7lu ms] skok: animacja %d -> %d (warstwa %d)", GetTickCount() - g_t0, a3, g_jumpVariant, a4);
         a3 = g_jumpVariant;
-    } else if (kDrinkUpperRedirect && a3 >= 7585 && a3 <= 7587 && (a4 == 7 || a4 == 23)) {
-        // EKSPERYMENT estus na gornej czesci ciala: warstwy 7/23 (cale cialo) -> 5/17 (gorna czesc
-        // ciala, jak blok w marszu: warstwa 5 z a7=2, warstwa 17 z a7=0 - wzorzec z logu tarczy).
-        int upper = a4 == 7 ? 5 : 17;
-        g_drinkOnUpper = true;
-        Log("[%7lu ms] estus: anim %d warstwa %d -> %d (eksperyment gorna czesc ciala)", GetTickCount() - g_t0, a3, a4, upper);
-        return g_origPlayAnim(ctx, out, a3, upper, a5, a6, upper == 5 ? 2 : 0);
-    } else if (a3 == -1 && g_drinkOnUpper && (a4 == 7 || a4 == 23)) {
-        // Gra konczy czesc picia na 7/23 - konczymy tez nasza kopie na 5/17.
-        int upper = a4 == 7 ? 5 : 17;
-        g_origPlayAnim(ctx, out, -1, upper, a5, a6, upper == 5 ? 2 : 0);
-        if (a4 == 23) g_drinkOnUpper = false;  // kolejna czesc picia ustawi flage ponownie
     } else if (kDiag && a4 != 7 && a4 != 23 && g_layerLogLeft-- > 0) {
         // Warstwy inne niz glowne 7/23 - szukamy, jak gra odtwarza animacje gornej czesci ciala
         // (tarcza w marszu). Limit 800 wpisow.
@@ -4675,15 +4655,10 @@ static void InstallSubmitProbes() {
     }
 }
 
-// --- Sonda roznicowa pamieci gracza przy piciu ----------------------------------------------
-// Lancuch z DSROmniRoll: [WorldChrMan @0x1C77E50]+0x68 -> PlayerIns; +0x68 PlayerCtrl;
-// PlayerCtrl+0x48 ActionCtrl. Migawki: A = tuz przed piciem (marsz), B = 1.5 s po zadaniu,
-// C = 3.5 s po zadaniu. Logujemy dwordy z A == C != B (zmienione na czas picia).
+// --- Player memory regions (DrinkActive, HangProbeTick) ---------------------------------------
+// Chain: [WorldChrMan @0x1C77E50]+0x68 -> PlayerIns; +0x68 PlayerCtrl; PlayerCtrl+0x48 ActionCtrl.
 struct MemRegion { const char* name; BYTE* ptr; size_t size; };
 constexpr size_t kSnapSize = 0x800;
-static BYTE g_snap[3][3][kSnapSize];  // [migawka][region][bajty]
-static BYTE* g_snapPtr[3] = {};
-static bool g_snapTaken[3] = {};
 
 static bool PlayerRegions(MemRegion out[3]) {
     __try {
@@ -4700,35 +4675,6 @@ static bool PlayerRegions(MemRegion out[3]) {
         return ctrl && action;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
-    }
-}
-
-static void TakeSnapshot(int which) {
-    MemRegion r[3];
-    if (!PlayerRegions(r)) return;
-    __try {
-        for (int i = 0; i < 3; ++i) {
-            memcpy(g_snap[which][i], r[i].ptr, r[i].size);
-            g_snapPtr[i] = r[i].ptr;
-        }
-        g_snapTaken[which] = true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-    }
-}
-
-static void ReportDrinkDiff() {
-    static const char* names[3] = {"PlayerIns", "PlayerCtrl", "ActionCtrl"};
-    for (int r = 0; r < 3; ++r) {
-        int shown = 0;
-        for (size_t o = 0; o + 4 <= kSnapSize && shown < 40; o += 4) {
-            DWORD a = *reinterpret_cast<DWORD*>(&g_snap[0][r][o]);
-            DWORD b = *reinterpret_cast<DWORD*>(&g_snap[1][r][o]);
-            DWORD c = *reinterpret_cast<DWORD*>(&g_snap[2][r][o]);
-            if (a == c && a != b) {
-                Log("  diff %s+0x%03zX: marsz=%08lX picie=%08lX", names[r], o, a, b);
-                ++shown;
-            }
-        }
     }
 }
 
@@ -4984,57 +4930,6 @@ static void HangRepairTick(void* p3) {
     g_rollEndAt = 0;
 }
 
-// --- EKSPERYMENT: odblokowanie ruchu w trakcie picia ----------------------------------------
-// Kandydaci z sondy roznicowej (3/3 prob): PlayerIns+0x4B3 i +0x4B7 (0 marsz, 1 picie) oraz
-// zgody ActionCtrl+0x1A0..0x1B7 (1 marsz, 0 picie). Kazde kolejne picie wymusza co klatke inny
-// wariant (rotacja), zeby jeden test sprawdzil wszystkich kandydatow.
-static int g_drinkExperiment = -1;   // -1 brak; 0..3 aktywny wariant w trakcie picia
-static int g_drinkCounter = 0;
-static BYTE g_walkPerms[0x18];       // zgody ActionCtrl+0x1A0 z migawki "marsz"
-static const char* kExperimentNames[] = {"PlayerIns+0x4B3=0", "PlayerIns+0x4B7=0", "oba 0x4B3+0x4B7=0",
-                                         "zgody ActionCtrl+0x1A0..0x1B7 z marszu"};
-
-static void ApplyDrinkExperiment() {
-    if (g_drinkExperiment < 0) return;
-    MemRegion r[3];
-    if (!PlayerRegions(r)) return;
-    __try {
-        if (g_drinkExperiment == 0 || g_drinkExperiment == 2) r[0].ptr[0x4B3] = 0;
-        if (g_drinkExperiment == 1 || g_drinkExperiment == 2) r[0].ptr[0x4B7] = 0;
-        if (g_drinkExperiment == 3) memcpy(r[2].ptr + 0x1A0, g_walkPerms, sizeof(g_walkPerms));
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-    }
-}
-
-// Wolane co klatke z handlera wejscia. Migawka A jest robiona stale (co klatke nadpisywana),
-// dopoki nie przyjdzie zadanie przedmiotu - wtedy zamraza stan "tuz przed piciem".
-static void DrinkDiffProbe(bool itemRequestedNow) {
-    static DWORD reqAt = 0;
-    if (itemRequestedNow && !reqAt) {
-        reqAt = GetTickCount();
-        g_snapTaken[1] = g_snapTaken[2] = false;
-        memcpy(g_walkPerms, g_snap[0][2] + 0x1A0, sizeof(g_walkPerms));
-        // Eksperyment z zapisem pamieci wylaczony - blokade ruchu (SwitchMotion w ESD) zdejmuje
-        // ESD z Simple Estus Walking. Sonda roznicowa dalej tylko loguje.
-        ++g_drinkCounter;
-        Log("[%7lu ms] sonda roznicowa: start; picie #%d", reqAt - g_t0, g_drinkCounter);
-        return;
-    }
-    if (!reqAt) { TakeSnapshot(0); return; }
-    DWORD since = GetTickCount() - reqAt;
-    if (since < 3000) ApplyDrinkExperiment();
-    else g_drinkExperiment = -1;
-    if (since >= 1500 && !g_snapTaken[1]) TakeSnapshot(1);
-    if (since >= 3500 && !g_snapTaken[2]) {
-        TakeSnapshot(2);
-        if (g_snapTaken[0] && g_snapTaken[1] && g_snapTaken[2]) {
-            Log("[%7lu ms] sonda roznicowa: pola zmienione na czas picia (A==C!=B):", GetTickCount() - g_t0);
-            ReportDrinkDiff();
-        }
-        reqAt = 0;
-    }
-}
-
 // --- Wolny chod w trakcie picia (jak w ER) ---------------------------------------------------
 // Osie ruchu (klawiatura/pad) gra pobiera funkcjami 0x1A3700 i 0x1A3750 (zrodlo: DSROmniRoll;
 // zwracaja float w xmm0). W trakcie picia ograniczamy dlugosc wektora ruchu do kDrinkMoveCap -
@@ -5044,8 +4939,6 @@ constexpr float kDrinkMoveCap = 0.45f;
 using AxisFn = float(__fastcall*)(void*);
 static AxisFn g_origAxisA = nullptr, g_origAxisB = nullptr;
 // g_axis zadeklarowane wyzej (uzywa tez sterowanie w locie)
-static DWORD g_drinkStart = 0;
-static int g_drinkLastPart = 0;
 
 // Picie aktywne wg pamieci gry: ID biezacej animacji akcji w ActionCtrl (+0x78; w innej sesji
 // sonda pokazala +0x80 - sprawdzamy oba) w zakresie animacji picia 7585-7588. Z ESD Simple Estus
@@ -5136,19 +5029,6 @@ static float CapAxis(int idx, float v) {
 }
 static float __fastcall AxisADetour(void* p) { return CapAxis(0, g_origAxisA(p)); }
 static float __fastcall AxisBDetour(void* p) { return CapAxis(1, g_origAxisB(p)); }
-
-// Wolane z PlayAnimDetour dla kazdego zlecenia animacji.
-static void TrackDrink(int animId, int layer) {
-    if (layer != 5) return;
-    if (animId >= 7585 && animId <= 7588) {
-        if (!g_drinkStart) Log("[%7lu ms] picie: start (wolny chod)", GetTickCount() - g_t0);
-        if (!g_drinkStart || animId == 7585 || animId == 7588) g_drinkStart = GetTickCount();
-        g_drinkLastPart = animId;
-    } else if (animId == -1 && g_drinkStart && (g_drinkLastPart == 7587 || g_drinkLastPart == 7588)) {
-        Log("[%7lu ms] picie: koniec po %lu ms", GetTickCount() - g_t0, GetTickCount() - g_drinkStart);
-        g_drinkStart = 0;
-    }
-}
 
 static void InstallDrinkSlowWalk() {
     auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
