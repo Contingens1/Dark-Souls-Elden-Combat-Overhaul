@@ -101,4 +101,32 @@ PORTS = {
         "goal_name": "Crucible581000Battle",
         "chr_sib": "c5810",
     },
+    "c3160": {  # Dragonslayer Armour (DS3 -> DSR), Undead Parish Hellkite bridge (preliminary: Drake suppressed, boss bar prepared but off)
+        "label": "Dragonslayer Armour",
+        "field_enemy": True,              # preliminary: no trigger region / no boss bar yet (boss bar + cutscene come later)
+        "map": "m10_01_00_00",
+        # player's saved spot (panel Ctrl+Alt+7, er_engine.log 2026-12-11: 20.15 9.43 -29.60 angle 0.555); y = floor under
+        # the point: model h1113B1 at y 9.36 (probe_kolizja_pod.py)
+        "pos": (20.15, 9.36, -29.60),
+        "rot_y": 31.80,                   # panel angle 0.555 rad in degrees: faces down the bridge (same axis as bridge hollows ~30 deg)
+        "collision": "h1113B1",           # bridge deck collision (shared with neighbouring bridge hollows c2550_0013..0015)
+        "template_chr": "c2550",          # plain bridge hollow to clone (zero draw/disp groups)
+        "entity": 1010880,                # free in vanilla m10_01_00_00 MSB
+        "npc": 316000,
+        "flag_defeated": 11010880,        # free event id and flag in vanilla m10_01_00_00 EMEVD
+        "event_base": 11010880,
+        # Suppress Hellkite Drake (c3430 / c3431) until the future intro cutscene is built:
+        # flag 11010900 skips all 26 Drake flyby/firebreath events in Constructor, and 1010300..1010302 disable all 3 Drake parts.
+        "enable_flags": [11010900],
+        "disable_entities": [1010300, 1010301, 1010302],
+        # Prepared NPC_name FMG entries for future boss bar activation (written by apply_portnames.py)
+        "name_id": 3160,
+        "name_text": "Dragonslayer Armour",
+        "name_text_pl": "Zbroja Pogromcy Smoków",
+        "lua": "316000_battle.lua",
+        "lua_src": r"tools\porty\c3160\316000_battle.lua",
+        "goal_id": 316000,
+        "goal_name": "Dragonslayer316000Battle",
+        "chr_sib": "c3160",
+    },
 }

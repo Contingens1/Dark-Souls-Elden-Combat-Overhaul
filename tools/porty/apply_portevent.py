@@ -39,10 +39,18 @@ def ins(sf, bank: int, iid: int, data: bytes):
 
 
 def build_field_enemy_event(sf, s: dict):
-    """Plain field enemy (Ordovis): no trigger, no boss bar, no victory banner; it only stays dead after the kill."""
+    """Plain field enemy (Ordovis / preliminary c3160): no trigger, no boss bar, no victory banner; stays dead after kill.
+
+    Optional `enable_flags` and `disable_entities` execute unconditionally at event start (before the defeated check),
+    e.g. to keep the Hellkite Drake suppressed on the Undead Parish bridge until the future intro cutscene is wired.
+    """
     ent, flag = s["entity"], s["flag_defeated"]
     ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Default)
     add = ev.Instructions.Add
+    for fl in s.get("enable_flags", []):
+        add(ins(sf, 2003, 2, struct.pack("<iBxxx", int(fl), 1)))                  # Set Event Flag: ON
+    for de in s.get("disable_entities", []):
+        add(ins(sf, 2004, 5, struct.pack("<iBxxx", int(de), 0)))                  # Change Character Enable State: disabled
     add(ins(sf, 1003, 1, struct.pack("<BBBxi", 3, 0, 0, flag)))                  # SKIP IF defeated flag OFF: the lines below
     add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 0)))                          # Change Character Enable State: disabled
     add(ins(sf, 2004, 4, struct.pack("<iBxxx", ent, 0)))                          # Force Character Death, no souls

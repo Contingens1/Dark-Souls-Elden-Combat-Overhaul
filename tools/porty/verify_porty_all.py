@@ -46,7 +46,7 @@ def main() -> int:
     gp = read_binder(sf.BND3, str(st / r"param\GameParam\GameParam.parambnd.dcx"))
     _, npc = open_param(sf, gp, "NpcParam", "NpcParam")
     rows = {int(r.ID): row_cells(r) for r in npc.Rows}
-    for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009"), (581000, "7011")):
+    for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009"), (581000, "7011"), (316000, "7005")):
         chk(rid in rows and rows[rid]["spEffectID4"] == sp4, f"NpcParam {rid} present, spEffectID4 = {sp4} (got {rows.get(rid, {}).get('spEffectID4')})")
     chk(rows[472000]["hp"] == "1100" and rows[580000]["hp"] == "520", "hp of the ports as in the source (1100 / 520)")
     chk(rows[472000]["superArmorDurability"] == "300" and rows[580000]["superArmorDurability"] == "280"
@@ -56,8 +56,29 @@ def main() -> int:
     chk(rows[472000]["itemLotId_1"] == "-1" and rows[580000]["itemLotId_1"] == "-1", "no loot (itemLotId_1 = -1)")
     chk(rows.get(581000, {}).get("hp") == "520" and rows.get(581000, {}).get("getSoul") == "2000"
         and rows.get(581000, {}).get("itemLotId_1") == "-1", "Ordovis 581000: hp 520 before the area effect, 2000 souls, no loot")
+    chk(rows.get(316000, {}).get("hp") == "600" and rows.get(316000, {}).get("getSoul") == "6000"
+        and rows.get(316000, {}).get("itemLotId_1") == "-1"
+        and rows.get(316000, {}).get("superArmorDurability") == "300"
+        and rows.get(316000, {}).get("spEffectID0") == "5335"
+        and rows.get(316000, {}).get("spEffectID1") == "5360"
+        and rows.get(316000, {}).get("spEffectID2") == "-1"
+        and float(rows.get(316000, {}).get("turnVellocity", 0)) == 140.0,
+        "Dragonslayer Armour 316000: hp 600, 6000 souls, no loot, poise 300 (5335/5360), turnVellocity 140")
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
+    chk(all(rid in atk_rows for rid in range(316000, 316012)), "c3160: all 12 v1 AtkParam_Npc rows (316000..316011) present")
+    _, bul = open_param(sf, gp, "Bullet", "BulletParam")
+    bul_ids = {int(r.ID) for r in bul.Rows}
+    chk(all(bid in bul_ids for bid in (316001, 316002, 316003, 316004)), "c3160: all 4 VFX impact Bullets (316001..316004) present")
+    sfx_bnd = read_binder(sf.BND3, str(st / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"))
+    sfx_ids = [int(f.ID) for f in sfx_bnd.Files]
+    c3160_sfx_req = (1351, 1352, 1353, 1354, 1355, 100342, 100343, 100344, 100345, 200095)
+    chk(sfx_ids == sorted(sfx_ids) and all(i in set(sfx_ids) for i in c3160_sfx_req),
+        "c3160: CommonEffects sorted and all 10 lightning VFX entries present")
+    sfx_bnd.Dispose()
+    for rel in (r"chr\c3160.chrbnd.dcx", r"chr\c3160.anibnd.dcx", r"chr\c3160.hkxpwv",
+                r"sound\frpg_c3160.fev", r"sound\frpg_c3160.fsb", r"sound\frpg_c3160.itl"):
+        chk((st / rel).is_file(), f"c3160 asset present: {rel}")
     axe_rows = [rid for rid in range(472000, 472035) if rid in atk_rows
                 and atk_rows[rid]["hit0_DmyPoly1"] == "300" and atk_rows[rid]["hit0_DmyPoly2"] == "301"]
     chk(len(axe_rows) == 29 and all(
@@ -94,10 +115,22 @@ def main() -> int:
         chk(c0n.Instructions.Count == c0v.Instructions.Count + 1, f"{m}: event 0 gained exactly one init")
         if ev and s.get("field_enemy"):
             ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
-            chk([(b, i) for b, i, _ in ins_] == [(1003, 1), (2004, 5), (2004, 4), (1000, 4), (4, 0), (2003, 2)],
-                f"{m}: field enemy event = skip / disable / death / end / wait dead / set flag (no trigger, no bar)")
-            chk(struct.unpack_from("<i", ins_[0][2], 4)[0] == s["flag_defeated"] and struct.unpack_from("<i", ins_[5][2])[0] == s["flag_defeated"]
-                and struct.unpack_from("<i", ins_[4][2], 4)[0] == s["entity"], f"{m}: defeated flag {s['flag_defeated']} and entity {s['entity']}")
+            en_flags = [int(x) for x in s.get("enable_flags", [])]
+            dis_ents = [int(x) for x in s.get("disable_entities", [])]
+            pref = [(2003, 2)] * len(en_flags) + [(2004, 5)] * len(dis_ents)
+            exp_seq = pref + [(1003, 1), (2004, 5), (2004, 4), (1000, 4), (4, 0), (2003, 2)]
+            off = len(pref)
+            chk([(b, i) for b, i, _ in ins_] == exp_seq,
+                f"{m}: field enemy event = prefix({len(pref)}) + skip / disable / death / end / wait dead / set flag")
+            if len(ins_) == len(exp_seq):
+                got_flags = [struct.unpack_from("<i", ins_[k][2])[0] for k in range(len(en_flags))]
+                got_dis = [struct.unpack_from("<i", ins_[len(en_flags) + k][2])[0] for k in range(len(dis_ents))]
+                chk(got_flags == en_flags and got_dis == dis_ents,
+                    f"{m}: field enemy enable_flags {en_flags} and disable_entities {dis_ents}")
+                chk(struct.unpack_from("<i", ins_[off][2], 4)[0] == s["flag_defeated"]
+                    and struct.unpack_from("<i", ins_[off + 5][2])[0] == s["flag_defeated"]
+                    and struct.unpack_from("<i", ins_[off + 4][2], 4)[0] == s["entity"],
+                    f"{m}: defeated flag {s['flag_defeated']} and entity {s['entity']}")
         elif ev:
             def find(bank, iid):
                 return [bytes(i.ArgData) for i in ev[0].Instructions if int(i.Bank) == bank and int(i.ID) == iid]
@@ -144,7 +177,10 @@ def main() -> int:
             if int(f.ID) in (18, 119):
                 ids = {int(x.ID): str(x.Text) for x in read_file(sf.FMG, f.Bytes).Entries}
                 key = "name_text_pl" if lang == "POLISH" else "name_text"
-                ok &= ids.get(4720) == PORTS["c4720"][key] and ids.get(5800) == PORTS["c5800"][key] and all(ids.get(k) == v for k, v in van[int(f.ID)].items())
+                ok &= (ids.get(4720) == PORTS["c4720"][key]
+                       and ids.get(5800) == PORTS["c5800"][key]
+                       and ids.get(3160) == PORTS["c3160"][key]
+                       and all(ids.get(k) == v for k, v in van[int(f.ID)].items()))
         chk(ok, f"msg {lang}: names added, Gwyn's untouched")
     print(f"\nRESULT: {'ALL_CHECKS_PASSED' if not fails else str(fails) + ' FAIL'}")
     return 1 if fails else 0

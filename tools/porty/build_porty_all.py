@@ -1,5 +1,5 @@
 """Builds the complete `porty_er` stage: Kaiden (m18, unchanged) + Godfrey in Anor Londo (m15_01) + Devonia in Sen's Fortress (m15_00)
-+ Ordovis as a field enemy in Darkroot Garden (m12_00).
++ Ordovis as a field enemy in Darkroot Garden (m12_00) + Dragonslayer Armour on the Undead Parish bridge (m10_01).
 
   python -B tools\\porty\\build_porty_all.py [--out work\\porty\\stage\\porty_all\\files]
 
@@ -7,11 +7,14 @@ Reads only (gemini\\, dist\\bossy_nightreign\\files_bosses_param, files_c5370_p2
 copied to dist\\ (the wcielenie is a separate, explicit step). Order of every shared file = scal_wszystko.py's chain, minus the
 m18 spawn of Devonia / Godfrey (they stand on m15 maps now):
 
-  GameParam : files_bosses_param -> Kaiden -> Devonia rows -> vfx phase 2 -> Godfrey -> stomp -> efekty -> Ordovis -> balans -> Stray
-  sfx       : vanilla copy -> vfx phase 2 -> Godfrey -> efekty -> Ordovis (same assets, extra stomp/gold textures)
+  GameParam : files_bosses_param -> Kaiden -> Devonia rows -> vfx phase 2 -> Godfrey -> stomp -> efekty -> Ordovis -> c3160 -> balans -> Stray
+  sfx       : vanilla copy -> vfx phase 2 -> Godfrey -> efekty -> Ordovis -> c3160 (lightning FFX/TPF/FLVER)
   Ordovis   : tools\\porty\\ordovis\\build_ordovis.py on the chain's GameParam + CommonEffects (chr from codex\\ordovis\\v3);
               only chr\\c5810.*, sound\\frpg_c5810.*, GameParam and CommonEffects are taken (its Kiln test spawn is not)
+  c3160     : tools\\porty\\c3160\\apply_c3160_{gameparam,sfxbnd}.py on the chain's GameParam + CommonEffects;
+              chr\\c3160.* and sound\\frpg_c3160.* copied from gemini\\c3160_port\\poc_mod\\files
   m12_00    : msb (Ordovis, no trigger), luabnd (goal 581000), emevd (stays dead after the kill)
+  m10_01    : msb (Dragonslayer Armour on Hellkite bridge), luabnd (goal 316000), emevd (suppresses Drake + stays dead)
   chr/sound : own files; c5800.anibnd = snd poc + vfx TAE events
   m18       : Kaiden stage, untouched (msb, luabnd)
   m15_01    : msb (Godfrey + start region), luabnd (goal 472000), emevd (boss event)
@@ -121,15 +124,29 @@ def main() -> int:
                 raise SystemExit(f"Ordovis: {sub}\\{f.name} already provided by another port")
             shutil.copyfile(f, out / sub / f.name)
 
+    print("== Dragonslayer Armour (c3160 / m10_01): GameParam, CommonEffects, chr and sound")
+    py(sc / "c3160" / "apply_c3160_gameparam.py", "--in", t / "gp7.dcx", "--out", t / "gp8.dcx")
+    py(sc / "c3160" / "apply_c3160_sfxbnd.py", "--in", so, "--out", so, "--assets-dir", G / r"c3160_vfx\work")
+    c3160_files = G / r"c3160_port\poc_mod\files"
+    for sub, pat in (("chr", "c3160.*"), ("sound", "frpg_c3160.*")):
+        got = sorted((c3160_files / sub).glob(pat))
+        if not got:
+            raise SystemExit(f"c3160: no {sub}\\{pat} in {c3160_files}")
+        for f in got:
+            if (out / sub / f.name).exists():
+                raise SystemExit(f"c3160: {sub}\\{f.name} already provided by another port")
+            (out / sub).mkdir(exist_ok=True)
+            shutil.copyfile(f, out / sub / f.name)
+
     print("== balans (area scaling, souls, poise of every port)")
     gpo = out / r"param\GameParam\GameParam.parambnd.dcx"
     if a.no_balans:
-        shutil.copyfile(t / "gp7.dcx", gpo)
+        shutil.copyfile(t / "gp8.dcx", gpo)
     else:
-        py(sc / "apply_balans.py", "--in", t / "gp7.dcx", "--out", gpo, "--src", t / "gp7.dcx",
-           "--souls-c4720", 30000, "--souls-c5800", 15000)  # player decision 12-07: Godfrey 30k, Devonia 15k
+        py(sc / "apply_balans.py", "--in", t / "gp8.dcx", "--out", gpo, "--src", t / "gp8.dcx",
+           "--souls-c4720", 30000, "--souls-c5800", 15000, "--souls-c3160", 6000)
 
-    print("== port maps (m15_01, m15_00, m12_00)")
+    print("== port maps (m15_01, m15_00, m12_00, m10_01)")
     for port, s in PORTS.items():
         m = s["map"]
         for sub, name, tool, vname in (("map\\MapStudio", f"{m}.msb", "apply_portmsb.py", f"map\\MapStudio\\{m}.msb"),
