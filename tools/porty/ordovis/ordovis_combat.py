@@ -22,28 +22,29 @@ SWORD = (10, 11, 0.30, 11, 12, 0.28, 12, -1, 0.28)
 THRUST = (10, 11, 0.25, 11, 12, 0.24, 12, -1, 0.25)
 SHIELD = (20, -1, 0.70)
 
-# BehaviorJudgeID -> damage, stamina damage, poise damage, DSR damage level, hitbox.
+# BehaviorJudgeID -> damage, stamina damage, poise damage, DSR damage level, knockback, hitbox.
+# Note: 130 (shield bash 3003) uses dmgLevel=9 (native DSR upward launch + full knockdown,
+# matching Gwyn 537016 and Black Knight 279044/279047).
 MELEE = {
-    100: (205, 55, 38, 3, SWORD),
-    110: (215, 58, 40, 3, SWORD),
-    120: (235, 70, 50, 5, SWORD),
-    130: (220, 80, 52, 5, SHIELD),
-    140: (250, 80, 55, 5, SWORD),
-    150: (215, 60, 42, 3, SWORD),
-    160: (235, 70, 50, 5, THRUST),
-    170: (175, 50, 35, 2, SWORD),
-    254: (270, 85, 60, 5, SWORD),
-    260: (175, 50, 35, 2, SWORD),
-    261: (255, 75, 55, 5, SWORD),
-    270: (265, 85, 60, 5, SWORD),
+    100: (205, 55, 38, 3, 1.2, SWORD),
+    110: (215, 58, 40, 3, 1.2, SWORD),
+    120: (235, 70, 50, 5, 1.2, SWORD),
+    130: (220, 80, 52, 9, 2.5, SHIELD),
+    140: (250, 80, 55, 5, 1.2, SWORD),
+    150: (215, 60, 42, 3, 1.2, SWORD),
+    160: (235, 70, 50, 5, 1.2, THRUST),
+    170: (175, 50, 35, 2, 1.2, SWORD),
+    254: (270, 85, 60, 5, 1.2, SWORD),
+    260: (175, 50, 35, 2, 1.2, SWORD),
+    261: (255, 75, 55, 5, 1.2, SWORD),
+    270: (265, 85, 60, 5, 1.2, SWORD),
 }
 
-# Physical ER bullet kept for 3028 charged wave damage (visuals handled by Devonia v5 wave 581320).
-# Stomps 3008 (180) and 3025 (250) now use Devonia's full spike chains + low foot melee (STOMP_ATK_ROW).
-BULLETS = {
-    271: (1090, -1, 11, 2.0, 165),
-}
-STOMP_REPLACED_JUDGES = {180, 250}
+# Stomp 3008 (180), 3025 (250), and charged wave 3028 (271) are all replaced by
+# Devonia-exact Bullet rows (stomp chains 581300..581316 and unified wave 581320).
+WAVE_ATK_JUDGE = 271
+WAVE_ATK_ROW = GOAL_ID + WAVE_ATK_JUDGE  # 581271 (damage row referenced by unified Bullet 581320)
+REPLACED_BULLET_JUDGES = {180, 250, 271}
 
 EXCLUDED = {3011, 3012, 3021, 3022}
 
@@ -60,6 +61,12 @@ def combat_spec(common, spec):
         145, 55, 40, 3, 1.15, 4, -1, STOMP_FOOT_RADIUS,
         add_behavior=True,
     ))
+    # Charged wave damage AtkParam_Npc (581271), referenced directly by Devonia-exact unified Bullet 581320
+    spec.atk_param_specs.append(common.AtkParamSpec(
+        WAVE_ATK_JUDGE, WAVE_ATK_ROW, f"{TARGET_CHR}_a3028_wave",
+        165, 55, 40, 3, 1.15, 11, -1, 2.0,
+        add_behavior=False,
+    ))
 
     for aid in sorted(ATTACK_CLIPS):
         if aid in EXCLUDED:
@@ -70,39 +77,21 @@ def combat_spec(common, spec):
             (ev["start"], ev["end"], ev["params"]["DummyPolyID"], ev["params"]["BehaviorJudgeID"])
             for ev in events if ev["type"] == 2
         ]
-        # Stomp 3008/3025 old static spheres are replaced by Devonia's low foot melee + spike chains
-        bullets = [b for b in raw_bullets if b[3] not in STOMP_REPLACED_JUDGES]
+        # Stomps (3008/3025) and charged wave (3028) are built via Devonia-exact templates in ordovis_stomp/ordovis_gold
+        bullets = [b for b in raw_bullets if b[3] not in REPLACED_BULLET_JUDGES]
 
         for _, _, judge in hits:
-            damage, stamina, poise, level, hitbox = MELEE[judge]
+            damage, stamina, poise, level, kb, hitbox = MELEE[judge]
             name = f"{TARGET_CHR}_a{aid}_{judge}"
             spec.atk_param_specs.append(common.AtkParamSpec(
-                judge, GOAL_ID + judge, name, damage, stamina, poise, level, 1.2, *hitbox,
+                judge, GOAL_ID + judge, name, damage, stamina, poise, level, kb, *hitbox,
             ))
         if aid in STOMP_ATTACKS:
             impact_t, _ = STOMP_ATTACKS[aid]
             hits.append((round(impact_t - 0.017, 3), round(impact_t + 0.083, 3), STOMP_ATK_JUDGE))
             hits.sort(key=lambda h: h[0])
-        for _, _, source_dummy, judge in bullets:
-            template, sfx, dummy, radius, damage = BULLETS[judge]
-            if source_dummy != dummy:
-                raise ValueError(f"Unexpected bullet dummy for {aid}: {source_dummy} != {dummy}")
-            row = GOAL_ID + judge
-            name = f"{TARGET_CHR}_a{aid}_wave"
-            spec.atk_param_specs.append(common.AtkParamSpec(
-                judge, row, name, damage, 55, 40, 3, 1.15, dummy, -1, radius,
-                add_behavior=False,
-            ))
-            spec.bullet_specs.append(common.BulletSpec(row, template, name, {
-                "atkId_Bullet": row,
-                "sfxId_Bullet": sfx,
-                "sfxId_Hit": -1,
-                "hitRadius": radius,
-                "initVellocity": 0.0,
-                "numShoot": 1,
-                "life": 0.45,
-            }))
-            spec.bullet_behaviors.append((judge, row, name))
+        if bullets:
+            raise ValueError(f"Unhandled ER bullet in {aid}: {bullets}")
         flags = {ev["params"]["FlagType"]: ev["start"] for ev in events if ev["type"] == 0}
         blend_end = next((ev["end"] for ev in events if ev["type"] == 16), 0.15)
         spec.attack_specs[aid] = common.AttackSpec(
@@ -172,7 +161,8 @@ def align_motion_events(sf, tae, spec, net_bytes):
                     event.EndTime = matching["end"]
                     repaired.add(flag)
                 elif flag == 3 and matching:
-                    event.StartTime = matching["start"]
+                    # In 9910 (guard-raise), activate guard at 0.167 s matching vanilla Black Knight c2790
+                    event.StartTime = 0.167 if aid == 9910 else matching["start"]
                     event.EndTime = matching["end"]
             if float(event.StartTime) < end:
                 event.EndTime = min(float(event.EndTime), end)

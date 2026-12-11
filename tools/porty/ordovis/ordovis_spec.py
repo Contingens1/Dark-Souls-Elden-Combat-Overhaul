@@ -159,6 +159,9 @@ def make_spec(ref, stage: Path, options=None):
         npc_overrides=dict(
             ref.npc_overrides, behaviorVariationId=BEHAVIOR_VARIATION,
             hp=520, hitHeight=2.3, hitRadius=0.56, superArmorDurability=80,
+            # Heavy plate armor in frpg_main.fev (matches Ornstein/Artorias/Iron Golem):
+            # fixes missing z0000...089 player-hit impact sound from fdlc_c4500 donor.
+            material=56, materialSfx=56, material_Weak=56, materialSfx_Weak=56,
         ),
         think_overrides=dict(ref.think_overrides, battleGoalID=GOAL_ID, eye_dist=18, ear_dist=8),
         spawn_pos=tuple(options.pos) if options and options.pos else SPAWN,

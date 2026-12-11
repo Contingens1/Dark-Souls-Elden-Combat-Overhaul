@@ -2,13 +2,13 @@ REGISTER_GOAL(GOAL_Crucible581000_Battle, "Crucible581000Battle")
 REGISTER_GOAL_NO_UPDATE(GOAL_Crucible581000_Battle, 1)
 
 local cooldowns = {
-    [3000] = 10, [3004] = 10, [3005] = 10, [3006] = 10,
+    [3000] = 10, [3003] = 12, [3004] = 10, [3005] = 10, [3006] = 10,
     [3007] = 10, [3008] = 10, [3025] = 15, [3028] = 15,
 }
 
 local function Attack(ai, goal, animation, reach)
     if reach then
-        Approach_Act(ai, goal, reach, reach + 2.5, 0)
+        Approach_Act(ai, goal, reach, reach + 2.5, 70)
     end
     local combo = nil
     local dist = ai:GetDist(TARGET_ENE_0)
@@ -54,8 +54,8 @@ local bands = {
     {5, {{3000, 50, 3.1}, {3005, 10, 3.8}, {3006, 10, 3.8}, {0, 30}}},
     {4.5, {{3000, 40, 3.1}, {3004, 30, 3.8}, {0, 30}}},
     {3.5, {{3000, 25, 3.1}, {3004, 10}, {3007, 20}, {3008, 25}, {3025, 10}, {0, 30}}},
-    {1, {{3000, 15}, {3004, 10}, {3007, 20}, {3008, 15}, {3025, 10}, {0, 30}}},
-    {0, {{3000, 20}, {3007, 25}, {3008, 20}, {3025, 10}, {0, 30}}},
+    {1, {{3000, 15}, {3003, 15}, {3004, 10}, {3007, 20}, {3008, 15}, {3025, 10}, {0, 25}}},
+    {0, {{3000, 20}, {3003, 15}, {3007, 20}, {3008, 20}, {3025, 10}, {0, 25}}},
 }
 
 local function Select(ai, goal, choices)
@@ -90,7 +90,7 @@ function Crucible581000Battle_Activate(ai, goal)
     local dist = ai:GetDist(TARGET_ENE_0)
     if not ai:IsInsideTarget(TARGET_ENE_0, AI_DIR_TYPE_F, 120) then
         if dist <= 5 and ai:IsInsideTarget(TARGET_ENE_0, AI_DIR_TYPE_L, 120) then
-            if Select(ai, goal, {{3000, 70, 2.8}, {0, 30}}) then
+            if Select(ai, goal, {{3000, 50, 2.8}, {3003, 30}, {0, 20}}) then
                 return
             end
         elseif dist <= 5 and ai:IsInsideTarget(TARGET_ENE_0, AI_DIR_TYPE_R, 120) then
@@ -132,7 +132,7 @@ function Crucible581000Battle_Interupt(ai, goal)
         return false
     end
     local roll = ai:GetRandam_Int(1, 100)
-    if dist <= 5 and ai:IsInterupt(INTERUPT_SuccessGuard) and roll <= 80 then
+    if dist <= 5 and ai:IsInterupt(INTERUPT_SuccessGuard) and ai:IsFinishTimer(3) and roll <= 80 then
         goal:ClearSubGoal()
         Attack(ai, goal, 3003)
         return true

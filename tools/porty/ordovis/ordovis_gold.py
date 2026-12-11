@@ -1,5 +1,5 @@
 """Transfer the latest approved Devonia warm amber-gold weapon charge (f200000002)
-and v5 heavy shockwave (f200000004) to Ordovis charged slam (3028)."""
+and unified v5 heavy shockwave (f200000004, Bullet 580004 timing & geometry) to Ordovis (3028)."""
 from __future__ import annotations
 
 import json
@@ -10,10 +10,14 @@ from pathlib import Path
 from ordovis_spec import GOAL_ID, GP_PATH, TARGET_CHR
 
 GOLD_ATTACK = 3028
-DAMAGE_JUDGE = 271
+MELEE_JUDGE = 270
+WAVE_ATK_ROW = GOAL_ID + 271  # 581271 (damage row)
 WAVE_JUDGE = 320
-WAVE_ROW = GOAL_ID + WAVE_JUDGE
+WAVE_ROW = GOAL_ID + WAVE_JUDGE  # 581320 (single unified physical+visual wave cloned from Devonia 580004)
+WAVE_DUMMY = 11
 CHARGE_DUMMY = 11
+# Match Devonia 3026 exact +0.066 s melee->wave offset (2.567 + 0.066 = 2.633 s, matching ER RumbleCam 103)
+WAVE_RELEASE_OFFSET = 0.066
 SOURCE_WAVE_ROW = 580004
 SOURCE_CHARGE_FFX = 200000002
 SOURCE_WAVE_FFX = 200000004
@@ -47,11 +51,12 @@ def read_gold(common, spec, source: Path):
         row = sf.PARAM.Row(next(r for r in table.Rows if int(r.ID) == SOURCE_WAVE_ROW))
         cells = {str(c.Def.InternalName): c for c in row.Cells}
         if int(cells["sfxId_Bullet"].Value) != SOURCE_WAVE_FFX or int(cells["HitBulletID"].Value) != -1:
-            raise ValueError("The Devonia wave no longer matches its expected visual source")
-        common._edit_param_row(row, {"atkId_Bullet": 0})
+            raise ValueError("The Devonia wave no longer matches its expected source")
+        # Single unified physical+visual wave matching Devonia 580004 (life=0.30, r=1.6->4.0, spread=0.28)
+        common._edit_param_row(row, {"atkId_Bullet": WAVE_ATK_ROW})
     finally:
         params.Dispose()
-    label = f"{TARGET_CHR}_gold_wave_visual"
+    label = f"{TARGET_CHR}_gold_wave"
     spec.bullet_specs.append(common.BulletSpec(WAVE_ROW, SOURCE_WAVE_ROW, label))
     spec.bullet_behaviors.append((WAVE_JUDGE, WAVE_ROW, label))
 
@@ -75,8 +80,8 @@ def read_gold(common, spec, source: Path):
         charge_packet = bytes(charge.GetParameterBytes(False))
         wave_packet = bytes(wave.GetParameterBytes(False))
         rumble_packet = bytes(rumble.GetParameterBytes(False))
-        wave_duration = float(wave.EndTime) - float(wave.StartTime)
-        rumble_duration = float(rumble.EndTime) - float(rumble.StartTime)
+        wave_duration = round(float(wave.EndTime) - float(wave.StartTime), 4)
+        rumble_duration = round(float(rumble.EndTime) - float(rumble.StartTime), 4)
     finally:
         source_anibnd.Dispose()
 
@@ -95,26 +100,25 @@ def add_gold_events(sf, tae, setup):
 
     charge_start, charge_packet, wave_duration, wave_packet, rumble_duration, rumble_packet = setup
     attack = next(a for a in tae.Animations if int(a.ID) == GOLD_ATTACK)
-    damage = next(
-        event for event in attack.Events if int(event.Type) == 2
-        and struct.unpack_from("<i", bytes(event.GetParameterBytes(False)), 8)[0] == DAMAGE_JUDGE
+    melee = next(
+        event for event in attack.Events if int(event.Type) == 1
+        and struct.unpack_from("<i", bytes(event.GetParameterBytes(False)), 8)[0] == MELEE_JUDGE
     )
-    release = float(damage.StartTime)
+    release = round(float(melee.StartTime) + WAVE_RELEASE_OFFSET, 3)
     if charge_start >= release:
-        raise ValueError("The sword charge must start ahead of the physical wave event")
+        raise ValueError("The sword charge must start ahead of the wave event")
 
     charge_packet = bytearray(charge_packet)
     struct.pack_into("<i", charge_packet, 4, CHARGE_DUMMY)
     wave_packet = bytearray(wave_packet)
-    dummy = struct.unpack_from("<i", bytes(damage.GetParameterBytes(False)), 0)[0]
-    struct.pack_into("<i", wave_packet, 0, dummy)
+    struct.pack_into("<i", wave_packet, 0, WAVE_DUMMY)
     struct.pack_into("<i", wave_packet, 8, WAVE_JUDGE)
     rumble_packet = bytearray(rumble_packet)
-    struct.pack_into("<H", rumble_packet, 2, dummy)
+    struct.pack_into("<H", rumble_packet, 2, WAVE_DUMMY)
 
     attack.Events.Add(sf.TAE.Event(charge_start, release, 96, 0, net_bytes(bytes(charge_packet)), False))
-    attack.Events.Add(sf.TAE.Event(release, release + wave_duration, 2, 0, net_bytes(bytes(wave_packet)), False))
-    attack.Events.Add(sf.TAE.Event(release, release + rumble_duration, 144, 0, net_bytes(bytes(rumble_packet)), False))
+    attack.Events.Add(sf.TAE.Event(release, round(release + wave_duration, 4), 2, 0, net_bytes(bytes(wave_packet)), False))
+    attack.Events.Add(sf.TAE.Event(release, round(release + rumble_duration, 4), 144, 0, net_bytes(bytes(rumble_packet)), False))
 
     ordered = sorted(attack.Events, key=lambda event: (float(event.StartTime), int(event.Type)))
     attack.Events.Clear()
