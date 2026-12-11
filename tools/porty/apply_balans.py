@@ -43,6 +43,19 @@ THINK_DEFAULTS = {
               "outDist": 28.0, "backhomeDist": 11, "maxBackhomeDist": 16},
 }
 ATK_FIELDS = ("atkPhys", "atkMag", "atkFire", "atkThun")
+# Godfrey c4720 axe hitbox fix: all 29 axe AtkParam_Npc rows (identified by hit0=(300,301) on L_Axe)
+# originally bridged hit2 (dmy 14 L_Axe -> dmy 2 L_Hand) and hit3 (dmy 1 R_Hand -> dmy 2 L_Hand).
+# Whenever Godfrey releases the axe with his left hand (e.g. 3007 drag-slam, 3016 axe throw), that
+# stretched a live 1 m hitbox across his empty left hand. Keep the shaft capsule strictly on L_Axe
+# (dmy 300 -> dmy 15, shaft bottom) and clear hit3 completely.
+C4720_AXE_SHAFT_FIX = {
+    "hit2_DmyPoly1": 300,
+    "hit2_DmyPoly2": 15,
+    "hit2_Radius": 0.32,
+    "hit3_DmyPoly1": -1,
+    "hit3_DmyPoly2": -1,
+    "hit3_Radius": 0.0,
+}
 
 
 def _set(sf, row, field: str, value) -> None:
@@ -94,10 +107,17 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
         for pf, pv in p_cfg.items():
             _set(sf, b, pf, pv)
         n = 0
+        axe_fixed = 0
         for rid in range(lo, hi + 1):
             if rid in base_atk and rid in src_atk:
                 for f in ATK_FIELDS:
                     _set(sf, base_atk[rid], f, int(round(int(_get(src_atk[rid], f)) * atk_factor.get(port, 1.0))))
+                if (port == "c4720"
+                        and int(_get(base_atk[rid], "hit0_DmyPoly1")) == 300
+                        and int(_get(base_atk[rid], "hit0_DmyPoly2")) == 301):
+                    for hf, hv in C4720_AXE_SHAFT_FIX.items():
+                        _set(sf, base_atk[rid], hf, hv)
+                    axe_fixed += 1
                 n += 1
         thk_applied = {}
         if npc_id in base_thk and port in THINK_DEFAULTS:
@@ -110,7 +130,7 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
                                  "sa_rec": round(float(_get(b, "superArmorRecoverCorrection")), 2),
                                  "sp0": int(_get(b, "spEffectID0")), "sp1": int(_get(b, "spEffectID1")),
                                  "think": thk_applied,
-                                 "atk_rows": n, "atk_factor": atk_factor.get(port, 1.0)}
+                                 "atk_rows": n, "axe_hitbox_fixed": axe_fixed, "atk_factor": atk_factor.get(port, 1.0)}
 
     bf_npc.Bytes = to_memory(bp_npc.Write())
     bf_atk.Bytes = to_memory(bp_atk.Write())

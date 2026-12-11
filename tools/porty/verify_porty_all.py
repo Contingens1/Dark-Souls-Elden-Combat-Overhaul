@@ -53,6 +53,15 @@ def main() -> int:
         and rows[580000]["spEffectID0"] == "5333" and rows[580000]["spEffectID1"] == "5360",
         "poise updated (Godfrey 300, Devonia 200 + boss SA effects 5333/5360)")
     chk(rows[472000]["itemLotId_1"] == "-1" and rows[580000]["itemLotId_1"] == "-1", "no loot (itemLotId_1 = -1)")
+    _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
+    atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
+    axe_rows = [rid for rid in range(472000, 472035) if rid in atk_rows
+                and atk_rows[rid]["hit0_DmyPoly1"] == "300" and atk_rows[rid]["hit0_DmyPoly2"] == "301"]
+    chk(len(axe_rows) == 29 and all(
+        atk_rows[rid]["hit2_DmyPoly1"] == "300" and atk_rows[rid]["hit2_DmyPoly2"] == "15"
+        and atk_rows[rid]["hit3_DmyPoly1"] == "-1" and atk_rows[rid]["hit3_DmyPoly2"] == "-1"
+        for rid in axe_rows),
+        f"c4720 axe hitboxes strictly on L_Axe (checked {len(axe_rows)} rows, no L_Hand/R_Hand dmy 1/2)")
 
     for port, s in PORTS.items():
         m = s["map"]
