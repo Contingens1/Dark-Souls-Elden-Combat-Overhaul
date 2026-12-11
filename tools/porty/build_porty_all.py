@@ -108,11 +108,12 @@ def main() -> int:
     for port, s in PORTS.items():
         m = s["map"]
         for sub, name, tool, vname in (("map\\MapStudio", f"{m}.msb", "apply_portmsb.py", f"map\\MapStudio\\{m}.msb"),
-                                       ("script", f"{m}.luabnd.dcx", "apply_portluabnd.py", f"script\\{m}.luabnd.dcx"),
+                                       ("script", f"{m}.luabnd.dcx", "apply_portai.py", f"script\\{m}.luabnd.dcx"),
                                        ("event", f"{m}.emevd.dcx", "apply_portevent.py", f"event\\{m}.emevd.dcx")):
             dst = out / sub / name
             dst.parent.mkdir(parents=True, exist_ok=True)
-            py(sc / tool, "--port", port, "--in", VAN / vname, "--out", dst)
+            extra = ("--lua", REPO / s["lua_src"]) if tool == "apply_portai.py" else ()
+            py(sc / tool, "--port", port, *extra, "--in", VAN / vname, "--out", dst)
     print("== goal constants (GOAL_* of every boss script, DZIENNIK W-67)")
     for m in ("m18_00_00_00", *(s["map"] for s in PORTS.values())):
         lb = out / "script" / f"{m}.luabnd.dcx"

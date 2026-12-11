@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from porty_common import REPO, ensure_soulstruct  # noqa: E402
+from porty_m15 import PORTS  # noqa: E402
 
 ensure_soulstruct()
 from soulstruct.base.ai.lua import compile_lua, decompile_lua  # noqa: E402
@@ -29,8 +30,8 @@ from soulstruct.containers import Binder  # noqa: E402
 
 # port -> boss battle script (entry name in the map luabnd) and its source
 SCRIPTS = {
-    "c4720": ("472000_battle.lua", REPO / r"gemini\goldfrey_port\scripts\472000_battle.lua"),
-    "c5800": ("580000_battle.lua", REPO / r"gemini\c5800_port\scripts\580000_battle.lua"),
+    "c4720": ("472000_battle.lua", REPO / PORTS["c4720"]["lua_src"]),
+    "c5800": ("580000_battle.lua", REPO / PORTS["c5800"]["lua_src"]),
     "c4050": ("405000_battle.lua", REPO / r"gemini\c4050_port\scripts\405000_battle.lua"),
 }
 REG = re.compile(r"^\s*REGISTER_GOAL\(\s*(GOAL_[A-Za-z0-9_]+)\s*,", re.M)
@@ -45,6 +46,8 @@ def fixed_source(lua_name: str, src: str) -> tuple[str, str]:
     if not m:
         raise GuardError(f"{lua_name}: no REGISTER_GOAL(GOAL_...) in the source")
     const, goal_id = m.group(1), int(lua_name.split("_")[0])
+    if re.search(rf"^{re.escape(const)}\s*=\s*{goal_id}\b", src, re.M):
+        return const, src  # the source defines it itself (porty-ai scripts)
     return const, f"{const} = {goal_id}\n" + src
 
 

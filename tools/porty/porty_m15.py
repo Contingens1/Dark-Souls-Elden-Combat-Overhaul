@@ -47,6 +47,7 @@ PORTS = {
         "name_text_pl": "Gwynfrey, czempion innej epoki",
         "luabnd_src": r"gemini\goldfrey_port\poc_mod\files\script\m18_00_00_00.luabnd.dcx",
         "lua": "472000_battle.lua",
+        "lua_src": r"gemini\porty-ai\scripts\472000_battle.lua",  # local AI source, compiled by apply_portai.py
         "goal_id": 472000,
         "goal_name": "Goldfrey472000Battle",
         "chr_sib": "c4720",
@@ -74,6 +75,7 @@ PORTS = {
         "name_text_pl": "Devonia, rycerz Tygla",  # "Tygiel" is the Polish ER term
         "luabnd_src": r"gemini\c5800_port\poc_mod\files\script\m18_00_00_00.luabnd.dcx",
         "lua": "580000_battle.lua",
+        "lua_src": r"gemini\porty-ai\scripts\580000_battle.lua",  # local AI source, compiled by apply_portai.py
         "goal_id": 580000,
         "goal_name": "Crucible580000Battle",
         "chr_sib": "c5800",
