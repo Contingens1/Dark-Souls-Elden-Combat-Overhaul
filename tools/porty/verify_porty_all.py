@@ -49,9 +49,10 @@ def main() -> int:
     for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009")):
         chk(rid in rows and rows[rid]["spEffectID4"] == sp4, f"NpcParam {rid} present, spEffectID4 = {sp4} (got {rows.get(rid, {}).get('spEffectID4')})")
     chk(rows[472000]["hp"] == "1100" and rows[580000]["hp"] == "520", "hp of the ports as in the source (1100 / 520)")
-    chk(rows[472000]["superArmorDurability"] == "300" and rows[580000]["superArmorDurability"] == "200"
-        and rows[580000]["spEffectID0"] == "5333" and rows[580000]["spEffectID1"] == "5360",
-        "poise updated (Godfrey 300, Devonia 200 + boss SA effects 5333/5360)")
+    chk(rows[472000]["superArmorDurability"] == "300" and rows[580000]["superArmorDurability"] == "280"
+        and rows[580000]["spEffectID0"] == "5333" and rows[580000]["spEffectID1"] == "5360"
+        and float(rows[580000]["turnVellocity"]) == 160.0,
+        "poise & turn updated (Godfrey 300, Devonia 280 + boss SA 5333/5360 + turnVellocity 160)")
     chk(rows[472000]["itemLotId_1"] == "-1" and rows[580000]["itemLotId_1"] == "-1", "no loot (itemLotId_1 = -1)")
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}

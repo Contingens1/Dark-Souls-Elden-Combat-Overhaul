@@ -31,7 +31,10 @@ PORTS = {
 # Devonia previously had knight effects (spEffectID0=0, spEffectID1=5364) which allowed flinch on heavy hits even with poise > 0.
 POISE_DEFAULTS = {
     "c4720": {"superArmorDurability": 300, "superArmorRecoverCorrection": -0.5},
-    "c5800": {"superArmorDurability": 200, "superArmorRecoverCorrection": -0.5, "spEffectID0": 5333, "spEffectID1": 5360},
+    # Devonia: 280 poise (player decision 2026-12-11) + moderate turnVellocity boost (130 -> 160 deg/s)
+    # so she tracks circling players smoothly without looking unnaturally fast.
+    "c5800": {"superArmorDurability": 280, "superArmorRecoverCorrection": -0.5, "spEffectID0": 5333, "spEffectID1": 5360,
+              "turnVellocity": 160.0},
 }
 # P-2 NpcThinkParam overrides: boss-grade awareness (nose_dist=100, BattleStartDist=40, immediate Find/Caution)
 # so Devonia reacts smoothly when the player climbs the roof stairs instead of idling then snapping into an attack,
