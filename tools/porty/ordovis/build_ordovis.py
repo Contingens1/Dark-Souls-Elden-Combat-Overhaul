@@ -403,6 +403,40 @@ def verify_character(spec):
     return {"bones": len(flver.bones), "meshes": len(flver.meshes), "attacks": sorted(ATTACK_CLIPS)}
 
 
+def repair_guard_hit_clips(anibnd_path: Path):
+    """Replace collapsed additive ER a00_9600/9601 clips with full-body guard-brace a00_9910.hkx.
+
+    When reusing v2/v3 character binders, a00_9600.hkx and a00_9601.hkx were converted from
+    ER additive overlay tracks (a000_009000 / a000_009080), collapsing every bone to Y=-0.09 m
+    under the floor whenever Ordovis blocks a player attack with his shield.
+    """
+    from sfbridge import load_soulsformats, read_binder, to_memory
+
+    sf = load_soulsformats()
+    bnd = read_binder(sf.BND3, str(anibnd_path))
+    try:
+        by_name = {str(f.Name).replace("\\", "/").rsplit("/", 1)[-1].lower(): f for f in bnd.Files}
+        donor = by_name.get("a00_9910.hkx")
+        if donor is None:
+            raise ValueError("Missing full-body guard-brace clip a00_9910.hkx")
+        donor_bytes = bytes(donor.Bytes.ToArray())
+        changed = False
+        for target_name in ("a00_9600.hkx", "a00_9601.hkx"):
+            entry = by_name.get(target_name)
+            if entry is None:
+                raise ValueError(f"Missing guard-hit clip {target_name}")
+            if bytes(entry.Bytes.ToArray()) != donor_bytes:
+                entry.Bytes = to_memory(donor_bytes)
+                changed = True
+        if changed:
+            staged = anibnd_path.with_suffix(".tmp")
+            bnd.Write(str(staged))
+    finally:
+        bnd.Dispose()
+    if changed:
+        staged.replace(anibnd_path)
+
+
 def build(args):
     sys.path.insert(0, str(PORT_TOOLS))
     common, ref = load_framework(args.root, args.dsr, args.er)
@@ -418,6 +452,7 @@ def build(args):
     if args.reuse_character:
         for rel in BOSS_FILES:
             copy(args.reuse_character / rel, spec.files_dir / rel)
+        repair_guard_hit_clips(spec.files_dir / BOSS_FILES[1])
     else:
         run_blender(args, scratch, "model")
         run_blender(args, scratch, "binders")

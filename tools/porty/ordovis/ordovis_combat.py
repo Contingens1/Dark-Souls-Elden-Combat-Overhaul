@@ -23,13 +23,13 @@ THRUST = (10, 11, 0.25, 11, 12, 0.24, 12, -1, 0.25)
 SHIELD = (20, -1, 0.70)
 
 # BehaviorJudgeID -> damage, stamina damage, poise damage, DSR damage level, knockback, hitbox.
-# Note: 130 (shield bash 3003) uses dmgLevel=9 (native DSR upward launch + full knockdown,
-# matching Gwyn 537016 and Black Knight 279044/279047).
+# Note: 130 (shield bash 3003) uses dmgLevel=9 + atkSuperArmor=250 (matching Manus 450520)
+# so it reliably launches and knocks down the player even through heavy armor (Havel/Giant + Wolf Ring).
 MELEE = {
     100: (205, 55, 38, 3, 1.2, SWORD),
     110: (215, 58, 40, 3, 1.2, SWORD),
     120: (235, 70, 50, 5, 1.2, SWORD),
-    130: (220, 80, 52, 9, 2.5, SHIELD),
+    130: (220, 120, 250, 9, 3.5, SHIELD),
     140: (250, 80, 55, 5, 1.2, SWORD),
     150: (215, 60, 42, 3, 1.2, SWORD),
     160: (235, 70, 50, 5, 1.2, THRUST),
@@ -141,7 +141,7 @@ def align_motion_events(sf, tae, spec, net_bytes):
     real_slots = {
         701, 702, 703, 9100, 9101, 9102, 9103, 9200, 9600, 9601, 9900, 9910, 9920, 9930,
     }
-    durations = {9100: 1.867, 9101: 1.867, 9102: 1.867, 9103: 1.867, 9200: 1.0, 9600: 0.667, 9601: 0.667, 9900: 4.0}
+    durations = {9100: 1.867, 9101: 1.867, 9102: 1.867, 9103: 1.867, 9200: 1.0, 9600: 1.0, 9601: 1.0, 9900: 4.0}
     for anim in tae.Animations:
         aid = int(anim.ID)
         if aid not in real_slots:
@@ -161,8 +161,13 @@ def align_motion_events(sf, tae, spec, net_bytes):
                     event.EndTime = matching["end"]
                     repaired.add(flag)
                 elif flag == 3 and matching:
-                    # In 9910 (guard-raise), activate guard at 0.167 s matching vanilla Black Knight c2790
-                    event.StartTime = 0.167 if aid == 9910 else matching["start"]
+                    # In 9910/9600/9601 (guard-raise & guard-block recoil), keep guard active early (0.167 s / 0.0 s)
+                    if aid == 9910:
+                        event.StartTime = 0.167
+                    elif aid in (9600, 9601):
+                        event.StartTime = 0.0
+                    else:
+                        event.StartTime = matching["start"]
                     event.EndTime = matching["end"]
             if float(event.StartTime) < end:
                 event.EndTime = min(float(event.EndTime), end)
@@ -171,7 +176,7 @@ def align_motion_events(sf, tae, spec, net_bytes):
             if flag in timing and flag not in repaired:
                 record = timing[flag]
                 data = net_bytes(struct.pack("<ifi", flag, 0.0, -1))
-                kept.append(sf.TAE.Event(record["start"], record["end"], 0, 0, data, False))
+                kept.append(sf.TAE.Event(record["start"], min(float(record["end"]), end), 0, 0, data, False))
         anim.Events.Clear()
         for e in sorted(kept, key=lambda event: float(event.StartTime)):
             anim.Events.Add(e)

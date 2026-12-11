@@ -109,8 +109,10 @@ def make_spec(ref, stage: Path, options=None):
         "9102": "a000_002032",
         "9103": "a000_002033",
         "9200": "a000_002130",
-        "9600": "a000_009000",
-        "9601": "a000_009080",
+        # ER a000_009000 / a000_009080 are additive guard-hit overlays (all bones near Y=-0.09 m -> model sinks under floor!).
+        # Use full-body guard-brace a000_001100 (RootY=+1.41 m, HeadY=+2.25 m) for 9600/9601 guard-hit reactions instead.
+        "9600": "a000_001100",
+        "9601": "a000_001100",
         "9900": "a000_000030",
         "9910": "a000_001100",
         "9920": "a000_001101",
