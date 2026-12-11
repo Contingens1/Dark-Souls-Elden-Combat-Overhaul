@@ -67,28 +67,35 @@ def main() -> int:
        "--table", "AtkParam_Npc=AtkParam:580000-580015", "--table", "BehaviorParam=BehaviorParam:258000100-258000500")
     py(gv / "apply_gameparam.py", "--in", t / "gp2.dcx", "--out", t / "gp3.dcx", "--phase", 2, "--wave-hops", 5)
     py(gg / "apply_goldfrey_gameparam.py", "--in", t / "gp3.dcx", "--out", t / "gp4.dcx")
+    py(sc / "apply_efekty_gameparam.py", "--in", t / "gp4.dcx", "--out", t / "gp5.dcx")
     gpo = out / r"param\GameParam\GameParam.parambnd.dcx"
     if a.no_balans:
-        shutil.copyfile(t / "gp4.dcx", gpo)
+        shutil.copyfile(t / "gp5.dcx", gpo)
     else:
-        py(sc / "apply_balans.py", "--in", t / "gp4.dcx", "--out", gpo, "--src", t / "gp4.dcx",
+        py(sc / "apply_balans.py", "--in", t / "gp5.dcx", "--out", gpo, "--src", t / "gp5.dcx",
            "--souls-c4720", 30000, "--souls-c5800", 15000)  # player decision 12-07: Godfrey 30k, Devonia 15k
 
     print("== sfx")
     py(gv / "apply_sfxbnd.py", "--in", sw.VAN_SFX, "--out", t / "s1.dcx", "--assets-dir", G / r"c5800_vfx_poc\work\m5", "--phase", 2)
+    py(gg / "apply_goldfrey_sfxbnd.py", "--in", t / "s1.dcx", "--out", t / "s2.dcx")
     so = out / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"
     so.parent.mkdir(parents=True, exist_ok=True)
-    py(gg / "apply_goldfrey_sfxbnd.py", "--in", t / "s1.dcx", "--out", so)
+    py(sc / "apply_efekty_sfxbnd.py", "--in", t / "s2.dcx", "--out", so, "--assets-dir", G / r"efekty\assets\sfx")
 
     print("== chr / sound")
     anibnd_in = G / r"c5800_snd_poc\mod_full\chr\c5800.anibnd.dcx"
     if sw.CLIP_STEP is not None:
         py(sw.CLIP_STEP, "--in", anibnd_in, "--out", t / "a1.dcx")
         anibnd_in = t / "a1.dcx"
-    py(gv / "apply_anibnd_tae.py", "--in", anibnd_in, "--out", out / r"chr\c5800.anibnd.dcx", "--phase", 2, "--rumble-id", 103)
+    py(gv / "apply_anibnd_tae.py", "--in", anibnd_in, "--out", t / "a2.dcx", "--phase", 2, "--rumble-id", 103)
+    py(sc / "apply_efekty_tae.py", "--boss", "c5800", "--in", t / "a2.dcx", "--out", out / r"chr\c5800.anibnd.dcx")
+    py(sc / "apply_efekty_tae.py", "--boss", "c4720", "--in", G / r"goldfrey_port\poc_mod\files\chr\c4720.anibnd.dcx",
+       "--out", out / r"chr\c4720.anibnd.dcx")
     own = [(P800 / r"chr\c5800.chrbnd.dcx", "chr"),
-           (G / r"goldfrey_port\poc_mod\files\chr\c4720.chrbnd.dcx", "chr"), (G / r"goldfrey_port\poc_mod\files\chr\c4720.anibnd.dcx", "chr")]
-    for sd in ((G / r"c5800_snd_poc\mod_full\sound"), (G / r"goldfrey_port\poc_mod\files\sound")):
+           (G / r"goldfrey_port\poc_mod\files\chr\c4720.chrbnd.dcx", "chr")]
+    efekty_snd = G / r"efekty\assets\sound"
+    snd_dirs = (efekty_snd,) if efekty_snd.is_dir() else ((G / r"c5800_snd_poc\mod_full\sound"), (G / r"goldfrey_port\poc_mod\files\sound"))
+    for sd in snd_dirs:
         own += [(f, "sound") for f in sd.glob("frpg_c*")]
     for src, sub in own:
         (out / sub).mkdir(exist_ok=True)
