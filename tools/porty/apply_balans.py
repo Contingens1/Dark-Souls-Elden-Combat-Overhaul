@@ -27,7 +27,38 @@ PORTS = {
     "c4720": (472000, (472000, 472034), 7010),  # Godfrey, Anor Londo: vanilla enemies there use 7010
     "c5800": (580000, (580000, 580015), 7009),  # Devonia, Sen's Fortress: vanilla enemies there use 7009
 }
+# P-11 poise overrides (player decision 2026-12-10): boss-grade poise durability, recovery correction, and SA damage-anim effects.
+# Devonia previously had knight effects (spEffectID0=0, spEffectID1=5364) which allowed flinch on heavy hits even with poise > 0.
+POISE_DEFAULTS = {
+    "c4720": {"superArmorDurability": 300, "superArmorRecoverCorrection": -0.5},
+    # Devonia: 280 poise (player decision 2026-12-11) + moderate turnVellocity boost (130 -> 160 deg/s)
+    # so she tracks circling players smoothly without looking unnaturally fast.
+    "c5800": {"superArmorDurability": 280, "superArmorRecoverCorrection": -0.5, "spEffectID0": 5333, "spEffectID1": 5360,
+              "turnVellocity": 160.0},
+}
+# P-2 NpcThinkParam overrides: boss-grade awareness (nose_dist=100, BattleStartDist=40, immediate Find/Caution)
+# so Devonia reacts smoothly when the player climbs the roof stairs instead of idling then snapping into an attack,
+# while keeping finite backhomeDist for field bosses.
+THINK_DEFAULTS = {
+    "c4720": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2, "farDist": 18.0, "outDist": 30.0},
+    # Devonia: tight backhomeDist (11 m from roof spawn) keeps her from chasing onto the stairs past the player's roof line (78.33, 67.00, 291.66).
+    "c5800": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2,
+              "outDist": 28.0, "backhomeDist": 11, "maxBackhomeDist": 16},
+}
 ATK_FIELDS = ("atkPhys", "atkMag", "atkFire", "atkThun")
+# Godfrey c4720 axe hitbox fix: all 29 axe AtkParam_Npc rows (identified by hit0=(300,301) on L_Axe)
+# originally bridged hit2 (dmy 14 L_Axe -> dmy 2 L_Hand) and hit3 (dmy 1 R_Hand -> dmy 2 L_Hand).
+# Whenever Godfrey releases the axe with his left hand (e.g. 3007 drag-slam, 3016 axe throw), that
+# stretched a live 1 m hitbox across his empty left hand. Keep the shaft capsule strictly on L_Axe
+# (dmy 300 -> dmy 15, shaft bottom) and clear hit3 completely.
+C4720_AXE_SHAFT_FIX = {
+    "hit2_DmyPoly1": 300,
+    "hit2_DmyPoly2": 15,
+    "hit2_Radius": 0.32,
+    "hit3_DmyPoly1": -1,
+    "hit3_DmyPoly2": -1,
+    "hit3_Radius": 0.0,
+}
 
 
 def _set(sf, row, field: str, value) -> None:
@@ -45,8 +76,9 @@ def _get(row, field: str):
     return next(c for c in row.Cells if str(c.Def.InternalName) == field).Value
 
 
-def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict, atk_factor: dict, souls: dict) -> dict:
-    sf = load_soulsformats()
+def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict, atk_factor: dict, souls: dict,
+                 poise: dict | None = None, sf_dir: Path | None = None) -> dict:
+    sf = load_soulsformats(str(sf_dir) if sf_dir else None)
     src = read_binder(sf.BND3, str(src_path))
     base = read_binder(sf.BND3, str(in_path))
     report: dict = {"in": str(in_path), "out": str(out_path), "ports": {}}
@@ -59,6 +91,8 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
     src_atk = {int(r.ID): r for r in sp_atk.Rows}
     bf_atk, bp_atk = open_param(sf, base, "AtkParam_Npc", "AtkParam")
     base_atk = {int(r.ID): r for r in bp_atk.Rows}
+    bf_thk, bp_thk = open_param(sf, base, "NpcThinkParam", "NpcThinkParam")
+    base_thk = {int(r.ID): r for r in bp_thk.Rows}
 
     for port, (npc_id, (lo, hi), area_sp) in PORTS.items():
         if npc_id not in base_npc:
@@ -70,17 +104,40 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
         _set(sf, b, "hp", hp)
         if port in souls:
             _set(sf, b, "getSoul", souls[port])
+        p_cfg = dict(POISE_DEFAULTS.get(port, {}))
+        if poise and port in poise:
+            p_cfg["superArmorDurability"] = int(poise[port])
+        for pf, pv in p_cfg.items():
+            _set(sf, b, pf, pv)
         n = 0
+        axe_fixed = 0
         for rid in range(lo, hi + 1):
             if rid in base_atk and rid in src_atk:
                 for f in ATK_FIELDS:
                     _set(sf, base_atk[rid], f, int(round(int(_get(src_atk[rid], f)) * atk_factor.get(port, 1.0))))
+                if (port == "c4720"
+                        and int(_get(base_atk[rid], "hit0_DmyPoly1")) == 300
+                        and int(_get(base_atk[rid], "hit0_DmyPoly2")) == 301):
+                    for hf, hv in C4720_AXE_SHAFT_FIX.items():
+                        _set(sf, base_atk[rid], hf, hv)
+                    axe_fixed += 1
                 n += 1
-        report["ports"][port] = {"sp4": area_sp, "hp": hp, "getSoul": int(_get(b, "getSoul")), "atk_rows": n,
-                                 "atk_factor": atk_factor.get(port, 1.0)}
+        thk_applied = {}
+        if npc_id in base_thk and port in THINK_DEFAULTS:
+            tb = base_thk[npc_id]
+            for tf, tv in THINK_DEFAULTS[port].items():
+                _set(sf, tb, tf, tv)
+                thk_applied[tf] = tv
+        report["ports"][port] = {"sp4": area_sp, "hp": hp, "getSoul": int(_get(b, "getSoul")),
+                                 "poise": int(_get(b, "superArmorDurability")),
+                                 "sa_rec": round(float(_get(b, "superArmorRecoverCorrection")), 2),
+                                 "sp0": int(_get(b, "spEffectID0")), "sp1": int(_get(b, "spEffectID1")),
+                                 "think": thk_applied,
+                                 "atk_rows": n, "axe_hitbox_fixed": axe_fixed, "atk_factor": atk_factor.get(port, 1.0)}
 
     bf_npc.Bytes = to_memory(bp_npc.Write())
     bf_atk.Bytes = to_memory(bp_atk.Write())
+    bf_thk.Bytes = to_memory(bp_thk.Write())
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_name(out_path.name + ".tmp")
     base.Write(str(tmp))
@@ -95,15 +152,19 @@ def main() -> int:
     ap.add_argument("--in", dest="in_path", type=Path, required=True)
     ap.add_argument("--out", dest="out_path", type=Path, required=True)
     ap.add_argument("--src", type=Path, default=DEFAULT_SRC)
+    ap.add_argument("--sf-dir", type=Path, default=None)
     for p in PORTS:
         ap.add_argument(f"--hp-factor-{p}", type=float, default=1.0)
         ap.add_argument(f"--atk-factor-{p}", type=float, default=1.0)
         ap.add_argument(f"--souls-{p}", type=int, default=None)
+        ap.add_argument(f"--poise-{p}", type=int, default=None)
     a = ap.parse_args()
     hpf = {p: getattr(a, f"hp_factor_{p}") for p in PORTS}
     atkf = {p: getattr(a, f"atk_factor_{p}") for p in PORTS}
     souls = {p: getattr(a, f"souls_{p}") for p in PORTS if getattr(a, f"souls_{p}") is not None}
-    print(json.dumps(apply_balans(a.in_path, a.out_path, a.src, hpf, atkf, souls), indent=2))
+    poise = {p: getattr(a, f"poise_{p}") for p in PORTS if getattr(a, f"poise_{p}") is not None}
+    print(json.dumps(apply_balans(a.in_path, a.out_path, a.src, hpf, atkf, souls, poise=poise,
+                                  sf_dir=a.sf_dir.resolve() if a.sf_dir else None), indent=2))
     return 0
 
 
