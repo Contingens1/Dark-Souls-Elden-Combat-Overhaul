@@ -643,6 +643,28 @@ static void StateDump() {
     Report(pl != nullptr, true,
            "state: noclip=%d debugMenuMod=%d immortal=%d saved=%d ChrDbg[0..D]=%s player pos %.2f %.2f %.2f hp=%d flags2=0x%08X gravScale=%.3f",
            g_noclip, DebugMenuModPresent(), g_immortal, g_saved, dbg, x, y, z, hp, f2, gs);
+    // Enemies within 40 m: think id (ai+0xB8, as FindEnemyByThinkId), hp, position. Tells "not loaded" from "dead / elsewhere".
+    int listed = 0;
+    const int total = ForEachEnemy([&](BYTE* chr) {
+        BYTE* ep = PosData(chr);
+        if (!ep || listed >= 24) return;
+        __try {
+            const float ex = *reinterpret_cast<float*>(ep + 0x10), ey = *reinterpret_cast<float*>(ep + 0x14),
+                        ez = *reinterpret_cast<float*>(ep + 0x18);
+            const float d = sqrtf((ex - x) * (ex - x) + (ey - y) * (ey - y) + (ez - z) * (ez - z));
+            if (d > 40.f) return;
+            int think = -1;
+            BYTE* man = *reinterpret_cast<BYTE**>(chr + 0x570);
+            BYTE* ai = Valid(man) ? *reinterpret_cast<BYTE**>(man + 0x230) : nullptr;
+            if (Valid(ai)) think = *reinterpret_cast<int*>(ai + 0xB8);
+            Log("[%7lu ms] PANEL: enemy %p think %d hp %d/%d at %.2f %.2f %.2f (%.1f m)", GetTickCount() - g_t0, chr, think,
+                *reinterpret_cast<int*>(chr + 0x3E8), *reinterpret_cast<int*>(chr + 0x3EC), ex, ey, ez, d);
+            listed++;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    });
+    Log("[%7lu ms] PANEL: %d of %d enemies within 40 m listed", GetTickCount() - g_t0, listed, total);
+    if (BYTE* mgr = EventMgr()) LogBossFlags(mgr, "boss flags not 0");
+    LogDump();
 }
 
 // ---- keys ----------------------------------------------------------------------------------------
