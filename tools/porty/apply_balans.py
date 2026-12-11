@@ -26,6 +26,9 @@ DEFAULT_SRC = REPO / r"gemini\goldfrey_port\poc_mod\files\param\GameParam\GamePa
 PORTS = {
     "c4720": (472000, (472000, 472034), 7010),  # Godfrey, Anor Londo: vanilla enemies there use 7010
     "c5800": (580000, (580000, 580015), 7009),  # Devonia, Sen's Fortress: vanilla enemies there use 7009
+    # Ordovis, Darkroot Garden: every vanilla enemy within 23-34 m of his spot (c2330 233001) and the whole area group up to
+    # Sif (38 enemies, work/analizy/ordovis_scalenie/scaling_groups.py) uses 7011 (HP x2.2, dmg x2.1, def x2.6)
+    "c5810": (581000, (581100, 581331), 7011),
 }
 # P-11 poise overrides (player decision 2026-12-10): boss-grade poise durability, recovery correction, and SA damage-anim effects.
 # Devonia previously had knight effects (spEffectID0=0, spEffectID1=5364) which allowed flinch on heavy hits even with poise > 0.

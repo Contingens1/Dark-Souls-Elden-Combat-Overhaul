@@ -46,7 +46,7 @@ def main() -> int:
     gp = read_binder(sf.BND3, str(st / r"param\GameParam\GameParam.parambnd.dcx"))
     _, npc = open_param(sf, gp, "NpcParam", "NpcParam")
     rows = {int(r.ID): row_cells(r) for r in npc.Rows}
-    for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009")):
+    for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009"), (581000, "7011")):
         chk(rid in rows and rows[rid]["spEffectID4"] == sp4, f"NpcParam {rid} present, spEffectID4 = {sp4} (got {rows.get(rid, {}).get('spEffectID4')})")
     chk(rows[472000]["hp"] == "1100" and rows[580000]["hp"] == "520", "hp of the ports as in the source (1100 / 520)")
     chk(rows[472000]["superArmorDurability"] == "300" and rows[580000]["superArmorDurability"] == "280"
@@ -54,6 +54,8 @@ def main() -> int:
         and float(rows[580000]["turnVellocity"]) == 160.0,
         "poise & turn updated (Godfrey 300, Devonia 280 + boss SA 5333/5360 + turnVellocity 160)")
     chk(rows[472000]["itemLotId_1"] == "-1" and rows[580000]["itemLotId_1"] == "-1", "no loot (itemLotId_1 = -1)")
+    chk(rows.get(581000, {}).get("hp") == "520" and rows.get(581000, {}).get("getSoul") == "2000"
+        and rows.get(581000, {}).get("itemLotId_1") == "-1", "Ordovis 581000: hp 520 before the area effect, 2000 souls, no loot")
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
     axe_rows = [rid for rid in range(472000, 472035) if rid in atk_rows
@@ -76,7 +78,7 @@ def main() -> int:
             exp_pos = s.get("msb_park_pos", s["pos"])
             chk(abs(float(e.Position.X) - exp_pos[0]) < 0.01 and abs(float(e.Position.Y) - exp_pos[1]) < 0.01 and abs(float(e.Position.Z) - exp_pos[2]) < 0.01, f"{m}: position {exp_pos}")
         chk(any(str(x.Name) == port for x in n.Models.Enemies), f"{m}: model {port} registered")
-        exp_regs = 1 + (1 if s.get("spawn_region") else 0) + len(s.get("walls", []))
+        exp_regs = (1 if "region" in s else 0) + (1 if s.get("spawn_region") else 0) + len(s.get("walls", []))
         chk(len(list(n.Regions.GetEntries())) == len(list(v.Regions.GetEntries())) + exp_regs, f"{m}: new regions = trigger + spawn + one per wall light")
         if s.get("spawn_region"):
             sr = [x for x in n.Regions.GetEntries() if str(x.Name) == f"{port}_spawn"]
@@ -90,7 +92,13 @@ def main() -> int:
         c0v = next(x for x in ve.Events if int(x.ID) == 0)
         c0n = next(x for x in ne.Events if int(x.ID) == 0)
         chk(c0n.Instructions.Count == c0v.Instructions.Count + 1, f"{m}: event 0 gained exactly one init")
-        if ev:
+        if ev and s.get("field_enemy"):
+            ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
+            chk([(b, i) for b, i, _ in ins_] == [(1003, 1), (2004, 5), (2004, 4), (1000, 4), (4, 0), (2003, 2)],
+                f"{m}: field enemy event = skip / disable / death / end / wait dead / set flag (no trigger, no bar)")
+            chk(struct.unpack_from("<i", ins_[0][2], 4)[0] == s["flag_defeated"] and struct.unpack_from("<i", ins_[5][2])[0] == s["flag_defeated"]
+                and struct.unpack_from("<i", ins_[4][2], 4)[0] == s["entity"], f"{m}: defeated flag {s['flag_defeated']} and entity {s['entity']}")
+        elif ev:
             def find(bank, iid):
                 return [bytes(i.ArgData) for i in ev[0].Instructions if int(i.Bank) == bank and int(i.ID) == iid]
             skip = find(1003, 1)[0]

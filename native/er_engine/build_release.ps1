@@ -64,9 +64,10 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
 # boss GameParam + port rows + balance) replaces files_bosses_param's, its m18 luabnd (Gwyn + Kaiden, GOAL_*
 # constants) replaces files_c5370_p2's; every other file of it goes to files\bosses as is (one boss module).
 # 0.6.0: + Asylum Demon (c2232 anibnd, m18_01 luabnd and map sfx; tools\porty\asylum), 35 -> 38 files.
+# + Ordovis (c5810 chrbnd/anibnd, frpg_c5810 fev/fsb/itl, m12_00 msb/luabnd/emevd; field enemy in Darkroot), 39 -> 47 files.
 $devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_porty'
 # Stray Demon adds c2230.anibnd and shares the existing map and GameParam binders.
-$portFileCount = 39
+$portFileCount = 47
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
 $DllSource = (Resolve-Path $DllSource).Path

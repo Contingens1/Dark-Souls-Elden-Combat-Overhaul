@@ -45,7 +45,7 @@ constexpr int kBossFlags[] = {
     11410410, 11410900, 11410901,                                // Demon Ruins / Izalith side bosses
     11510900, 11510902, 11510903,                                // Gwyndolin, Ornstein / Smough phase state
     11600900, 11810900,                                          // m16_00 side boss, Stray Demon
-    11500880, 11510880};                                         // ports: Devonia (m15_00), Godfrey (m15_01)
+    11500880, 11510880, 11200880};                               // ports: Devonia (m15_00), Godfrey (m15_01), Ordovis (m12_00)
 constexpr float kNoclipSpeed = 8.0f;  // m/s for PageUp / PageDown
 
 static BYTE* Base() { return reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)); }

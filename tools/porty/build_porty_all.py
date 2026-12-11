@@ -1,4 +1,5 @@
-"""Builds the complete `porty_er` stage: Kaiden (m18, unchanged) + Godfrey in Anor Londo (m15_01) + Devonia in Sen's Fortress (m15_00).
+"""Builds the complete `porty_er` stage: Kaiden (m18, unchanged) + Godfrey in Anor Londo (m15_01) + Devonia in Sen's Fortress (m15_00)
++ Ordovis as a field enemy in Darkroot Garden (m12_00).
 
   python -B tools\\porty\\build_porty_all.py [--out work\\porty\\stage\\porty_all\\files]
 
@@ -6,8 +7,11 @@ Reads only (gemini\\, dist\\bossy_nightreign\\files_bosses_param, files_c5370_p2
 copied to dist\\ (the wcielenie is a separate, explicit step). Order of every shared file = scal_wszystko.py's chain, minus the
 m18 spawn of Devonia / Godfrey (they stand on m15 maps now):
 
-  GameParam : files_bosses_param -> Kaiden -> Devonia rows -> vfx phase 2 -> Godfrey -> balans -> Stray
-  sfx       : vanilla copy -> vfx phase 2 -> Godfrey
+  GameParam : files_bosses_param -> Kaiden -> Devonia rows -> vfx phase 2 -> Godfrey -> stomp -> efekty -> Ordovis -> balans -> Stray
+  sfx       : vanilla copy -> vfx phase 2 -> Godfrey -> efekty -> Ordovis (same assets, extra stomp/gold textures)
+  Ordovis   : tools\\porty\\ordovis\\build_ordovis.py on the chain's GameParam + CommonEffects (chr from codex\\ordovis\\v3);
+              only chr\\c5810.*, sound\\frpg_c5810.*, GameParam and CommonEffects are taken (its Kiln test spawn is not)
+  m12_00    : msb (Ordovis, no trigger), luabnd (goal 581000), emevd (stays dead after the kill)
   chr/sound : own files; c5800.anibnd = snd poc + vfx TAE events
   m18       : Kaiden stage, untouched (msb, luabnd)
   m15_01    : msb (Godfrey + start region), luabnd (goal 472000), emevd (boss event)
@@ -37,6 +41,7 @@ ASYLUM_ARCHIVE = Path(r"G:\Projekty\archiwum\ds1-elden-port\dist\mods\boss_asylu
 ASYLUM_LUA = REPO / r"work\boss_ai\223200_battle.er_combos.lua"
 SF_DIR = REPO / r"work\scratch\sf\pub"
 WITCHY = REPO.parent / r"toolsy\WitchyBND-3.0.1.0-win-x64\WitchyBND.exe"
+ORDOVIS_CHR = REPO / r"codex\ordovis\v3\poc_mod\files"  # converted c5810 model + clips (gemini\ordovis\HANDOFF.md, --reuse-character)
 
 
 def main() -> int:
@@ -69,12 +74,6 @@ def main() -> int:
     py(gg / "apply_goldfrey_gameparam.py", "--in", t / "gp3.dcx", "--out", t / "gp4.dcx")
     py(sc / "apply_stomp_gameparam.py", "--in", t / "gp4.dcx", "--out", t / "gp5.dcx")
     py(sc / "apply_efekty_gameparam.py", "--in", t / "gp5.dcx", "--out", t / "gp6.dcx")
-    gpo = out / r"param\GameParam\GameParam.parambnd.dcx"
-    if a.no_balans:
-        shutil.copyfile(t / "gp6.dcx", gpo)
-    else:
-        py(sc / "apply_balans.py", "--in", t / "gp6.dcx", "--out", gpo, "--src", t / "gp6.dcx",
-           "--souls-c4720", 30000, "--souls-c5800", 15000)  # player decision 12-07: Godfrey 30k, Devonia 15k
 
     print("== sfx")
     py(gv / "apply_sfxbnd.py", "--in", sw.VAN_SFX, "--out", t / "s1.dcx", "--assets-dir", G / r"c5800_vfx_poc\work\m5", "--phase", 2)
@@ -104,7 +103,33 @@ def main() -> int:
         (out / sub).mkdir(exist_ok=True)
         shutil.copyfile(src, out / sub / src.name)
 
-    print("== m15 maps")
+    print("== Ordovis (c5810): rows, effects, chr and sound on top of the chain (its Kiln test spawn is not taken)")
+    oin, oout = t / "ordovis_in", t / "ordovis_out"
+    for rel, src in ((r"param\GameParam\GameParam.parambnd.dcx", t / "gp6.dcx"), (r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx", so)):
+        (oin / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, oin / rel)
+    py(sc / "ordovis" / "build_ordovis.py", "--in", oin, "--out", oout, "--work", t / "ordovis_work", "--reuse-character", ORDOVIS_CHR)
+    ofiles = oout / "files"
+    shutil.copyfile(ofiles / r"param\GameParam\GameParam.parambnd.dcx", t / "gp7.dcx")
+    shutil.copyfile(ofiles / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx", so)
+    for sub, pat in (("chr", "c5810.*"), ("sound", "frpg_c5810.*")):
+        got = sorted((ofiles / sub).glob(pat))
+        if not got:
+            raise SystemExit(f"Ordovis: no {sub}\\{pat} in {ofiles}")
+        for f in got:
+            if (out / sub / f.name).exists():
+                raise SystemExit(f"Ordovis: {sub}\\{f.name} already provided by another port")
+            shutil.copyfile(f, out / sub / f.name)
+
+    print("== balans (area scaling, souls, poise of every port)")
+    gpo = out / r"param\GameParam\GameParam.parambnd.dcx"
+    if a.no_balans:
+        shutil.copyfile(t / "gp7.dcx", gpo)
+    else:
+        py(sc / "apply_balans.py", "--in", t / "gp7.dcx", "--out", gpo, "--src", t / "gp7.dcx",
+           "--souls-c4720", 30000, "--souls-c5800", 15000)  # player decision 12-07: Godfrey 30k, Devonia 15k
+
+    print("== port maps (m15_01, m15_00, m12_00)")
     for port, s in PORTS.items():
         m = s["map"]
         for sub, name, tool, vname in (("map\\MapStudio", f"{m}.msb", "apply_portmsb.py", f"map\\MapStudio\\{m}.msb"),

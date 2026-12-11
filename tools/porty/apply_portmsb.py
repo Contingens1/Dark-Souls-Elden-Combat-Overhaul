@@ -36,7 +36,8 @@ def apply_msb(port: str, in_path: Path, out_path: Path, sf_dir: Path | None = No
         for e in grp:
             if int(e.EntityID) > 0:
                 owners.setdefault(int(e.EntityID), []).append(str(e.Name))
-    claims = [(s["entity"], part_name), (s["region"], region_name)]
+    has_region = "region" in s  # field enemies (Ordovis) have no fight trigger region
+    claims = [(s["entity"], part_name)] + ([(s["region"], region_name)] if has_region else [])
     if s.get("spawn_region"):
         claims.append((s["spawn_region"], f"{port}_spawn"))
     for i, w in enumerate(s.get("walls", [])):
@@ -81,15 +82,16 @@ def apply_msb(port: str, in_path: Path, out_path: Path, sf_dir: Path | None = No
 
     for r in [x for x in list(msb.Regions.GetEntries()) if str(x.Name) == region_name]:
         msb.Regions.Regions.Remove(r)
-    reg = sf.MSB1.Region()
-    reg.Name = region_name
-    reg.EntityID = int(s["region"])
-    reg.Position = Vector3(*[float(v) for v in s["trigger_pos"]])
-    reg.Rotation = Vector3(0.0, 0.0, 0.0)
-    sph = sf.MSB.Shape.Sphere()
-    sph.Radius = float(s["region_radius"])
-    reg.Shape = sph
-    msb.Regions.Regions.Add(reg)
+    if has_region:
+        reg = sf.MSB1.Region()
+        reg.Name = region_name
+        reg.EntityID = int(s["region"])
+        reg.Position = Vector3(*[float(v) for v in s["trigger_pos"]])
+        reg.Rotation = Vector3(0.0, 0.0, 0.0)
+        sph = sf.MSB.Shape.Sphere()
+        sph.Radius = float(s["region_radius"])
+        reg.Shape = sph
+        msb.Regions.Regions.Add(reg)
 
     if s.get("spawn_region"):
         spawn_name = f"{port}_spawn"
@@ -144,7 +146,10 @@ def apply_msb(port: str, in_path: Path, out_path: Path, sf_dir: Path | None = No
     ks = [x for x in chk.Parts.Enemies if str(x.Name) == part_name]
     rs = [x for x in chk.Regions.GetEntries() if str(x.Name) == region_name]
     assert len(ks) == 1 and int(ks[0].EntityID) == s["entity"] and str(ks[0].CollisionName) == s.get("msb_park_collision", s["collision"])
-    assert len(rs) == 1 and int(rs[0].EntityID) == s["region"] and float(rs[0].Shape.Radius) == float(s["region_radius"])
+    if has_region:
+        assert len(rs) == 1 and int(rs[0].EntityID) == s["region"] and float(rs[0].Shape.Radius) == float(s["region_radius"])
+    else:
+        assert not rs
     if s.get("spawn_region"):
         srs = [x for x in chk.Regions.GetEntries() if str(x.Name) == f"{port}_spawn"]
         assert len(srs) == 1 and int(srs[0].EntityID) == int(s["spawn_region"])
@@ -158,7 +163,8 @@ def apply_msb(port: str, in_path: Path, out_path: Path, sf_dir: Path | None = No
     return {"port": port, "map": s["map"], "walls": len(s.get("walls", [])), "enemies_total": len(chk.Parts.Enemies),
             "pos": [round(float(v), 2) for v in (ks[0].Position.X, ks[0].Position.Y, ks[0].Position.Z)],
             "rot_y": round(float(ks[0].Rotation.Y), 2), "collision": str(ks[0].CollisionName),
-            "region_radius": float(rs[0].Shape.Radius), "template": str(tmpl.Name)}
+            "region_radius": float(rs[0].Shape.Radius) if has_region else None, "template": str(tmpl.Name),
+            "move_points": [str(n) for n in ks[0].MovePointNames if str(n or "")]}
 
 
 def main() -> int:

@@ -5,6 +5,16 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 
 ## Opisy testów czekających (6, 1zc, 1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
 
+10b. **Ordovis c5810 w Darkroot (11.12).** Wpis `c5810` w `tools\porty\porty_m15.py` (m12_00, (212,99, −10,17, −61,47),
+rot 179,85°, kolizja `h0041B0` z `probe_kolizja_pod.py`, entity 1200880, zdarzenie / flaga 11200880). Zdarzenie
+`field_enemy` w `apply_portevent.py`: skip gdy flaga OFF / wyłącz + śmierć bez dusz / koniec, potem IF dead → flaga.
+Bez obszaru startu, bez paska, AI od początku. GameParam: `apply_balans.py` daje spEffectID4 7011 (sąsiedzi w 23–34 m
+i cała grupa do Sifa, `work\analizy\ordovis_scalenie\scaling_groups.py`); hp 520, dusze 2000, poise 280 z wiersza Gemini.
+Wiersze Ordovisa (50) dochodzą przez `build_ordovis.py` na GameParam / CommonEffects łańcucha; poza GameParam każdy
+dotychczasowy plik `files_porty` bajt w bajt jak przed zmianą, w GameParam nie zmienił się żaden istniejący wiersz
+(`diff_gameparam.py`). Reset panelu (Ctrl+Alt+9) czyści też 11200880 (`debug_panel.h`). Cofnięcie:
+`work\snapshots\PRZED_PORTY_M15_2026-12-11_152715\files_porty`. W logu: brak osobnej sondy Ordovisa.
+
 10. **Porty Godfrey / Devonia po scaleniu (11.12, `main` `78c5f21`).** `files_porty` wgrane 11.12 14:09 (10 plików:
 anibnd `c4720` / `c5800`, emevd `m15_01`, msb `m15_00`, GameParam, luabnd `m15_00` / `m15_01`, CommonEffects ffxbnd,
 fsb obu bossów). Offline: AI, mapa i zdarzenia identyczne z testowaną paczką `porty-ai`, efekty i dźwięk z paczką

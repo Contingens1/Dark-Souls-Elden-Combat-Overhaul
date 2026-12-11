@@ -6,6 +6,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
 | 10 | **Godfrey i Devonia: wszystkie poprawki razem** | 15 min | teraz |
+| 10b | **Ordovis w Darkroot Garden** | 10 min | teraz (można w tej samej sesji co 10) |
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
@@ -27,6 +28,18 @@ się nie pogryzło ani nie zginęło.
   przerwać.
 - **Odpowiedz:** „wszystko gra” albo co się różni od tego, co widziałeś w osobnych testach (który boss, co i mniej
   więcej o której; F8, jeśli coś dziwnego).
+
+### 10b. Ordovis w Darkroot Garden
+Ordovis stoi tam, gdzie zapisałeś pozycję (Ctrl+Alt+7), jako zwykły przeciwnik: bez paska bossa, siła jak u
+przeciwników tego obszaru (ok. 1140 HP zamiast ok. 1400 w Kiln, ciosy ok. 16% słabsze), 2000 dusz.
+- **Uruchom:** `GRACZ\uruchom\normal.bat`; z hitboxami `GRACZ\uruchom\debug.bat`. Teleport na zapisane miejsce:
+  Ctrl+Alt+8.
+- **Stoi i walczy:** jest na miejscu, nie zapada się w ziemię, patrzy w stronę, w którą patrzyłeś przy zapisie; reaguje,
+  gdy podejdziesz; nie ma paska bossa na dole ekranu; kolce, złote ładowanie, fala i dźwięki jak w próbach w Kiln.
+- **Leśni Łowcy (ludzie ok. 37 m dalej):** nie biją się z Ordovisem.
+- **Nie wraca:** zabij go, odpocznij przy ognisku (albo wyjdź z gry i wczytaj): ma go nie być. Ctrl+Alt+9 przywraca go
+  do kolejnej próby.
+- **Odpowiedz:** „wszystko gra” albo co jest nie tak (F8, jeśli coś dziwnego).
 
 ### 1zk. Lądowanie: pomiar startu biegu po przyziemieniu
 Sam pomiar, w grze nic się nie zmienia. Sprawdzamy, czy po lądowaniu gra każe postaci zacząć od marszu, zanim

@@ -1,4 +1,5 @@
-"""Single source of truth for placing Godfrey (c4720) and Devonia (c5800) as field bosses on m15 maps.
+"""Single source of truth for placing Godfrey (c4720) and Devonia (c5800) as field bosses on m15 maps, and Ordovis (c5810)
+as a non-respawning field enemy in Darkroot Garden (m12_00).
 
 Everything here was measured read-only (docs/nieoficjalne/SPEC_ROZSTAWIENIE_GODFREY_DEVONIA.md):
 - positions: player's saved spots (debug panel Ctrl+Alt+7, er_engine.log 2026-12-06), floor confirmed under the point
@@ -79,5 +80,25 @@ PORTS = {
         "goal_id": 580000,
         "goal_name": "Crucible580000Battle",
         "chr_sib": "c5800",
+    },
+    "c5810": {  # Ordovis, Darkroot Garden: a plain field enemy (no boss bar, no victory banner) that does not respawn
+        "label": "Ordovis",
+        "field_enemy": True,              # apply_portevent: no trigger region, AI on from the start, no bar / Handle Boss Defeat
+        "map": "m12_00_00_00",
+        # player's saved spot (panel Ctrl+Alt+7, er_engine.log 2026-12-11: 212.99 -10.21 -61.47 angle 3.139); y = floor under
+        # the point: model h0041B0 at y -10.17 (probe_kolizja_pod.py)
+        "pos": (212.99, -10.17, -61.47),
+        "rot_y": 179.85,                  # panel angle 3.139 rad in degrees: faces the way the player looked when saving
+        "collision": "h0041B0",           # the MSB collision part of that model (the neighbouring c2330 enemies use it too)
+        "template_chr": "c2330",          # a plain enemy of this map to clone
+        "entity": 1200880,                # free in the vanilla m12_00 MSB (work/analizy/ordovis_scalenie/check_ids_m12.py)
+        "npc": 581000,
+        "flag_defeated": 11200880,        # free event id and flag in the vanilla m12_00 EMEVD (same check)
+        "event_base": 11200880,
+        "lua": "581000_battle.lua",
+        "lua_src": r"tools\porty\ordovis\581000_battle.lua",
+        "goal_id": 581000,
+        "goal_name": "Crucible581000Battle",
+        "chr_sib": "c5810",
     },
 }

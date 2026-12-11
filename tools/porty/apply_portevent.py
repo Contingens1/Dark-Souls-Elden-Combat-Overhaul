@@ -13,6 +13,8 @@ One event `event_base`, started from event 0 (2000[0], like tools/gwyn_event.py)
    set the "defeated" flag, Handle Boss Defeat                             -> the game's own victory banner
 
 No fog gate, no music change (field boss, version 1). Aborts if the event id is already in the script.
+A port with `field_enemy` (Ordovis) gets only the "stays dead" part: skip if not defeated / disable + death / end,
+then wait until dead and set the flag (no trigger, AI untouched, no bar, no Handle Boss Defeat).
 
   python -B tools\\porty\\apply_portevent.py --port c4720 --in <vanilla m15_01 emevd> --out <emevd>
 """
@@ -36,7 +38,23 @@ def ins(sf, bank: int, iid: int, data: bytes):
     return sf.EMEVD.Instruction(bank, iid, net_bytes(data))
 
 
+def build_field_enemy_event(sf, s: dict):
+    """Plain field enemy (Ordovis): no trigger, no boss bar, no victory banner; it only stays dead after the kill."""
+    ent, flag = s["entity"], s["flag_defeated"]
+    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Default)
+    add = ev.Instructions.Add
+    add(ins(sf, 1003, 1, struct.pack("<BBBxi", 3, 0, 0, flag)))                  # SKIP IF defeated flag OFF: the lines below
+    add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 0)))                          # Change Character Enable State: disabled
+    add(ins(sf, 2004, 4, struct.pack("<iBxxx", ent, 0)))                          # Force Character Death, no souls
+    add(ins(sf, 1000, 4, struct.pack("<Bxxx", 0)))                                # END Unconditionally
+    add(ins(sf, 4, 0, struct.pack("<bxxxiBxxx", 0, ent, 1)))                      # IF Character Dead (main group)
+    add(ins(sf, 2003, 2, struct.pack("<iBxxx", flag, 1)))                         # Set Event Flag: defeated ON
+    return ev
+
+
 def build_event(sf, s: dict):
+    if s.get("field_enemy"):
+        return build_field_enemy_event(sf, s)
     ent, flag, region = s["entity"], s["flag_defeated"], s["region"]
     walls = s.get("walls", [])
     hidden = bool(s.get("hidden_until_trigger"))
@@ -119,7 +137,8 @@ def apply_event(port: str, in_path: Path, out_path: Path, sf_dir: Path | None = 
              if int(x.Bank) == 2000 and int(x.ID) == 0 and struct.unpack_from("<iI", bytes(x.ArgData))[1] == eid]
     assert len(mine) == 1 and mine[0].Instructions.Count == build_event(sf, s).Instructions.Count and len(inits) == 1
     return {"port": port, "event": eid, "instructions": int(mine[0].Instructions.Count), "flag_defeated": s["flag_defeated"], "entity": s["entity"],
-            "region": s["region"], "name_id": s["name_id"], "events_total": chk.Events.Count}
+            "region": s.get("region"), "name_id": s.get("name_id"), "field_enemy": bool(s.get("field_enemy")),
+            "events_total": chk.Events.Count}
 
 
 def main() -> int:

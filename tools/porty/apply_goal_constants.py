@@ -30,7 +30,7 @@ from soulstruct.containers import Binder  # noqa: E402
 
 # port -> boss battle script (entry name in the map luabnd) and its source
 SCRIPTS = {
-    "c5810": ("581000_battle.lua", REPO / "tools" / "porty" / "ordovis" / "581000_battle.lua"),
+    "c5810": ("581000_battle.lua", REPO / PORTS["c5810"]["lua_src"]),
     "c4720": ("472000_battle.lua", REPO / PORTS["c4720"]["lua_src"]),
     "c5800": ("580000_battle.lua", REPO / PORTS["c5800"]["lua_src"]),
     "c4050": ("405000_battle.lua", REPO / r"gemini\c4050_port\scripts\405000_battle.lua"),

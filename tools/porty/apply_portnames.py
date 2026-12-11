@@ -27,7 +27,7 @@ def main() -> int:
     sf = load_soulsformats()
     report = {}
     for lang in sorted(p.name for p in GAME_MSG.iterdir() if (p / "item.msgbnd.dcx").exists()):
-        names = {int(s["name_id"]): s["name_text_pl" if lang == "POLISH" else "name_text"] for s in PORTS.values()}
+        names = {int(s["name_id"]): s["name_text_pl" if lang == "POLISH" else "name_text"] for s in PORTS.values() if "name_id" in s}
         bnd = read_binder(sf.BND3, str(GAME_MSG / lang / "item.msgbnd.dcx"))
         done = []
         for f in bnd.Files:
