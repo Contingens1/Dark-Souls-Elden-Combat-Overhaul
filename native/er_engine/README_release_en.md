@@ -245,7 +245,6 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 
 - **Jump:** `J` (keyboard) or **L3** (pressing the left stick). Jump from a sprint as in DSR (the roll button while sprinting).
 - **Jump attack:** the normal attack button (R1 / R2) during a jump.
-- **Quick exit to desktop:** hold `Ctrl+Q` for 1 s (like Alt+F4 — not during a save).
 
 ## Settings
 

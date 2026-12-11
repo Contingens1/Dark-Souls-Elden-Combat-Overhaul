@@ -5202,23 +5202,6 @@ static DWORD WINAPI PadDiagThread(LPVOID) {
 #include "debug_panel.h"
 #endif
 
-// Szybkie wyjscie do pulpitu: Ctrl+Q przytrzymane 1 s, gdy okno gry jest aktywne (gra nie ma
-// opcji "wyjdz do pulpitu"). Gra zapisuje postep na biezaco - jak Alt+F4.
-static DWORD WINAPI QuitHotkeyThread(LPVOID) {
-    int held = 0;
-    for (;;) {
-        Sleep(50);
-        DWORD pid = 0;
-        GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-        bool down = pid == GetCurrentProcessId() && (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState('Q') & 0x8000);
-        held = down ? held + 1 : 0;
-        if (held >= 20) {
-            Log("[%7lu ms] Ctrl+Q: wyjscie do pulpitu", GetTickCount() - g_t0);
-            LogAutoDump("Ctrl+Q", true);
-            TerminateProcess(GetCurrentProcess(), 0);
-        }
-    }
-}
 
 // Roll-scoped Havok yaw hold around FUN_1402bb150 (RVA 0x2BB150: character physics & yaw step).
 // Ensures root motion rotation (FUN_1402bbe40) and yaw integration (FUN_1402bc380) use exact OmniRoll yaw
@@ -6229,7 +6212,6 @@ static void WaitForGameReady() {
 
 static DWORD WINAPI InitThread(LPVOID) {
     if (kDiag) if (HANDLE t = CreateThread(nullptr, 0, PadDiagThread, nullptr, 0, nullptr)) CloseHandle(t);
-    if (HANDLE t = CreateThread(nullptr, 0, QuitHotkeyThread, nullptr, 0, nullptr)) CloseHandle(t);
     MH_STATUS st = MH_Initialize();
     Log("MinHook: %s", MH_StatusToString(st));
     if (!GetModuleHandleA("DSROmniRoll.dll")) {

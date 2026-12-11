@@ -243,7 +243,6 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 
 - **Skok:** `J` (klawiatura) lub **L3** (wciśnięcie lewej gałki). Skok ze sprintu jak w DSR (przycisk przewrotu w sprincie).
 - **Atak z wyskoku:** zwykły przycisk ataku (R1 / R2) w trakcie skoku.
-- **Szybkie wyjście do pulpitu:** przytrzymaj `Ctrl+Q` przez 1 s (jak Alt+F4 — nie w trakcie zapisu).
 
 ## Ustawienia
 
