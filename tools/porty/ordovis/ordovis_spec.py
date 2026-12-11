@@ -160,7 +160,11 @@ def make_spec(ref, stage: Path, options=None):
         bullet_behaviors=[],
         npc_overrides=dict(
             ref.npc_overrides, behaviorVariationId=BEHAVIOR_VARIATION,
-            hp=520, hitHeight=2.3, hitRadius=0.56, superArmorDurability=80,
+            hp=520, hitHeight=2.3, hitRadius=0.56,
+            # 1:1 Devonia (c5800) poise & turn velocity from gemini/porty-ai @ 81ef952:
+            # boss-grade poise (280, -0.5 recover, spEffect 5333/5360) + smooth 160 deg/s turning.
+            superArmorDurability=280, superArmorRecoverCorrection=-0.5,
+            spEffectID0=5333, spEffectID1=5360, turnVellocity=160.0,
             # Heavy plate armor in frpg_main.fev (matches Ornstein/Artorias/Iron Golem):
             # fixes missing z0000...089 player-hit impact sound from fdlc_c4500 donor.
             material=56, materialSfx=56, material_Weak=56, materialSfx_Weak=56,
