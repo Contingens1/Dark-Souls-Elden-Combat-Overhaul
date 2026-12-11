@@ -1,10 +1,11 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-10. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-11. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
+| 10 | **Godfrey i Devonia: wszystkie poprawki razem** | 15 min | teraz |
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
@@ -13,6 +14,19 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
+
+### 10. Godfrey i Devonia: wszystkie poprawki razem
+Kolce, efekty, dźwięki, AI i poise testowałeś osobno; teraz są pierwszy raz w jednej paczce, więc sprawdź, czy nic
+się nie pogryzło ani nie zginęło.
+- **Uruchom:** `GRACZ\uruchom\normal.bat`; z hitboxami `GRACZ\uruchom\debug.bat`. Bossy wracają po Ctrl+Alt+9.
+- **Godfrey (Anor Londo):** pojawia się krótko po ścianie światła i rusza; tupnięcie z kolcami (szersze niż było) da się
+  przeskoczyć; ciosy w ziemię mają pył i odłamki; dźwięki (zbroja, wyciąganie topora) nie są za głośne; nie gubi Cię
+  w połowie serii i nie spada za barierkę; wolna lewa ręka nie zadaje obrażeń.
+- **Devonia (dach Sen's Fortress):** zaczyna walkę na progu dachu i nie schodzi na schody; tupnięcie z kolcami da się
+  przeskoczyć; złota fala i ładowanie młota wyglądają jak przy testach efektów; obiegana dookoła reaguje; trudniej ją
+  przerwać.
+- **Odpowiedz:** „wszystko gra” albo co się różni od tego, co widziałeś w osobnych testach (który boss, co i mniej
+  więcej o której; F8, jeśli coś dziwnego).
 
 ### 1zk. Lądowanie: pomiar startu biegu po przyziemieniu
 Sam pomiar, w grze nic się nie zmienia. Sprawdzamy, czy po lądowaniu gra każe postaci zacząć od marszu, zanim

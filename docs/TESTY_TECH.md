@@ -5,6 +5,12 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 
 ## Opisy testów czekających (6, 1zc, 1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
 
+10. **Porty Godfrey / Devonia po scaleniu (11.12, `main` `78c5f21`).** `files_porty` wgrane 11.12 14:09 (10 plików:
+anibnd `c4720` / `c5800`, emevd `m15_01`, msb `m15_00`, GameParam, luabnd `m15_00` / `m15_01`, CommonEffects ffxbnd,
+fsb obu bossów). Offline: AI, mapa i zdarzenia identyczne z testowaną paczką `porty-ai`, efekty i dźwięk z paczką
+`files_3b`; `verify_porty_all.py` daje tylko znany FAIL luabnd Kaidena. Hitbox topora i dźwięk gracz potwierdził w
+osobnych testach. Cofnięcie: `work\snapshots\PRZED_PORTY_M15_2026-12-11_140912\files_porty`.
+
 1zk. **Sonda lokomocji (10.12, DLL dev, `LocoProbeTick`).** Co klatkę czyta `mc = ChrCtrl+0x1A8`: `+0x160` (włączony),
 `+0x140` (klasa: 0 marsz, 1 bieg, -1 brak), `+0x13C` (kierunek), `+0x28C` (rampa skali gałki), `+0x1B8` (rampa
 sprintu) oraz `exe+0x1C7966C` (czas rampy, raz przy zmianie). Log: `loco probe: stick scale ramp time ...`, `loco: on
