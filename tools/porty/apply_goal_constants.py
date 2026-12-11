@@ -29,6 +29,7 @@ from soulstruct.containers import Binder  # noqa: E402
 
 # port -> boss battle script (entry name in the map luabnd) and its source
 SCRIPTS = {
+    "c5810": ("581000_battle.lua", REPO / "tools" / "porty" / "ordovis" / "581000_battle.lua"),
     "c4720": ("472000_battle.lua", REPO / r"gemini\goldfrey_port\scripts\472000_battle.lua"),
     "c5800": ("580000_battle.lua", REPO / r"gemini\c5800_port\scripts\580000_battle.lua"),
     "c4050": ("405000_battle.lua", REPO / r"gemini\c4050_port\scripts\405000_battle.lua"),
@@ -48,7 +49,8 @@ def fixed_source(lua_name: str, src: str) -> tuple[str, str]:
     return const, f"{const} = {goal_id}\n" + src
 
 
-def apply(in_path: Path, out_path: Path, ports: list[str]) -> dict:
+def apply(in_path: Path, out_path: Path, ports: list[str], *, compiler=None) -> dict:
+    compile_script = compiler or compile_lua
     bnd = Binder.from_path(in_path)
     by_name = {e.name.lower(): e for e in bnd.entries}
     report = {}
@@ -59,7 +61,7 @@ def apply(in_path: Path, out_path: Path, ports: list[str]) -> dict:
             continue
         src = src_path.read_text(encoding="utf-8")
         const, fsrc = fixed_source(lua_name, src)
-        plain, fixed = compile_lua(src, lua_name, x64=True), compile_lua(fsrc, lua_name, x64=True)
+        plain, fixed = compile_script(src, lua_name, x64=True), compile_script(fsrc, lua_name, x64=True)
         cur = bytes(entry.data)
         if cur == fixed:
             report[port] = f"{const}: already defined"
