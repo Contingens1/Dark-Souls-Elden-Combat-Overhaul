@@ -112,6 +112,14 @@ PORTS = {
         "collision": "h1113B1",           # bridge deck collision (shared with neighbouring bridge hollows c2550_0013..0015)
         "template_chr": "c2550",          # plain bridge hollow to clone (zero draw/disp groups)
         "entity": 1010880,                # free in vanilla m10_01_00_00 MSB
+        # Spawn trigger before / at the Hellkite bridge cutscene region (1012305, event 11010791):
+        # 1010881 is a sphere at the bridge gate (-21.25, 9.47, -101.15; h1116B1), 3 m before 1012305 so c3160 is already
+        # enabled before PlayCutscene fires; 1012305 (which also contains player's F7 spot -14.40, 9.54, -89.39) is OR'd in.
+        "region": 1010881,                # free in vanilla m10_01_00_00 MSB
+        "trigger_pos": (-21.25, 9.47, -101.15),
+        "region_radius": 6.0,
+        "extra_trigger_regions": [1012305],
+        "hidden_until_trigger": True,
         "npc": 316000,
         "flag_defeated": 11010880,        # free event id and flag in vanilla m10_01_00_00 EMEVD
         "event_base": 11010880,

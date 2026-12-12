@@ -55,6 +55,13 @@ def build_field_enemy_event(sf, s: dict):
     add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 0)))                          # Change Character Enable State: disabled
     add(ins(sf, 2004, 4, struct.pack("<iBxxx", ent, 0)))                          # Force Character Death, no souls
     add(ins(sf, 1000, 4, struct.pack("<Bxxx", 0)))                                # END Unconditionally
+    trig_regions = ([int(s["region"])] if s.get("region") else []) + [int(r) for r in s.get("extra_trigger_regions", [])]
+    if s.get("hidden_until_trigger") and trig_regions:
+        add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 0)))                      # hidden until the player reaches the trigger
+        for reg in trig_regions:
+            add(ins(sf, 3, 2, struct.pack("<bBxxii", -1, 1, PLAYER, reg)))        # IF In Area (OR group -1): player inside
+        add(ins(sf, 0, 0, struct.pack("<bBbx", 0, 1, -1)))                        # IF Condition Group: main <- OR group -1
+        add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 1)))                      # enabled (ready for cutscene / fight)
     add(ins(sf, 4, 0, struct.pack("<bxxxiBxxx", 0, ent, 1)))                      # IF Character Dead (main group)
     add(ins(sf, 2003, 2, struct.pack("<iBxxx", flag, 1)))                         # Set Event Flag: defeated ON
     return ev

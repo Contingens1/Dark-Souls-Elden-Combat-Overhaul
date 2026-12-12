@@ -117,19 +117,27 @@ def main() -> int:
             ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
             en_flags = [int(x) for x in s.get("enable_flags", [])]
             dis_ents = [int(x) for x in s.get("disable_entities", [])]
+            trig_regs = ([int(s["region"])] if s.get("region") else []) + [int(r) for r in s.get("extra_trigger_regions", [])]
+            has_trig = bool(s.get("hidden_until_trigger") and trig_regs)
             pref = [(2003, 2)] * len(en_flags) + [(2004, 5)] * len(dis_ents)
-            exp_seq = pref + [(1003, 1), (2004, 5), (2004, 4), (1000, 4), (4, 0), (2003, 2)]
+            trig_seq = ([(2004, 5)] + [(3, 2)] * len(trig_regs) + [(0, 0), (2004, 5)]) if has_trig else []
+            exp_seq = pref + [(1003, 1), (2004, 5), (2004, 4), (1000, 4)] + trig_seq + [(4, 0), (2003, 2)]
             off = len(pref)
             chk([(b, i) for b, i, _ in ins_] == exp_seq,
-                f"{m}: field enemy event = prefix({len(pref)}) + skip / disable / death / end / wait dead / set flag")
+                f"{m}: field enemy event = prefix({len(pref)}) + skip/disable/death/end + trigger({len(trig_seq)}) + wait dead/set flag")
             if len(ins_) == len(exp_seq):
                 got_flags = [struct.unpack_from("<i", ins_[k][2])[0] for k in range(len(en_flags))]
                 got_dis = [struct.unpack_from("<i", ins_[len(en_flags) + k][2])[0] for k in range(len(dis_ents))]
                 chk(got_flags == en_flags and got_dis == dis_ents,
                     f"{m}: field enemy enable_flags {en_flags} and disable_entities {dis_ents}")
+                if has_trig:
+                    t_off = off + 4
+                    got_regs = [struct.unpack_from("<i", ins_[t_off + 1 + k][2], 8)[0] for k in range(len(trig_regs))]
+                    chk(got_regs == trig_regs, f"{m}: field enemy trigger regions {trig_regs}")
+                dead_off = off + 4 + len(trig_seq)
                 chk(struct.unpack_from("<i", ins_[off][2], 4)[0] == s["flag_defeated"]
-                    and struct.unpack_from("<i", ins_[off + 5][2])[0] == s["flag_defeated"]
-                    and struct.unpack_from("<i", ins_[off + 4][2], 4)[0] == s["entity"],
+                    and struct.unpack_from("<i", ins_[dead_off + 1][2])[0] == s["flag_defeated"]
+                    and struct.unpack_from("<i", ins_[dead_off][2], 4)[0] == s["entity"],
                     f"{m}: defeated flag {s['flag_defeated']} and entity {s['entity']}")
         elif ev:
             def find(bank, iid):
