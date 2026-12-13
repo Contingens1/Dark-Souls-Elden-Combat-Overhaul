@@ -89,6 +89,8 @@ def main() -> int:
         ne = read_file(sf.EMEVD, str(st / rf"event\{m}.emevd.dcx"))
         ev = [x for x in ne.Events if int(x.ID) == s["event_base"]]
         chk(len(ev) == 1 and ne.Events.Count == ve.Events.Count + 1, f"{m}: one new event {s['event_base']}")
+        if ev:
+            chk(int(ev[0].RestBehavior) == 1, f"{m}: event {s['event_base']} RestBehavior = Restart (stays dead after a bonfire rest)")
         c0v = next(x for x in ve.Events if int(x.ID) == 0)
         c0n = next(x for x in ne.Events if int(x.ID) == 0)
         chk(c0n.Instructions.Count == c0v.Instructions.Count + 1, f"{m}: event 0 gained exactly one init")

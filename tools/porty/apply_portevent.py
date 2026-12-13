@@ -16,6 +16,10 @@ No fog gate, no music change (field boss, version 1). Aborts if the event id is 
 A port with `field_enemy` (Ordovis) gets only the "stays dead" part: skip if not defeated / disable + death / end,
 then wait until dead and set the flag (no trigger, AI untouched, no bar, no Handle Boss Defeat).
 
+RestBehavior = Restart, like every vanilla boss event (11505392 / 11515392 / 11205392 / 11805392) and the unique
+enemy defeat events (11200800 / 11200801): resting at a bonfire respawns the map's characters, so the event has to
+run again to disable a boss that is already defeated. With Default the event stays ended and the boss comes back.
+
   python -B tools\\porty\\apply_portevent.py --port c4720 --in <vanilla m15_01 emevd> --out <emevd>
 """
 from __future__ import annotations
@@ -41,7 +45,7 @@ def ins(sf, bank: int, iid: int, data: bytes):
 def build_field_enemy_event(sf, s: dict):
     """Plain field enemy (Ordovis): no trigger, no boss bar, no victory banner; it only stays dead after the kill."""
     ent, flag = s["entity"], s["flag_defeated"]
-    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Default)
+    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Restart)
     add = ev.Instructions.Add
     add(ins(sf, 1003, 1, struct.pack("<BBBxi", 3, 0, 0, flag)))                  # SKIP IF defeated flag OFF: the lines below
     add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 0)))                          # Change Character Enable State: disabled
@@ -59,7 +63,7 @@ def build_event(sf, s: dict):
     walls = s.get("walls", [])
     hidden = bool(s.get("hidden_until_trigger"))
     bonfire = s.get("bonfire_flag")
-    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Default)
+    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Restart)
     add = ev.Instructions.Add
 
     def walls_off(root_only: int = 1):
