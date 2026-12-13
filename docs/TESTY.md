@@ -7,6 +7,8 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 |---|---|---|---|
 | 10 | **Godfrey i Devonia: wszystkie poprawki razem** | 15 min | teraz |
 | 10b | **Ordovis w Darkroot Garden** | 10 min | teraz (można w tej samej sesji co 10) |
+| 10c | **Devonia: ma zostać martwa po odpoczynku** | 10 min | zaliczone 12-13; czeka na wdrożenie w łańcuchu |
+| 10d | **Drabina w Sen's Fortress: ognisko bez przechodzenia koło bossa** | 10 min | zaliczone 12-13 (wersja 2, o5402); czeka na wdrożenie |
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
@@ -40,6 +42,37 @@ przeciwników tego obszaru (ok. 1140 HP zamiast ok. 1400 w Kiln, ciosy ok. 16% s
 - **Nie wraca:** zabij go, odpocznij przy ognisku (albo wyjdź z gry i wczytaj): ma go nie być. Ctrl+Alt+9 przywraca go
   do kolejnej próby.
 - **Odpowiedz:** „wszystko gra” albo co jest nie tak (F8, jeśli coś dziwnego).
+
+### 10c. Devonia: ma zostać martwa po odpoczynku
+Zgłosiłeś, że Devonia wraca, gdy usiądziesz przy ognisku. Poprawka jest w jednym pliku skryptu mapy: event portu
+ma teraz `RestBehavior = Restart`, tak jak eventy bossów w wanilii, więc po odpoczynku znowu ją wyłącza.
+- **Uruchom:** przeciągnij `_strata\devonia_noresp\devonia_noresp.toml` na `GRACZ\uruchom\debug.bat`.
+  To zwykły zestaw z `normal.bat` plus ten jeden plik; paramy, AI, efekty i nagrody zostają bez zmian.
+- **Zabij Devonię** na dachu Sen's Fortress (Ctrl+Alt+8 teleportuje na zapisane miejsce, Ctrl+Alt+9 przywraca bossy).
+- **Odpocznij przy ognisku** i wróć na dach: ma jej nie być. Usiądź drugi raz i sprawdź ponownie.
+- **Wyjdź z gry i wczytaj** zapis: też ma jej nie być.
+- **Ctrl+Alt+9 → odpocznij:** ma wrócić i normalnie walczyć, z paskiem bossa.
+- **Odpowiedz:** „zostaje martwa” albo co się stało (czy wróciła, czy miała pasek bossa; F8, jeśli coś dziwnego).
+- **Przy okazji:** ten sam błąd mają Godfrey i Ordovis. Jeśli chcesz sprawdzić też ich, ustaw w tym tomlu
+  `enabled = true` przy `godfrey_noresp` / `ordovis_noresp` i powtórz kroki w Anor Londo / Darkroot Garden.
+
+### 10d. Drabina w Sen's Fortress: ognisko bez przechodzenia koło bossa
+Krótka drabina na podeście przy schodach, w miejscu Twojego znacznika. Wprowadza na korytarz na poziomie
+ogniska, który prowadzi do ogniska **z pominięciem dachu i Devonii**.
+- **Uruchom:** przeciągnij `_strata\drabina_devonia\drabina_devonia.toml` na `GRACZ\uruchom\debug.bat`.
+  Zwykły zestaw z `normal.bat` plus trzy pliki (MSB, EMEVD, model drabiny); ma też poprawkę „Devonia zostaje martwa”.
+- **Stań przy znaczniku** (77.96, 56.66, 290.05; Ctrl+Alt+8 teleportuje na zapisaną pozycję). Drabina stoi
+  przy ścianie 0,4 m na północ.
+- **Wejdź na górę**, potem idź korytarzem: ok. 5 m na zachód, ok. 8 m na północ — dojdziesz do ogniska.
+- **Zapal ognisko**, wróć tą samą drogą i **zejdź z drabiny w dół**.
+- **Sprawdź:** wychodzenie na górze kończy się **na podłodze** (wersja 1 kończyła 0,35 m pod nią i postać
+  wchodziła w podłogę); zejście kończy się na podeście; drabina przylega do ściany, nie wisi i nie zapada się
+  w podest; nie blokuje schodów.
+- **Wygląd:** to teraz **drewniana drabina Sena** (`o5402`), przycięta z 5,08 m do 3,99 m. Sprawdź, czy pasuje
+  do okolicy i czy w połowie wysokości nie ma dziury ani uskoku na szynach (tam jest szew po cięciu).
+- **Jeśli drabina jest wysoka na ~5 m** i wyjście wypada ponad podłogą: podmiana modelu nie zadziałała
+  (ModEngine nie podmienił `obj\o5402.objbnd.dcx`) — napisz to, wtedy przeniosę model pod inny numer.
+- **Odpowiedz:** „drabina działa” albo co jest nie tak (F8, jeśli coś dziwnego).
 
 ### 1zk. Lądowanie: pomiar startu biegu po przyziemieniu
 Sam pomiar, w grze nic się nie zmienia. Sprawdzamy, czy po lądowaniu gra każe postaci zacząć od marszu, zanim
