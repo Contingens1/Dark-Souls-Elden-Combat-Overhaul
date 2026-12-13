@@ -102,9 +102,9 @@ if (-not $FromZip) {
         if ($Manual) { [void](Show-Box "Masz najnowszą wersję ($Version).") }
         exit 0
     }
-    $notes = ([string]$rel.body).Trim()
-    if ($notes.Length -gt 700) { $notes = $notes.Substring(0, 700) + '...' }
-    $q = "Dostępna jest nowa wersja moda: $($rel.tag_name) (masz v$Version).`n`n$notes`n`n" +
+    # No change list in the window (player decision 2026-12-13): it is on GitHub and in the package's README.
+    $q = "Dostępna jest nowa wersja moda: $($rel.tag_name) (masz v$Version).`n`n" +
+         "Co się zmieniło: w pliku README.md oraz na GitHubie:`nhttps://github.com/$Repo/releases`n`n" +
          "Pobrać i zainstalować teraz? ($([int]($asset.size / 1MB)) MB)`n" +
          "Zmieniane są tylko pliki w folderze moda; Twoje ustawienia z bin\er_engine.ini zostają, a obecna wersja trafia do _backup.`n`n" +
          "Nie = zagraj na obecnej wersji (pytanie wróci przy następnym uruchomieniu)."
