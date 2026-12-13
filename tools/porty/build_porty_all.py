@@ -15,7 +15,8 @@ m18 spawn of Devonia / Godfrey (they stand on m15 maps now):
   chr/sound : own files; c5800.anibnd = snd poc + vfx TAE events
   m18       : Kaiden stage, untouched (msb, luabnd)
   m15_01    : msb (Godfrey + start region), luabnd (goal 472000), emevd (boss event)
-  m15_00    : msb (Devonia + start region), luabnd (goal 580000), emevd (boss event)
+  m15_00    : msb (Devonia + start region), luabnd (goal 580000), emevd (boss event);
+              + ladder o5402 (trimmed from the game's file at build time), its part and RegisterLadder (apply_drabina.py)
   luabnd    : apply_goal_constants.py on m18 / m15_01 / m15_00 (defines each boss's GOAL_* constant)
   msg       : NPC_name FMG entries for the boss bar in every language; Ring of the Crucible texts
   ring      : apply_ring.py: GameParam rows, event\\common.emevd, menu\\menu_0.tpf + menu.drb (icon)
@@ -36,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import scal_wszystko as sw  # noqa: E402
 from porty_common import REPO  # noqa: E402
+from apply_drabina import LADDER  # noqa: E402
 from porty_m15 import PORTS  # noqa: E402
 
 VAN = sw.VAN_DIR
@@ -156,6 +158,13 @@ def main() -> int:
             dst.parent.mkdir(parents=True, exist_ok=True)
             extra = ("--lua", REPO / s["lua_src"]) if tool == "apply_portai.py" else ()
             py(sc / tool, "--port", port, *extra, "--in", VAN / vname, "--out", dst)
+    print("== ladder (m15_00): trimmed Sen's ladder o5402 + part + RegisterLadder (after the port's MSB / event steps)")
+    lmsb = out / "map" / "MapStudio" / f"{LADDER['map']}.msb"
+    levd = out / "event" / f"{LADDER['map']}.emevd.dcx"
+    py(sc / "make_drabina_model.py", "--out", out)
+    py(sc / "apply_drabina.py", "--kind", "msb", "--in", lmsb, "--out", lmsb)
+    py(sc / "apply_drabina.py", "--kind", "event", "--in", levd, "--out", levd)
+
     print("== goal constants (GOAL_* of every boss script, DZIENNIK W-67)")
     for m in ("m18_00_00_00", *(s["map"] for s in PORTS.values())):
         lb = out / "script" / f"{m}.luabnd.dcx"

@@ -18,6 +18,10 @@ then wait until dead and set the flag (no trigger, AI untouched, no bar, no Hand
 With `reward_lot` / `reward_flag` the item lot is awarded once after the kill (also on a later load if the enemy is
 already dead and the reward was never received).
 
+RestBehavior = Restart, like every vanilla boss event (11505392 / 11515392 / 11205392 / 11805392) and the unique
+enemy defeat events (11200800 / 11200801): resting at a bonfire respawns the map's characters, so the event has to
+run again to disable a boss that is already defeated. With Default the event stays ended and the boss comes back.
+
   python -B tools\\porty\\apply_portevent.py --port c4720 --in <vanilla m15_01 emevd> --out <emevd>
 """
 from __future__ import annotations
@@ -52,7 +56,7 @@ def build_field_enemy_event(sf, s: dict):
     """Plain field enemy (Ordovis): no trigger, no boss bar, no victory banner; it only stays dead after the kill."""
     ent, flag = s["entity"], s["flag_defeated"]
     lot, got = s.get("reward_lot"), s.get("reward_flag")
-    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Default)
+    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Restart)
     add = ev.Instructions.Add
 
     add(ins(sf, 1003, 1, struct.pack("<BBBxi", 7 if lot else 3, 0, 0, flag)))    # SKIP IF defeated flag OFF: the lines below
@@ -75,7 +79,7 @@ def build_event(sf, s: dict):
     walls = s.get("walls", [])
     hidden = bool(s.get("hidden_until_trigger"))
     bonfire = s.get("bonfire_flag")
-    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Default)
+    ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Restart)
     add = ev.Instructions.Add
 
     def walls_off(root_only: int = 1):

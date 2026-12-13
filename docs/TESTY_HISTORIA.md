@@ -4,6 +4,14 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 13.12, **10b (Ordovis w Darkroot Garden):** pojawia się i raczej nie wraca po pokonaniu (gracz). Szczegóły na liście dla
+  testerów w paczce.
+- 13.12, **10c (Pierścień Tygla):** sprawdzony przez gracza, do ulepszenia (bez szczegółów). Reszta na liście dla testerów.
+- 13.12, **Devonia martwa po odpoczynku i drabina w Twierdzy Sena:** zaliczone w paczkach testowych z wątku drabiny, od 13.12 w
+  zwykłej paczce.
+- 13.12, **10 (Devonia, druga poprawka AI):** kręcenie młotem się pojawia, ale za rzadko; uderzeń z góry nadal za dużo.
+  Trzecia poprawka w teście 10.
+
 - 10.12, **1zj (koniec animacji lądowania ze sprintu):** runda 2 (koniec tak jak w grze) „o wiele lepsza”; jest teraz
   zwykłym ustawieniem. Skoki i ataki przy wrogach po poprawce filtra: bez różnicy (ani lepiej, ani gorzej).
 - 10.12, **1zi (lądowanie, przycięte animacje lądowania):** ślizg w każdej rundzie; najlepsza runda 2 (bez trzymania

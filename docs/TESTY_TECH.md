@@ -5,7 +5,15 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 
 ## Opisy testów czekających (6, 1zc, 1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
 
-10d. **Wstrząs Tygla (11.12), nieprzetestowany w grze.** Spec `MIRACLE` w `tools\porty\porty_m15.py`, kroki
+11. **Skok przy namierzeniu (13.12).** Klipy 906 / 907 / 908 (tył / lewo / prawo, ER 202021-023) i lądowania 916 / 917 /
+918 (ER 202116-118) z `tools\add_jump_dirs.py`; `[Jump] LockOnDirections`. Reguły z ER: `ExecJump` (progi 45 / 100 stopni,
+obrót o resztę kąta), JT7 i TAE 224 klipów. W logu: `lock-on jump: direction N, stick … deg from the facing, turned by …
+deg; stick frame check … deg`. „Check” to różnica między kierunkiem gałki z gry a liczonym od celu; ma być mała (do ok. 10
+stopni). Duża albo odwrócony znak = zła oś `g_axis` w `LockedStickYaw` (wpływa na lądowania i dryf skoku z miejsca).
+Lądowanie: `land-to-run: 916/917/918 from …`. Skok z miejsca ma tylko neutralny klip ER (202000), kierunkowy jest
+sam dryf. Cofnięcie: `LockOnDirections=0` albo `work\snapshots\przed_skoki_i_devonia_2026-12-13\`.
+
+10d. **Wstrząs Tygla (11.12), dla testerów wydania.** Spec `MIRACLE` w `tools\porty\porty_m15.py`, kroki
 `apply_cud.py`. Magic / Goods 5920 (typ ruchu 16: a00 6215/6315, rzut TAE 64 w 6415/6515 przy 0,73 s), Bullet 12900,
 AtkParam_Pc 592000, lot 5920, flaga 11500881, FFX 200000201 i 20096 (sfxVariationId 96), ikona `EquIcon_3073`.
 Niesprawdzone: `FollowType 2` jako pozycja fali (przy fali w złym miejscu: carrier na wzór Bullet 6400), dźwięk

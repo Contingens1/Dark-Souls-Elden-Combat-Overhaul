@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from porty_common import REPO, ensure_soulstruct, load_soulsformats, open_param, read_binder, read_file, row_cells  # noqa: E402
+from apply_drabina import LADDER  # noqa: E402
 from porty_m15 import MIRACLE, PORTS, RING  # noqa: E402
 
 VAN = Path(r"F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED")
@@ -28,6 +29,27 @@ def chk(ok: bool, msg: str) -> None:
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:12]
+
+
+def check_ladder(sf, st: Path) -> None:
+    lm = LADDER["map"]
+    msb = read_file(sf.MSB1, str(st / rf"map\MapStudio\{lm}.msb"))
+    parts = [x for x in msb.Parts.Objects if str(x.Name) == LADDER["part"]]
+    chk(len(parts) == 1 and str(parts[0].ModelName) == LADDER["model"] and int(parts[0].EntityID) == LADDER["entity"]
+        and all(abs(float(getattr(parts[0].Position, k)) - LADDER["pos"][i]) < 0.01 for i, k in enumerate("XYZ")),
+        f"{lm}: one ladder part {LADDER['part']}, entity {LADDER['entity']}, in place")
+    chk(any(str(x.Name) == LADDER["model"] for x in msb.Models.Objects), f"{lm}: ladder model entry in the MSB")
+    ev0 = next(x for x in read_file(sf.EMEVD, str(st / rf"event\{lm}.emevd.dcx")).Events if int(x.ID) == 0)
+    regs = [struct.unpack("<iii", bytes(i.ArgData)) for i in ev0.Instructions if (int(i.Bank), int(i.ID)) == (2009, 0)]
+    chk(regs.count((LADDER["flag_start"], LADDER["flag_stop"], LADDER["entity"])) == 1, f"{lm}: RegisterLadder once")
+    ob = st / LADDER["objbnd"]
+    chk(ob.is_file(), f"{lm}: trimmed ladder model present")
+    if ob.is_file():
+        b = read_binder(sf.BND3, str(ob))
+        flver = read_file(sf.FLVER2, next(f for f in b.Files if str(f.Name).lower().endswith(".flver")).Bytes)
+        dm = {int(x.ReferenceID): float(x.Position.Y) for x in flver.Dummies}
+        chk(abs(dm.get(191, -1) - 0.032) < 0.002 and abs(dm.get(192, -1) - 3.452) < 0.01,
+            f"{lm}: climb ends on the two floors (191 = {dm.get(191)}, 192 = {dm.get(192)})")
 
 
 def check_ring(sf, st: Path, gp) -> None:
@@ -172,9 +194,12 @@ def main() -> int:
         ne = read_file(sf.EMEVD, str(st / rf"event\{m}.emevd.dcx"))
         ev = [x for x in ne.Events if int(x.ID) == s["event_base"]]
         chk(len(ev) == 1 and ne.Events.Count == ve.Events.Count + 1, f"{m}: one new event {s['event_base']}")
+        if ev:
+            chk(int(ev[0].RestBehavior) == 1, f"{m}: event {s['event_base']} RestBehavior = Restart (stays dead after a bonfire rest)")
         c0v = next(x for x in ve.Events if int(x.ID) == 0)
         c0n = next(x for x in ne.Events if int(x.ID) == 0)
-        chk(c0n.Instructions.Count == c0v.Instructions.Count + 1, f"{m}: event 0 gained exactly one init")
+        extra = 1 + (1 if m == LADDER["map"] else 0)  # the port's init line + RegisterLadder
+        chk(c0n.Instructions.Count == c0v.Instructions.Count + extra, f"{m}: event 0 gained exactly {extra} line(s)")
         if ev and s.get("field_enemy"):
             ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
             rew = [(1003, 1), (1001, 0), (2003, 4), (2003, 2)] if s.get("reward_lot") else []
@@ -234,6 +259,7 @@ def main() -> int:
                 key = "name_text_pl" if lang == "POLISH" else "name_text"
                 ok &= ids.get(4720) == PORTS["c4720"][key] and ids.get(5800) == PORTS["c5800"][key] and all(ids.get(k) == v for k, v in van[int(f.ID)].items())
         chk(ok, f"msg {lang}: names added, Gwyn's untouched")
+    check_ladder(sf, st)
     check_ring(sf, st, gp)
     check_miracle(sf, st, gp)
     print(f"\nRESULT: {'ALL_CHECKS_PASSED' if not fails else str(fails) + ' FAIL'}")
