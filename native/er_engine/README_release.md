@@ -49,6 +49,14 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 Wersja testowa (pre-release).
 
 - **Seamless Co-op** *(eksperymentalnie, tylko Windows)*: gra we dwoje z tym modem przez osobno pobrany Seamless Co-op dla Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instrukcja w pliku **`Seamless_Coop.md`** obok tego README. Co-op wymaga Steama online: przeczytaj uwagę na początku tej instrukcji.
+- **Skok w każdą stronę przy namierzeniu.** Przy namierzonym celu skok z biegu leci tam, gdzie wychylasz gałkę: w przód, w tył, w lewo albo w prawo, a postać dalej patrzy na cel, jak w Elden Ringu (osobne animacje skoku i lądowania). Wcześniej zawsze leciał w stronę celu. Skok ze sprintu leci tam, dokąd biegniesz. Wyłączenie: `LockOnDirections=0` w sekcji `[Jump]` w `bin\er_engine.ini`.
+- **Ordovis, rycerz Tygla** *(w fazie testów)*: przeciwnik z Elden Ringa w Darkroot Garden, za drzwiami z pieczęcią Artoriasa. Bez paska bossa, nie odradza się. Nagroda: **Pierścień Tygla** (+60 równowagi, energia wraca wolniej).
+- **Wstrząs Tygla** *(w fazie testów)*: nowy cud za pokonanie Devonii, złota fala wokół postaci (wiara 32).
+- **Devonia:** częściej rozpędza młot w biegu, rzadziej uderza z góry ze złotym ładowaniem. Więcej efektów u niej i u Gwynfreya.
+- **Pokonani Gwynfrey, Devonia i Ordovis nie wracają** po odpoczynku przy ognisku.
+- **Drabina w Twierdzy Sena:** krótka droga do ogniska z podestu przy schodach, z pominięciem Devonii.
+- **Dla testerów:** lista rzeczy do sprawdzenia w pliku **`Dla_testerow.md`** obok tego README.
+- **Okienko aktualizacji** nie wypisuje już zmian, tylko odsyła do README i GitHuba.
 - **Asylum Demon** *(w fazie testów)*: nowe AI z kombinacjami i ataki z animacjami z Elden Ringa (m.in. skok zakończony uderzeniem o ziemię), mniej kurzu przy uderzeniach młotem.
 - **Stray Demon**: nowe AI, które dobiera atak do odległości i kierunku, z kombinacjami dwóch i trzech ciosów i nowymi ciosami Avatara z Nightreign. Ataki z falą zostają jak w grze, ale boss używa ich rzadziej.
 - **Numer wersji moda w menu głównym gry**, obok wersji gry.
@@ -154,7 +162,8 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - **Przeciwnicy z Elden Ringa** *(od 0.5.8)* — modele, animacje i AI z Elden Ringa:
   - **Kaiden** (Piec Pierwszego Płomienia);
   - **Gwynfrey, Champion of Another Age** (Anor Londo) — pojawia się w przejściu do windy, przejście zamyka ściana światła do końca walki; 30 000 dusz;
-  - **Devonia, Knight of the Crucible** (dach Twierdzy Sena) — walka zaczyna się na schodach przed dachem; 15 000 dusz.
+  - **Devonia, Knight of the Crucible** (dach Twierdzy Sena) — walka zaczyna się na schodach przed dachem; 15 000 dusz i cud Wstrząs Tygla;
+  - **Ordovis, rycerz Tygla** *(od 0.5.9)* (Darkroot Garden, za drzwiami z pieczęcią Artoriasa) — zwykły przeciwnik bez paska bossa, nie odradza się; 2000 dusz i Pierścień Tygla.
 - Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) albo `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn i Kaiden mają wspólny plik skryptu mapy, Asylum Demon i Stray Demon też, a Gwynfrey i Devonia wspólne pliki z resztą bossów, więc ich wyłącza się tylko razem, wariantem Easy. Aktualizator przywróci pliki przy następnej aktualizacji.
 
 ## Nowe w 0.5.3

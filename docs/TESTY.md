@@ -5,8 +5,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 11 | **Skok w cztery strony przy namierzeniu** | 5 min | teraz |
-| 10 | **Devonia: więcej kręcenia, mniej uderzeń z góry; drabina** | 5 min | teraz |
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
@@ -15,26 +13,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
-
-### 11. Skok w cztery strony przy namierzeniu
-Do tej pory skok z biegu miał tylko animację w przód. Teraz są osobne skoki i lądowania w tył, w lewo i w prawo z ER.
-- **Uruchom:** `GRACZ\uruchom\normal.bat`. Wystarczy jeden zwykły wróg i trochę płaskiego miejsca.
-- **Namierz i skacz z biegu:** w przód, w tył, w lewo, w prawo i raz po skosie, gałka trzymana także po lądowaniu. Skok
-  ma lecieć tam, gdzie gałka, a postać cały czas patrzy na wroga.
-- **Atak w skoku** w bok i w tył: ma iść w stronę wroga.
-- **Skok z miejsca** przy namierzeniu, gałka w bok dopiero w locie: postać przesuwa się w bok, nie do przodu.
-- **Po staremu:** skoki bez namierzenia i skok ze sprintu.
-- **Odpowiedz:** „gra” albo przy którym kierunku coś jest nie tak (zła strona, obrót, szarpnięcie przy lądowaniu) i F8.
-
-### 10. Devonia i drabina
-Uderzenia z góry ze złotym ładowaniem to cztery różne ciosy, razem co czwarty atak. Najczęściej szły zaraz po tupnięciu.
-Teraz ma być ich ok. jeden na dziesięć, a kręcenia młotem ok. jedno na siedem.
-- **Uruchom:** `GRACZ\uruchom\normal.bat`. Bossy wracają po Ctrl+Alt+9.
-- **Zrób:** jedna walka z Devonią. Po drodze wejdź krótką drabiną przy schodach (jest już w zwykłej paczce).
-- **Odpowiedz:** „gra” albo czego nadal za dużo lub za mało; czy przy kręceniu nie spadła z dachu.
-
-Ordovis, Pierścień Tygla, Wstrząs Tygla i „boss nie wraca po odpoczynku”: nic więcej nie musisz sprawdzać. Szczegóły
-trafiły na listę dla testerów w paczce wydania (`native\er_engine\TESTERS_release.md`).
 
 ### 1zk. Lądowanie: pomiar startu biegu po przyziemieniu
 Sam pomiar, w grze nic się nie zmienia. Sprawdzamy, czy po lądowaniu gra każe postaci zacząć od marszu, zanim

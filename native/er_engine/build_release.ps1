@@ -254,6 +254,11 @@ foreach ($c in @(@('README_coop.md', 'Seamless_Coop.md'), @('README_coop_en.md',
     [IO.File]::WriteAllText("$out\$($c[1])", $t, $utf8Bom)
 }
 
+# Tester checklists (what still needs a check in the game), next to the README.
+foreach ($c in @(@('TESTERS_release.md', 'Dla_testerow.md'), @('TESTERS_release_en.md', 'For_testers.md'))) {
+    $t = [IO.File]::ReadAllText("$PSScriptRoot\$($c[0])", [Text.Encoding]::UTF8).Replace('{VERSION}', $Version)
+    [IO.File]::WriteAllText("$out\$($c[1])", $t, $utf8Bom)
+}
 $readme = [IO.File]::ReadAllText("$PSScriptRoot\README_release.md", [Text.Encoding]::UTF8).Replace('{VERSION}', $Version)
 [IO.File]::WriteAllText("$out\README.md", $readme, $utf8Bom)
 $readmeEn = [IO.File]::ReadAllText("$PSScriptRoot\README_release_en.md", [Text.Encoding]::UTF8).Replace('{VERSION}', $Version)

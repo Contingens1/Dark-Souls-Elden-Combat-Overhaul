@@ -4,6 +4,13 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 13.12, **11 (skok ze sprintu przy namierzeniu):** działa (gracz). Skoki kierunkowe z Elden Ringa zamknięte.
+- 13.12, **10 (Devonia po trzeciej zmianie AI):** ciosów ze złotym ładowaniem mniej, ale za dużo zwykłych uderzeń z góry
+  (3000), a kręcenia młotem gracz nie widział. Dalsza poprawka w osobnym wątku gracza. O drabinie w zwykłej paczce bez uwag.
+- 13.12, **11 (skok z biegu przy namierzeniu, skosy po lądowaniu):** działa „dość przyzwoicie”. Skok ze sprintu leciał do celu;
+  poprawka w nowym teście 11.
+- 13.12, **11 (skok przy namierzeniu, cztery kierunki):** dobrze w przód, w tył i na boki. Po skoku po skosie bieg szedł w jednym
+  z czterech kierunków; poprawka w nowym teście 11.
 - 13.12, **10b (Ordovis w Darkroot Garden):** pojawia się i raczej nie wraca po pokonaniu (gracz). Szczegóły na liście dla
   testerów w paczce.
 - 13.12, **10c (Pierścień Tygla):** sprawdzony przez gracza, do ulepszenia (bez szczegółów). Reszta na liście dla testerów.

@@ -54,6 +54,66 @@ def frames_of(c):
     return ci.interleaved_data
 
 
+def crouch_to_master(d, data: bytes, name: str, work: Path, dry_run: bool = False) -> bytes | None:
+    """One clip (HKX bytes) with the root's drop below 0 moved onto the Master bone; None on a dry run. `d` =
+    soulstruct.havok.fromsoft.darksouls1r. Also used by tools/add_jump_dirs.py."""
+    from soulstruct.havok.utilities.maths import TRSTransform, Vector3
+    src = work / name
+    src.write_bytes(data)
+    anim = d.AnimationHKX.from_path(src)
+    c = anim.animation_container
+    frames = frames_of(c)
+    tb = [int(i) for i in c.hkx_binding.transformTrackToBoneIndices]
+    names = track_names(c)
+    rm = np.array(c.get_reference_frame_samples(), dtype=np.float64)
+    if 0 not in tb:
+        raise SystemExit(f"{name}: no track for bone 0 (Master); tracks {tb[:8]}...")
+    mi = tb.index(0)
+    mname = names[mi] if mi < len(names) else "?"
+    if mname.lower() not in ("master", "?"):
+        raise SystemExit(f"{name}: bone 0 track is named {mname!r}, expected Master")
+    F = len(frames)
+    dip = np.array([min(float(rm[i, 1]), 0.0) if i < len(rm) else 0.0 for i in range(F)])
+    m_y = np.array([float(fr[mi].translation[1]) for fr in frames])
+    # already applied: the Master's change in y follows the root's drop
+    if dip.min() < -0.05 and np.abs((m_y - m_y[0]) - dip).max() < 0.02:
+        raise SystemExit(f"{name}: Master already carries the crouch drop; nothing done")
+    new_frames = []
+    for i, fr in enumerate(frames):
+        row = list(fr)
+        t = row[mi]
+        tr = t.translation
+        row[mi] = TRSTransform(Vector3((float(tr[0]), float(tr[1]) + dip[i], float(tr[2]))), t.rotation, t.scale)
+        new_frames.append(row)
+    print(f"  {name}: {F} frames, root samples {len(rm)}, Master track {mi} ({mname}); "
+          f"crouch drop {dip.min():.3f} m (frames {int(np.argmax(dip < -0.005))}-{int(F - 1 - np.argmax(dip[::-1] < -0.005))})")
+    if dry_run:
+        return None
+    new = d.AnimationHKX.from_minimal_data_interleaved(
+        new_frames, tb, root_motion_array=rm.astype(np.float32),
+        original_skeleton_name=c.hkx_binding.originalSkeletonName, track_names=names)
+    new = new.to_spline_hkx()
+    out = work / ("new_" + name)
+    new.write(out)
+
+    # read back: Master = old + drop, the other tracks and the root motion as before
+    chk = d.AnimationHKX.from_path(out).animation_container
+    cf = frames_of(chk)
+    crm = np.array(chk.get_reference_frame_samples(), dtype=np.float64)
+    if len(cf) != F:
+        raise SystemExit(f"{name}: written clip has {len(cf)} frames, expected {F}")
+    cm_y = np.array([float(fr[mi].translation[1]) for fr in cf])
+    err_m = np.abs(cm_y - (m_y + dip)).max()
+    err_t = max(np.linalg.norm(np.array(tuple(cf[i][k].translation)) - np.array(tuple(frames[i][k].translation)))
+                for i in range(F) for k in range(len(tb)) if k != mi)
+    err_rm = np.abs(crm[:len(rm)] - rm).max() if len(crm) >= len(rm) else float("inf")
+    print(f"     written {out.stat().st_size} B (was {src.stat().st_size} B); Master y error {err_m * 1000:.1f} mm, "
+          f"other tracks max {err_t * 1000:.1f} mm, root motion max {err_rm * 1000:.2f} mm, samples {len(crm)}")
+    if err_m > 0.01 or err_t > 0.01 or err_rm > 0.001:
+        raise SystemExit(f"{name}: read-back check failed; nothing written")
+    return out.read_bytes()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Move the ER jump crouch from the root motion onto the Master bone.")
     ap.add_argument("--anibnd", type=Path, default=LO)
@@ -66,7 +126,6 @@ def main(argv=None) -> int:
     load_havok()
     fix_hk2016_hkx()
     from soulstruct.havok.fromsoft import darksouls1r as d
-    from soulstruct.havok.utilities.maths import TRSTransform, Vector3
     load_soulsformats()  # changes the working directory: every path here is absolute
     from SoulsFormats import BND3
     from System import Array, Byte
@@ -78,63 +137,13 @@ def main(argv=None) -> int:
         name = ntpath.basename(str(f.Name)).lower()
         if name not in CLIPS:
             continue
-        src = work / name
-        src.write_bytes(bytes(f.Bytes.ToArray()))
-        anim = d.AnimationHKX.from_path(src)
-        c = anim.animation_container
-        frames = frames_of(c)
-        tb = [int(i) for i in c.hkx_binding.transformTrackToBoneIndices]
-        names = track_names(c)
-        rm = np.array(c.get_reference_frame_samples(), dtype=np.float64)
-        if 0 not in tb:
-            raise SystemExit(f"{name}: no track for bone 0 (Master); tracks {tb[:8]}...")
-        mi = tb.index(0)
-        mname = names[mi] if mi < len(names) else "?"
-        if mname.lower() not in ("master", "?"):
-            raise SystemExit(f"{name}: bone 0 track is named {mname!r}, expected Master")
-        F = len(frames)
-        dip = np.array([min(float(rm[i, 1]), 0.0) if i < len(rm) else 0.0 for i in range(F)])
-        m_y = np.array([float(fr[mi].translation[1]) for fr in frames])
-        # already applied: the Master's change in y follows the root's drop
-        if dip.min() < -0.05 and np.abs((m_y - m_y[0]) - dip).max() < 0.02:
-            raise SystemExit(f"{name}: Master already carries the crouch drop; nothing done")
-        new_frames = []
-        for i, fr in enumerate(frames):
-            row = list(fr)
-            t = row[mi]
-            tr = t.translation
-            row[mi] = TRSTransform(Vector3((float(tr[0]), float(tr[1]) + dip[i], float(tr[2]))), t.rotation, t.scale)
-            new_frames.append(row)
-        print(f"  {name}: {F} frames, root samples {len(rm)}, Master track {mi} ({mname}); "
-              f"crouch drop {dip.min():.3f} m (frames {int(np.argmax(dip < -0.005))}-{int(F - 1 - np.argmax(dip[::-1] < -0.005))})")
-        if args.dry_run:
+        new_data = crouch_to_master(d, bytes(f.Bytes.ToArray()), name, work, args.dry_run)
+        if new_data is None:
             continue
-        new = d.AnimationHKX.from_minimal_data_interleaved(
-            new_frames, tb, root_motion_array=rm.astype(np.float32),
-            original_skeleton_name=c.hkx_binding.originalSkeletonName, track_names=names)
-        new = new.to_spline_hkx()
-        out = work / ("new_" + name)
-        new.write(out)
-
-        # read back: Master = old + drop, the other tracks and the root motion as before
-        chk = d.AnimationHKX.from_path(out).animation_container
-        cf = frames_of(chk)
-        crm = np.array(chk.get_reference_frame_samples(), dtype=np.float64)
-        if len(cf) != F:
-            raise SystemExit(f"{name}: written clip has {len(cf)} frames, expected {F}")
-        cm_y = np.array([float(fr[mi].translation[1]) for fr in cf])
-        err_m = np.abs(cm_y - (m_y + dip)).max()
-        err_t = max(np.linalg.norm(np.array(tuple(cf[i][k].translation)) - np.array(tuple(frames[i][k].translation)))
-                    for i in range(F) for k in range(len(tb)) if k != mi)
-        err_rm = np.abs(crm[:len(rm)] - rm).max() if len(crm) >= len(rm) else float("inf")
-        print(f"     written {out.stat().st_size} B (was {src.stat().st_size} B); Master y error {err_m * 1000:.1f} mm, "
-              f"other tracks max {err_t * 1000:.1f} mm, root motion max {err_rm * 1000:.2f} mm, samples {len(crm)}")
-        if err_m > 0.01 or err_t > 0.01 or err_rm > 0.001:
-            raise SystemExit(f"{name}: read-back check failed; nothing written to {anibnd}")
         if out_dir:
             out_dir.mkdir(parents=True, exist_ok=True)
-            (out_dir / name).write_bytes(out.read_bytes())
-        f.Bytes = to_memory(Array[Byte](list(out.read_bytes())))
+            (out_dir / name).write_bytes(new_data)
+        f.Bytes = to_memory(Array[Byte](list(new_data)))
         done += 1
     if args.dry_run:
         print("dry run: nothing written")

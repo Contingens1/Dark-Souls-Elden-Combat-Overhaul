@@ -1,0 +1,32 @@
+# For testers (v{VERSION})
+
+These things work for the author but have not been checked in detail. You do not need to go through the whole list: every remark helps.
+
+**How to report:** start the game with `Launch_with_logs.bat`. When something looks wrong, press **F8** right away, and after quitting the game attach `bin\er_engine.log` to a GitHub issue. The test panel (README, "Reporting bugs") can bring a boss back quickly; use it on a separate character.
+
+## Jump while locked on
+- Lock on to an enemy and jump from a run forward, back, left, right and at a diagonal. The jump should go where the stick points, with the character facing the enemy.
+- The same from a sprint: the jump should go the way you are sprinting, not toward the enemy.
+- Attack during a jump to the side and back: does it go toward the enemy?
+- Landing with the stick held: does the character run on smoothly, without a slide or a jerk?
+- A jump down from a ledge with a locked-on target, and releasing the lock-on in the air.
+
+## Ring of the Crucible (reward for Ordovis, Darkroot Garden)
+- You get it once, a few seconds after the fight; it does not come again after loading the game.
+- Poise on the equipment screen: the ring alone +60, the Wolf Ring alone +40, both +80. The same after dying and warping.
+- Red arrows on the screen when worn, gone when taken off.
+- Is the slower stamina recovery noticeable but not annoying?
+
+## Crucible Tremor (miracle for Devonia, Sen's Fortress)
+- It can be attuned at a bonfire, also when it is your only miracle.
+- The wave starts when the hand hits the ground and lies on the ground, also on stairs and slopes.
+- Damage and number of uses compared with Wrath of the Gods. Do other miracles look as before?
+
+## Ordovis (Darkroot Garden)
+- Stands in place, reacts to the player, does not fight the forest hunters, does not come back once defeated.
+- Strength compared with other enemies of the area.
+
+## Devonia, Gwynfrey and the ladder
+- Once defeated, the bosses do not come back after resting at a bonfire.
+- Devonia: the hammer spin on the run shows up regularly; does she fall off the roof with it?
+- The ladder in Sen's Fortress: climbing up and down, ending on the floor, the way to the bonfire.

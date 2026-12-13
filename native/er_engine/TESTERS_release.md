@@ -1,0 +1,32 @@
+# Dla testerów (v{VERSION})
+
+Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeba przechodzić całej listy: każda uwaga się przyda.
+
+**Jak zgłaszać:** uruchom grę plikiem `Launch_with_logs.bat`. Gdy coś wygląda źle, od razu naciśnij **F8**, a po wyjściu z gry dołącz plik `bin\er_engine.log` do zgłoszenia na GitHubie. Panel testowy (README, „Zgłaszanie błędów”) pozwala szybko przywrócić bossa; używaj go na osobnej postaci.
+
+## Skok przy namierzeniu
+- Namierz wroga i skacz z biegu w przód, w tył, w lewo, w prawo i po skosie. Skok ma lecieć tam, gdzie gałka, a postać ma patrzeć na wroga.
+- To samo ze sprintu: skok ma lecieć tam, dokąd biegniesz, nie do wroga.
+- Atak w trakcie skoku w bok i w tył: czy idzie w stronę wroga?
+- Lądowanie z trzymaną gałką: czy postać płynnie biegnie dalej, bez ślizgu i szarpnięcia?
+- Skok z krawędzi w dół przy namierzonym celu i zdjęcie namierzenia w locie.
+
+## Pierścień Tygla (nagroda za Ordovisa, Darkroot Garden)
+- Dostajesz go raz, kilka sekund po walce; po wczytaniu gry nie przychodzi drugi.
+- Równowaga na ekranie wyposażenia: sam pierścień +60, sam Pierścień Wilka +40, oba razem +80. Po śmierci i teleporcie ma być tak samo.
+- Czerwone strzałki na ekranie po założeniu, brak po zdjęciu.
+- Czy wolniejszy powrót energii jest odczuwalny, ale nie męczący?
+
+## Wstrząs Tygla (cud za Devonię, Twierdza Sena)
+- Da się go zapamiętać przy ognisku, także gdy to jedyny cud.
+- Fala rusza w chwili uderzenia ręką w ziemię i leży na ziemi, także na schodach i pochyłości.
+- Obrażenia i liczba użyć w porównaniu z Gniewem bogów. Czy inne cuda wyglądają jak dawniej?
+
+## Ordovis (Darkroot Garden)
+- Stoi na miejscu, reaguje na gracza, nie bije się z leśnymi łowcami, po pokonaniu nie wraca.
+- Siła w porównaniu z innymi wrogami tego obszaru.
+
+## Devonia, Gwynfrey i drabina
+- Po pokonaniu i odpoczynku przy ognisku bossowie nie wracają.
+- Devonia: kręcenie młotem w biegu pojawia się regularnie; czy nie spada przy nim z dachu?
+- Drabina w Twierdzy Sena: wejście i zejście, koniec wspinaczki na podłodze, dojście do ogniska.

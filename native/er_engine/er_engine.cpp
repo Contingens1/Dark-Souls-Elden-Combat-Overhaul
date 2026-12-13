@@ -245,6 +245,11 @@ static bool MovementHeld() {
 constexpr int kJumpAnimVanilla = 900;
 constexpr int kJumpAnimStanding = 901;
 constexpr int kJumpAnimMoving = 902;
+// Run jumps while locked on, numbered by ER's JumpDirection (c0000.hks ExecJump): 1 back, 2 left, 3 right
+// (906-908, tools/add_jump_dirs.py); 0 = front = 902.
+constexpr int kJumpAnimDirBase = 905;
+static int JumpDirOf(int anim) { return anim > kJumpAnimDirBase && anim <= kJumpAnimDirBase + 3 ? anim - kJumpAnimDirBase : 0; }
+static bool IsJumpAnim(int anim) { return (anim >= 900 && anim <= 902) || JumpDirOf(anim) != 0; }
 static int g_jumpVariant = kJumpAnimVanilla;
 
 static DWORD g_lastJumpInject = 0;  // GetTickCount() ostatniego wstrzyknietego skoku
@@ -396,6 +401,7 @@ constexpr float kOmniHoldSec = 0.50f;   // covers 0..0.07s pre-JT7 gap + roll tr
 static float g_omniFaceDps = 720.0f;     // [Roll] LockOnRollFaceTarget deg/s, 0 = off
 static bool g_omniFaceTurn = false;      // the turn is running (ChrPhysStepDetour)
 static float g_omniFaceElapsed = 0.0f;
+static float g_omniFaceRate = 720.0f;    // deg/s of the running turn: g_omniFaceDps, or kJumpDirLandDps after a jump
 static void* g_omniP3 = nullptr;         // the player's ChrCtrl, from OmniRollPostInput
 constexpr float kOmniFaceMaxSec = 0.6f;  // give up after this long (target lost behind a wall, etc.)
 
@@ -720,6 +726,118 @@ static bool LockTargetYaw(void* p3, float* yaw) {
     }
 }
 
+// --- Jump direction while locked on ([Jump] LockOnDirections, 2026-12-13, W-93) ------------------------------------
+// The mod had only the front clip of the run jump (902), and a locked-on character faces the target, so a jump with the
+// stick left / right / back went toward the target (no version ever handled it). As Elden Ring (c0000.hks ExecJump,
+// run jump with a lock-on): the clip is picked by the stick's angle from the facing (front within 45 deg, back over
+// 100 deg, else left / right) and the character is turned by the rest of the angle (act 2019), so the jump goes exactly
+// along the stick while the character keeps facing the target. In the air ER's TAE locks the turning in the back / left
+// / right clips (JT7) and lets the front one turn to the target slowly (event 224, see JumpDirTurnRate); DSR has no such
+// event and turns at its own rate, so ChrPhysStepDetour holds the facing while the clip plays. After the landing the
+// character turns back to the target at 240 deg/s (ER's rate, event 224 of 202116-202118).
+// Diagonals (player test 2026-12-13): the landing clips only know four directions, so the facing keeps the rest of the
+// stick's angle until the landing clip is over (g_lrSteer); turning to the target at the touchdown bent the run to the
+// nearest of the four directions for 0.45 s (log: run and flight on the stick within 1 deg, the landing up to 100 deg off).
+// Sprint jumps (900) have one clip, straight ahead along the sprint, as ER's W_Jump_D. There ER cancels the lock-on facing
+// on every frame until a jump attack (Jump_D_onUpdate, act 2018 LockonFixedAngleCancel) and the character turns slowly
+// after the stick (event 224 of 202030). Without the hold the DLL's lock-on sprint let the facing go at the jump and the
+// game turned the character to the target in 0.25 s, so the jump went there (log 2026-12-13: run -157, flight -48, target -48).
+static bool g_jumpDirOn = true;          // [Jump] LockOnDirections
+static bool g_jumpDirHold = false;       // the facing is held (a locked-on run jump's clip plays)
+static bool g_jumpDirHeld = false;       // it was in this jump (JumpDirLanded)
+constexpr int kJumpDirSprint = 4;
+static int g_jumpDir = 0;                // its direction (0 front, 1 back, 2 left, 3 right; kJumpDirSprint = sprint jump)
+static float g_jumpDirYaw = 0.f;         // the held facing
+static float g_jumpDirClk = 0.f;         // s since the jump start (physics steps)
+static float g_jumpTravelOff = 0.f;      // travel direction of the current jump minus the facing (rad)
+constexpr float kJumpDirLandDps = 240.f; // ER TAE 224 of the directional landings
+constexpr DWORD kJumpDirStickMs = 400;   // how old the last stick direction may be (as the omni roll)
+
+static float JumpDirAngle(int dir) { return dir == 1 ? 3.14159265f : dir == 2 ? -1.57079633f : dir == 3 ? 1.57079633f : 0.f; }
+
+// ER's quadrants for the stick's angle from the facing (rad, + = right); the run jump goes back over 100 deg, the
+// standing jump's drift over 135 (Jump_N_onUpdate).
+static int JumpDirection(float rel, float backDeg) {
+    float a = WrapPi(rel) * 57.29578f;
+    if (a > -45.f && a < 45.f) return 0;
+    if (a >= 0.f && a <= backDeg) return 3;
+    if (a <= 0.f && a >= -backDeg) return 2;
+    return 1;
+}
+
+// ER's turn rates in the air (TAE 224, deg/s): front run jump toward the target (202020), sprint jump toward the stick
+// (202030); back / left / right do not turn (JT7).
+static float JumpDirTurnRate(int dir, float s) {
+    if (dir == kJumpDirSprint) return s < 0.07f ? 0.f : s < 0.23f ? 120.f : 60.f;
+    return dir != 0 || s < 0.27f ? 0.f : s < 0.50f ? 75.f : s < 0.67f ? 100.f : 60.f;
+}
+
+// World yaw of the stick while locked on, also in the air, where the input ctx vector is frozen: the line to the target
+// plus the stick's angle plus the game's own offset from that line, which is kept from the ground frames (its frame is
+// the camera's, 2-21 deg off the line in the tests). g_axis: [0] forward / back, [1] right / left (log: jumps at 125593,
+// 1004750 and 125375 ms, move direction against the facing).
+static float g_stickFrameOff = 0.f;
+static bool LockedStickYawRaw(float* yaw) {
+    float t = 0.f;
+    if (g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1] < 0.04f || !LockTargetYaw(g_omniP3, &t)) return false;
+    *yaw = WrapPi(t + atan2f(g_axis[1], g_axis[0]));
+    return true;
+}
+static bool LockedStickYaw(float* yaw) {
+    if (!LockedStickYawRaw(yaw)) return false;
+    *yaw = WrapPi(*yaw + g_stickFrameOff);
+    return true;
+}
+static bool PlayerBodyAnimOn();  // below: the game plays an action on layer 7 (jump, roll, attack)
+static void StickFrameSample(float wx, float wz) {  // every input frame (OmniRollPostInput)
+    float raw = 0.f;
+    if (!LockTargetChr(g_omniP3)) { g_stickFrameOff = 0.f; return; }
+    BYTE* pos = ChrPosData();
+    if (!pos || wx * wx + wz * wz < 0.25f || PlayerBodyAnimOn() || !LockedStickYawRaw(&raw)) return;
+    __try { if (!pos[0x32]) return; } __except (EXCEPTION_EXECUTE_HANDLER) { return; }
+    float off = WrapPi(atan2f(-wx, -wz) - raw);
+    if (fabsf(off) < 0.79f) g_stickFrameOff = off;  // over 45 deg = next to the target, where the line swings round
+}
+
+// At a sprint jump's start while locked on: the facing (the sprint's direction) is held.
+static void JumpDirStartSprint() {
+    if (!g_jumpDirOn || !g_inputCtx || !LockTargetChr(g_omniP3)) return;
+    BYTE* pos = ChrPosData();
+    if (!pos) return;
+    __try { g_jumpDirYaw = *reinterpret_cast<const float*>(pos + 0x04); } __except (EXCEPTION_EXECUTE_HANDLER) { return; }
+    g_jumpDir = kJumpDirSprint;
+    g_jumpDirClk = 0.f;
+    g_jumpDirHold = true;
+    if (kDiag) {
+        float t = 0.f;
+        bool ok = LockTargetYaw(g_omniP3, &t);
+        Log("[%7lu ms] lock-on jump: sprint, facing %.0f, stick %.0f, target %.0f%s", GetTickCount() - g_t0,
+            g_jumpDirYaw * 57.29578f, g_omniLastStickYaw * 57.29578f, t * 57.29578f, ok ? "" : " (none)");
+    }
+}
+
+// At the run jump's start (PlayAnimDetour, layer 7): the clip to play; arms the facing hold.
+static int JumpDirStart() {
+    if (!g_jumpDirOn || !g_inputCtx || !IsLockedOnRollable(g_inputCtx, g_omniP3)) return kJumpAnimMoving;
+    BYTE* pos = ChrPosData();
+    if (!pos || !g_omniLastStickAt || GetTickCount() - g_omniLastStickAt > kJumpDirStickMs) return kJumpAnimMoving;
+    float facing = 0.f;
+    __try { facing = *reinterpret_cast<const float*>(pos + 0x04); } __except (EXCEPTION_EXECUTE_HANDLER) { return kJumpAnimMoving; }
+    g_jumpDir = JumpDirection(g_omniLastStickYaw - facing, 100.f);
+    g_jumpDirYaw = WrapPi(g_omniLastStickYaw - JumpDirAngle(g_jumpDir));
+    g_jumpDirClk = 0.f;
+    g_jumpDirHold = true;
+    OmniApplyYawNow(g_jumpDirYaw);
+    if (kDiag) {
+        float check = 0.f;
+        bool ok = LockedStickYawRaw(&check);
+        Log("[%7lu ms] lock-on jump: direction %d, stick %.0f deg from the facing, turned by %.0f deg; stick frame check %.0f deg%s",
+            GetTickCount() - g_t0, g_jumpDir, WrapPi(g_omniLastStickYaw - facing) * 57.29578f,
+            WrapPi(g_jumpDirYaw - facing) * 57.29578f, ok ? WrapPi(check - g_omniLastStickYaw) * 57.29578f : 0.f, ok ? "" : " (none)");
+    }
+    return g_jumpDir ? kJumpAnimDirBase + g_jumpDir : kJumpAnimMoving;
+}
+
 // Converts 4-way lock-on roll requests (+0x94 back, +0x95 left, +0x96 right, and queued +0x224)
 // into forward roll (+0x93) and arms the exact 360-degree camera-relative world yaw from ctx+0x10/0x18.
 static void OmniRollPostInput(BYTE* ctx, float dt, void* p3) {
@@ -731,6 +849,7 @@ static void OmniRollPostInput(BYTE* ctx, float dt, void* p3) {
     float wz = *reinterpret_cast<const float*>(ctx + 0x18);
     float wlen2 = wx * wx + wz * wz;
     StickCameraSample(wx, wz);
+    StickFrameSample(wx, wz);
     if (wlen2 > 0.01f) {
         g_omniLastStickYaw = atan2f(-wx, -wz);
         g_omniLastStickAt = now ? now : 1;
@@ -1026,6 +1145,7 @@ static void LoadConfigIni() {
         g_landRunRootHoldMs, g_landDropBridge ? 1 : 0, g_landSmoothStep, g_landKeepOnGameEnd ? 1 : 0,
         g_jumpClipToEnd ? 1 : 0);
     g_airTurnSpeed = static_cast<float>(GetPrivateProfileIntA("Jump", "AirTurnSpeed", 60, iniPath));
+    g_jumpDirOn = GetPrivateProfileIntA("Jump", "LockOnDirections", 1, iniPath) != 0;
     Log("config: AirTurnSpeed=%.0f deg/s", g_airTurnSpeed);
     Log("config: LandToRun=%d start %.2f/%.2f s, hold %lu/%lu ms, blend in %.2f out %.2f s", g_landRunOn ? 1 : 0,
         g_landRunStartSec, g_landDashStartSec, g_landRunHoldMs, g_landDashHoldMs, g_landRunBlendInSec, g_landRunBlendOutSec);
@@ -1045,9 +1165,9 @@ static void LoadConfigIni() {
     }
     g_jumpTakeoffDip = GetPrivateProfileIntA("Jump", "TakeoffDip", 1, iniPath) != 0;
     g_jumpFallCurve = GetPrivateProfileIntA("Jump", "FallCurve", 1, iniPath) != 0;
-    Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 FallCurve=%d ReleaseBrake=%d ms ReleaseKeep=%.0f%% TakeoffDip=%d%s",
+    Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 FallCurve=%d ReleaseBrake=%d ms ReleaseKeep=%.0f%% TakeoffDip=%d LockOnDirections=%d%s",
         g_jumpAirModeOn ? 1 : 0, g_jumpFallG, g_jumpFallCurve ? 1 : 0, g_jumpReleaseMs, g_jumpReleaseKeep * 100.f,
-        g_jumpTakeoffDip ? 1 : 0, g_jumpTakeoffDip ? "" : " (no jump profile: TakeoffDip aligns it)");
+        g_jumpTakeoffDip ? 1 : 0, g_jumpDirOn ? 1 : 0, g_jumpTakeoffDip ? "" : " (no jump profile: TakeoffDip aligns it)");
     {   // [Original]: whole features back to the game (launcher switches); they override the detailed keys above.
         auto orig = [&](const char* key) { return GetPrivateProfileIntA("Original", key, 0, iniPath) != 0; };
         const bool cam = orig("Camera"), roll = orig("LockOnRoll"), lock = orig("LockOn"), stam = orig("Stamina"),
@@ -1263,6 +1383,7 @@ static void ForceEndPlayerAnim();  // nizej, przy CancelLandingRollIfIdle
 constexpr DWORD kCombatAfterHitMs = 8000;
 constexpr DWORD kCombatAfterAttackMs = 5000;
 static int g_mainAnim = -1;              // player's current layer-7 animation (-1 = none)
+static bool PlayerBodyAnimOn() { return g_mainAnim >= 0; }
 static DWORD g_lastAttackAnimAt = 0;
 static BYTE* g_freeStamChr = nullptr;    // character whose flag this DLL set
 
@@ -2899,7 +3020,9 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     DWORD sinceJump = g_lastJumpInject ? GetTickCount() - g_lastJumpInject : ~0ul;
     bool afterJump = sinceJump < 400;
     if (a3 == -1 && ctx == g_jumpAnimCtx) g_jumpEnded = true;
+    if (isPlayer && a4 == 7 && a3 >= 0) g_jumpDirHold = false;  // a new body animation ends the last jump's facing hold
     if (JumpCodeOn(2) && isPlayer && afterJump && a3 == kJumpAnimVanilla && g_jumpVariant != kJumpAnimVanilla) {
+        if (a4 == 7 && g_jumpVariant != kJumpAnimStanding) g_jumpVariant = JumpDirStart();  // layer 23 follows with the same clip
         g_jumpAnimCtx = ctx;
         g_jumpAnimArg6 = a6;
         g_jumpEnded = false;
@@ -2918,7 +3041,8 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
             sinceJump, ctx, a3, a4, a5, a6, a7);
     }
     if (JumpCodeOn(2) && isPlayer) {
-        if (a4 == 7 && (a3 == 900 || a3 == 901 || a3 == 902)) { g_momCtx = ctx; g_momA6 = a6; }
+        if (a4 == 7 && IsJumpAnim(a3)) { g_momCtx = ctx; g_momA6 = a6; }
+        if (a4 == 7 && a3 == kJumpAnimVanilla) JumpDirStartSprint();
         AirControlOnPlayAnim(a3, a4);
     }
     if (keepLanding && a3 == -1 && out) {
@@ -3071,7 +3195,9 @@ static float GroundSpeedRecent() {
 
 static void AirControlOnPlayAnim(int anim, int layer) {
     if (layer != 7) return;
-    if (anim == 900 || anim == 901 || anim == 902) {
+    if (IsJumpAnim(anim)) {
+        g_jumpTravelOff = JumpDirAngle(JumpDirOf(anim));
+        g_jumpDirHeld = g_jumpDirHold;
         g_jumpGroundSpeed = GroundSpeedRecent();
         g_airJumpAt = GetTickCount();
         g_physProbeAt = g_airJumpAt;
@@ -3660,7 +3786,7 @@ static void AirControlTick(float dt) {
     BYTE* pos = ChrPosData();
     if (!pos) return;
     __try {
-        float ang = *reinterpret_cast<float*>(pos + 0x4);
+        float ang = *reinterpret_cast<float*>(pos + 0x4) + g_jumpTravelOff;
         float* x = reinterpret_cast<float*>(pos + 0x10);
         float* z = reinterpret_cast<float*>(pos + 0x18);
         float y = *reinterpret_cast<float*>(pos + 0x14);
@@ -3766,6 +3892,7 @@ struct JumpFallState {
     float raw[3];     // the clip's root-motion velocity of the last step, before h, u and the profile
     float u[2];       // air-control velocity (x, z)
     float dipY;       // TakeoffDip: summed clip root y (m) since the jump start
+    bool dirSet;      // standing jump while locked on: drift direction picked (JumpAirCtlStep)
     bool dipDone;     // TakeoffDip: crossed 0 (or timed out); the profile takes the vertical over
     float clk;        // s since the jump start, summed physics / tick steps (GetTickCount is too coarse)
     float y0;         // character y at the first step (ground height of the take-off)
@@ -3797,13 +3924,16 @@ constexpr int kJumpProfStuckSteps = 2;
 
 #include "jump_clip_table.h"  // tools/gen_jump_clip_table.py
 
+// table of a jump clip: 900 / 901 / 902, then one for the directional run jumps 906-908; -1 = not a jump
+static int JumpProfIndex(int anim) { return JumpDirOf(anim) ? 3 : IsJumpAnim(anim) ? anim - 900 : -1; }
+
 // last table frame the profile follows: the end of the clip's fall (FallCurve=1) or its apex (FallCurve=0)
 static int JumpProfLast(int k) { return g_jumpFallCurve ? kJumpProfFrames[k] - 1 : kJumpProfApexFrame[k]; }
 
 // clip root y (m above the take-off) at s seconds since the jump start, monotone cubic between frames; false at or
 // past frame `last` (the caller's end of the table)
 static bool JumpProfAt(int k, float s, int last, float* out) {
-    if (k < 0 || k > 2 || s < 0.f) return false;
+    if (k < 0 || k >= kJumpProfCount || s < 0.f) return false;
     float f = s * 30.f;
     int i = static_cast<int>(f);
     if (i >= last) return false;
@@ -3829,7 +3959,7 @@ static void JumpFallBegin() {
 
 // at the lift-off (TakeoffDip crossed the clip's 0): the profile takes the vertical over
 static void JumpProfileStart() {
-    if (!g_jumpTakeoffDip || !g_jf.y0Ok || g_jf.anim < 900 || g_jf.anim > 902) return;
+    if (!g_jumpTakeoffDip || !g_jf.y0Ok || JumpProfIndex(g_jf.anim) < 0) return;
     if (!g_jumpFallCurve && g_jumpFallG <= 0.f) return;  // 0.5.8 with FallGravity=0: the clip and the engine only
     g_jf.prof = g_jf.profUsed = true;
     g_jf.tLift = g_jf.clk;
@@ -3842,7 +3972,7 @@ static void JumpProfileStart() {
 // (the tail starts at once); held in the fall = a touchdown on whatever is below (test 1y: under a low ceiling the
 // air mode kept the character ~5 cm over the ground, which the height check in AirControlTick misses).
 static bool JumpProfileVy(float yRel, float dt, float* vy) {
-    const int k = g_jf.anim - 900;
+    const int k = JumpProfIndex(g_jf.anim);
     if (g_jf.steps >= 2 && g_jf.dtLast > 0.f && fabsf(g_jf.vy) > kJumpProfStuckVy) {
         float moved = (yRel - g_jf.yLast) / g_jf.dtLast * (g_jf.vy > 0.f ? 1.f : -1.f);
         g_jf.stuck = moved < kJumpProfStuckShare * fabsf(g_jf.vy) ? g_jf.stuck + 1 : 0;
@@ -3932,9 +4062,20 @@ static float JumpReleaseStep(float dt) {
     return g_jf.h;
 }
 
-// One step of the air-control velocity u toward the stick (facing = ang, forward = (-sin, -cos)).
+// One step of the air-control velocity u toward the stick (facing = ang, forward = (-sin, -cos)). Standing jump while
+// locked on: the drift's direction is picked once, at the first stick input in the air (as ER's Jump_N_onUpdate).
 static void JumpAirCtlStep(float ang, float dt) {
     float m = StickNow();
+    if (g_jumpDirOn && g_jf.anim == kJumpAnimStanding && !g_jf.dirSet && m >= kJumpReleaseStick) {
+        float sy = 0.f;
+        g_jf.dirSet = true;
+        if (LockedStickYaw(&sy)) {
+            int dir = JumpDirection(sy - ang, 135.f);
+            g_jumpTravelOff = JumpDirAngle(dir);
+            if (kDiag) Log("[%7lu ms] lock-on jump: standing jump drifts in direction %d", GetTickCount() - g_t0, dir);
+        }
+    }
+    ang += g_jumpTravelOff;
     float tx = 0.f, tz = 0.f, a = kAirCtlRelease;
     if (m >= kJumpReleaseStick) {
         tx = -sinf(ang) * g_airDrift * m;
@@ -3967,6 +4108,24 @@ static void SetFallClamp(bool raised) {
     }
 }
 
+// Turn back to the lock-on target (the rest of the stick's angle is still in the facing).
+static void JumpDirFaceTarget() {
+    if (!g_inputCtx || !IsLockedOnRollable(g_inputCtx, g_omniP3)) return;
+    g_omniFaceTurn = true;
+    // after a sprint jump the target can be right behind: the rate of the turn after a roll (as the sprint's own turn out)
+    g_omniFaceRate = g_jumpDir == kJumpDirSprint && g_omniFaceDps > 0.f ? g_omniFaceDps : kJumpDirLandDps;
+    g_omniFaceElapsed = 0.f;
+}
+
+static bool LandRunSteers();  // below: a landing clip keeps the stick's direction and turns to the target at its end
+static bool LandRunDashes();  // below: the sprint landing plays; the lock-on sprint drives the facing from here
+
+static void JumpDirLanded() {
+    if (!g_jumpDirHeld) return;
+    g_jumpDirHeld = false;
+    if (!LandRunSteers() && !LandRunDashes()) JumpDirFaceTarget();
+}
+
 static void AirMomentumEnd(const char* why) {
     JumpProfileSummary(why);
     if (g_momActive)
@@ -3983,7 +4142,7 @@ static void AirMomentumEnd(const char* why) {
         Log("[%7lu ms] rozped: koniec animacji skoku %d przy ladowaniu po %lu ms", GetTickCount() - g_t0, g_momAnim,
             GetTickCount() - g_momJumpAt);
     }
-    if (landed) LandRunOnTouchdown(why);
+    if (landed) { LandRunOnTouchdown(why); JumpDirLanded(); }
     if (g_momClampRaised) SetFallClamp(false);
     g_momActive = false;
     g_momJumpAt = 0;
@@ -4027,7 +4186,9 @@ static void AirTurnToStick(BYTE* ph, float dt) {
         // The stick mapped with the ground camera term is used first; the frozen vector only without a mapping.
         float want;
         const char* how;
-        if (mapOk) { want = mapped; how = mapHow; }
+        float locked = 0.f;
+        if (g_jumpDirOn && LockedStickYaw(&locked)) { want = locked; how = "stick + lock-on target"; }
+        else if (mapOk) { want = mapped; how = mapHow; }
         else if (wx * wx + wz * wz >= 0.01f) { want = atan2f(-wx, -wz); how = "input ctx (frozen in the air)"; }
         else want = 0.f, how = nullptr;
         DWORD now = GetTickCount();
@@ -4040,7 +4201,7 @@ static void AirTurnToStick(BYTE* ph, float dt) {
                     now - g_t0, wx, wz, g_axis[0], g_axis[1]);
             return;
         }
-        float d = WrapPi(want - cur);
+        float d = WrapPi(want - g_jumpTravelOff - cur);
         float step = g_airTurnSpeed * (3.14159265f / 180.f) * dt;
         float turn = d > step ? step : d < -step ? -step : d;
         float y = WrapPi(cur + turn);
@@ -4124,7 +4285,7 @@ static void AirMomentumTick(float dt) {
                 float mag = sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]);
                 if (mag > 1.f) mag = 1.f;
                 if (!g_momAtk && !velCtl && mag >= 0.2f) {  // ciaglosc z dosuwaniem pozycji w locie (AirControlTick)
-                    float ang = PhysF(ph, 0x4);
+                    float ang = PhysF(ph, 0x4) + g_jumpTravelOff;
                     g_mom[0] -= sinf(ang) * g_airDrift * mag;
                     g_mom[1] -= cosf(ang) * g_airDrift * mag;
                 }
@@ -4172,7 +4333,7 @@ static void AirMomentumTick(float dt) {
                 if (mag >= 0.2f) {  // galka: rozped dociaga do kierunku patrzenia (przod = -sin/-cos kata)
                     // after the jump clip the game no longer turns the character: the DLL does (AirTurnSpeed, as in ER)
                     if (g_airTurnSpeed > 0.f && !g_momAtk && (!g_momAnimOn || g_momCut)) AirTurnToStick(ph, dt);
-                    float ang = PhysF(ph, 0x4);
+                    float ang = PhysF(ph, 0x4) + g_jumpTravelOff;
                     float dx = -sinf(ang) * g_momVmax - g_mom[0], dz = -cosf(ang) * g_momVmax - g_mom[1];
                     float dl = sqrtf(dx * dx + dz * dz), step = kMomAirAccel * dt;
                     if (dl <= step || dl < 1e-4f) { g_mom[0] += dx; g_mom[1] += dz; }
@@ -4233,6 +4394,9 @@ static void AirMomentumTick(float dt) {
 // layer 8, e.g. 1750 = ER LandDefault) stays as it is: the player wants a short landing without running at once
 // there (player preference, not measured from ER recordings). Standing and walking jumps keep the game's landing too.
 constexpr int kLandRunAnim = 904, kLandDashAnim = 905;
+// Run landings back / left / right while locked on (916-918, ER Jump_Land_To_Run_*): ER picks the landing by the move
+// direction at the touchdown (JumpLandMoveDirection), not by the jump's.
+constexpr int kLandRunDirBase = 915;
 constexpr float kLandRunMinGroundSpeed = 2.8f;  // m/s before the jump (DSR walk < 2, run 4.15, sprint ~6)
 constexpr float kLandRunMinStick = 0.5f;
 constexpr DWORD kLandRunGameLandMs = 150;       // the game's landing animation this close to touchdown: keep it
@@ -4256,6 +4420,15 @@ static DWORD g_lrMinAt = 0;
 // 15 m/s. As in the jump attack time jump (AirAttackRootHold): +0x1F3 = 1 makes the controller take the velocity from
 // +0xD0, which the DLL sets to the facing direction at the landing speed until the blend is over.
 static float g_lrSpeed = 0.f;
+static float g_lrTravelOff = 0.f;                // travel direction of the landing clip minus the facing (916-918)
+// Landing while locked on: the facing is held at the stick's direction minus g_lrTravelOff (ChrPhysStepDetour), so the
+// clip travels along the stick, diagonals too. The stick turned further than kLandSteerMaxDeg from the clip's direction
+// ends the clip (ER allows the movement cancel there, JT11 from 0.13-0.17 s); the limit is a guess, not ER data.
+static bool g_lrSteer = false;
+static float g_lrYaw = 0.f;
+constexpr float kLandSteerMaxDeg = 60.f;
+static bool LandRunSteers() { return g_lrAnim != 0 && g_lrSteer; }
+static bool LandRunDashes() { return g_lrAnim == kLandDashAnim; }
 static DWORD g_lrHoldFrom = 0;
 static bool g_lrHolding = false;
 
@@ -4447,7 +4620,7 @@ static void LandRunRootHold(bool on) {
             g_lrHoldDetour = false;
             return;
         }
-        float ang = PhysF(ph, 0x4);  // facing: forward = (-sin, -cos)
+        float ang = PhysF(ph, 0x4) + g_lrTravelOff;  // facing: forward = (-sin, -cos)
         float vx = -sinf(ang) * g_lrSpeed, vz = -cosf(ang) * g_lrSpeed;
         if (g_chrVelHooked) {
             g_lrHoldV[0] = vx;
@@ -4481,6 +4654,14 @@ static void LandRunEnd(const char* why, bool endAnim, float blend) {
     if (why != kLandHandOver) LandBridgeEnd(why);  // the hand-over keeps the window (time limit from now on)
     g_lrAnim = 0;
     g_lrReplay = false;
+    if (kDiag && g_lrSteer) {  // check of LockedStickYaw against the game's own move vector (live again on the ground?)
+        float s = 0.f;
+        bool ok = LockedStickYaw(&s);
+        Log("[%7lu ms] lock-on landing: travel %.0f, stick by the target %.0f%s, stick by the game %.0f", now - g_t0,
+            WrapPi(g_lrYaw + g_lrTravelOff) * 57.29578f, s * 57.29578f, ok ? "" : " (none)", g_omniLastStickYaw * 57.29578f);
+    }
+    if (g_lrSteer && endAnim) JumpDirFaceTarget();
+    g_lrSteer = false;
     if (kDiag && endAnim) {
         g_lrHandAt = now ? now : 1;
         g_lrHandV = v;
@@ -4510,11 +4691,13 @@ static bool LandDashJumpScale(float* scale) {
 
 static void LandRunOnTouchdown(const char* how) {
     if (!g_landRunOn || !g_origPlayAnim || !g_momCtx || g_momAtk || g_airAtkState != kAtkNone) return;
-    if (g_momAnim != kJumpAnimMoving && g_momAnim != kJumpAnimVanilla) return;  // standing jump: the game's landing
+    if (g_momAnim == kJumpAnimStanding || !IsJumpAnim(g_momAnim)) return;  // standing jump: the game's landing
     DWORD now = GetTickCount();
     float mag = StickMag();
+    const bool locked = g_jumpDirOn && g_inputCtx && IsLockedOnRollable(g_inputCtx, g_omniP3);
     const char* skip = nullptr;
-    if (g_lrGameLandAt && now - g_lrGameLandAt < kLandRunGameLandMs) skip = "the game's own landing after a longer fall";
+    if (JumpDirOf(g_momAnim) && !locked) skip = "lock-on released during a jump to the side";
+    else if (g_lrGameLandAt && now - g_lrGameLandAt < kLandRunGameLandMs) skip = "the game's own landing after a longer fall";
     else if (mag < kLandRunMinStick) skip = "stick not held";
     else if (g_jumpGroundSpeed < kLandRunMinGroundSpeed) skip = "walking jump";
     if (skip) {
@@ -4526,7 +4709,18 @@ static void LandRunOnTouchdown(const char* how) {
     SprintKeyState key = SprintKeyNow();
     bool sprintKey = key.Any();
     bool dash = g_momAnim == kJumpAnimVanilla && sprintKey;
-    g_lrAnim = dash ? kLandDashAnim : kLandRunAnim;
+    int dir = 0;
+    float stickYaw = 0.f;
+    g_lrSteer = false;
+    if (locked && !dash && LockedStickYaw(&stickYaw)) {
+        if (BYTE* ph = ChrPosData()) __try {
+            g_lrYaw = PhysF(ph, 0x4);
+            dir = JumpDirection(stickYaw - g_lrYaw, 135.f);
+            g_lrSteer = true;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    }
+    g_lrTravelOff = JumpDirAngle(dir);
+    g_lrAnim = dash ? kLandDashAnim : dir ? kLandRunDirBase + dir : kLandRunAnim;
     g_lrStartT = dash ? g_landDashStartSec : g_landRunStartSec;
     g_lrHoldMs = dash ? g_landDashHoldMs : g_landRunHoldMs;
     g_lrCtx = g_momCtx;
@@ -4618,6 +4812,16 @@ static void LandRunTick(void* p3) {
             if (++g_lrLowTicks >= 2) { LandRunEnd("stick released", true, g_landRunBlendOutSec); return; }
         } else {
             g_lrLowTicks = 0;
+        }
+        float stickYaw = 0.f;
+        if (g_lrSteer && g_lrTravelOff != 0.f && !LockTargetChr(p3)) {  // the side clips only fit a locked-on run
+            LandRunEnd("lock-on released", true, g_landRunBlendOutSec);
+            return;
+        }
+        if (g_lrSteer && LockedStickYaw(&stickYaw) &&
+            fabsf(WrapPi(stickYaw - g_lrTravelOff - g_lrYaw)) > kLandSteerMaxDeg * 0.017453293f) {
+            LandRunEnd("stick turned away", true, g_landRunBlendOutSec);
+            return;
         }
         if (now - g_lrAt >= g_lrHoldMs) {
             LandRunEnd(kLandHandOver, true, g_landRunBlendOutSec);
@@ -5222,6 +5426,48 @@ static void __fastcall ChrPhysStepDetour(BYTE* posData, float dt) {
         --g_faceHold;
         return;
     }
+    if (g_jumpDirHold && posData && posData == ChrPosData()) {  // [Jump] LockOnDirections
+        if (!g_momAnimOn) {
+            g_jumpDirHold = false;  // the clip ended (or a jump attack took over)
+        } else {
+            const float d = dt > 0.0f && dt < 0.2f ? dt : 0.0f;
+            g_jumpDirClk += d;
+            float want = 0.0f;
+            const float step = JumpDirTurnRate(g_jumpDir, g_jumpDirClk) * 0.017453293f * d;
+            if (step > 0.0f && (g_jumpDir == kJumpDirSprint ? LockedStickYaw(&want) : LockTargetYaw(g_omniP3, &want))) {
+                const float diff = WrapPi(want - g_jumpDirYaw);
+                g_jumpDirYaw = fabsf(diff) <= step ? want : WrapPi(g_jumpDirYaw + (diff > 0.0f ? step : -step));
+            }
+            __try {
+                *reinterpret_cast<float*>(posData + 0x04) = g_jumpDirYaw;
+                *reinterpret_cast<float*>(posData + 0x144) = 0.0f;
+            } __except (EXCEPTION_EXECUTE_HANDLER) {}
+            g_origChrPhysStep(posData, dt);
+            __try {
+                *reinterpret_cast<float*>(posData + 0x04) = g_jumpDirYaw;
+                *reinterpret_cast<float*>(posData + 0x144) = 0.0f;
+            } __except (EXCEPTION_EXECUTE_HANDLER) {}
+            return;
+        }
+    }
+    if (LandRunSteers() && posData && posData == ChrPosData()) {  // landing while locked on: travel along the stick
+        float stickYaw = 0.0f;
+        const float step = kJumpDirLandDps * 0.017453293f * (dt > 0.0f && dt < 0.2f ? dt : 0.0f);
+        if (LockedStickYaw(&stickYaw)) {
+            const float diff = WrapPi(stickYaw - g_lrTravelOff - g_lrYaw);
+            g_lrYaw = WrapPi(g_lrYaw + (fabsf(diff) <= step ? diff : diff > 0.0f ? step : -step));
+        }
+        __try {
+            *reinterpret_cast<float*>(posData + 0x04) = g_lrYaw;
+            *reinterpret_cast<float*>(posData + 0x144) = 0.0f;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        g_origChrPhysStep(posData, dt);
+        __try {
+            *reinterpret_cast<float*>(posData + 0x04) = g_lrYaw;
+            *reinterpret_cast<float*>(posData + 0x144) = 0.0f;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        return;
+    }
     if (g_lsHold && !g_omniActive && posData && posData == ChrPosData()) {  // [Roll] LockOnSprintFree v3 turn
         __try {
             *reinterpret_cast<float*>(posData + 0x04) = g_lsYaw;
@@ -5243,7 +5489,7 @@ static void __fastcall ChrPhysStepDetour(BYTE* posData, float dt) {
             go = false;
         }
         const float d = dt > 0.0f && dt < 0.2f ? dt : 0.0f;
-        const float step = g_omniFaceDps * 0.017453293f * d;
+        const float step = g_omniFaceRate * 0.017453293f * d;
         const float diff = go ? WrapPi(want - yaw) : 0.0f;
         const bool reached = go && fabsf(diff) <= step;
         g_omniFaceElapsed += d;
@@ -5287,6 +5533,7 @@ static void __fastcall ChrPhysStepDetour(BYTE* posData, float dt) {
             g_omniActive = false;
             if (g_omniFaceDps > 0.0f && LockTargetChr(g_omniP3)) {
                 g_omniFaceTurn = true;
+                g_omniFaceRate = g_omniFaceDps;
                 g_omniFaceElapsed = 0.0f;
                 if (kDiag) Log("[%7lu ms] omniroll: yaw hold over, turning to the lock-on target", GetTickCount() - g_t0);
             }
