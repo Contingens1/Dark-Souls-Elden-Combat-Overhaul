@@ -53,11 +53,10 @@ THINK_DEFAULTS = {
     # Devonia: tight backhomeDist (11 m from roof spawn) keeps her from chasing onto the stairs past the player's roof line (78.33, 67.00, 291.66).
     "c5800": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2,
               "outDist": 28.0, "backhomeDist": 11, "maxBackhomeDist": 16},
-    # Dragonslayer Armour (m10_01 bridge): ~69-80 m from bridge entry to spawn, straight LOS along h1113B1.
-    # High eye_dist (95) + BattleStartDist (90) + outDist (80) trigger immediate advance after the bridge cutscene,
-    # while lower nose_dist (35) prevents aggroing through the bridge floor from the lower Undead Burg path.
-    "c3160": {"eye_dist": 95, "nose_dist": 35, "BattleStartDist": 90, "goalAction_ToCaution": 2, "goalAction_ToFind": 2,
-              "outDist": 80.0},
+    # Dragonslayer Armour (m10_01 bridge): keep moderate LOS/battle range (40/35 m) so c3160 engages cleanly
+    # around the bridge midpoint without pathfinding into the side walls across the 70+ m span.
+    "c3160": {"eye_dist": 40, "nose_dist": 35, "BattleStartDist": 35, "goalAction_ToCaution": 2, "goalAction_ToFind": 2,
+              "outDist": 32.0},
 }
 ATK_FIELDS = ("atkPhys", "atkMag", "atkFire", "atkThun")
 # Godfrey c4720 axe hitbox fix: all 29 axe AtkParam_Npc rows (identified by hit0=(300,301) on L_Axe)

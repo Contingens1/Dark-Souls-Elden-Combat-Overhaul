@@ -56,24 +56,24 @@ def main() -> int:
     chk(rows[472000]["itemLotId_1"] == "-1" and rows[580000]["itemLotId_1"] == "-1", "no loot (itemLotId_1 = -1)")
     chk(rows.get(581000, {}).get("hp") == "520" and rows.get(581000, {}).get("getSoul") == "2000"
         and rows.get(581000, {}).get("itemLotId_1") == "-1", "Ordovis 581000: hp 520 before the area effect, 2000 souls, no loot")
-    chk(rows.get(316000, {}).get("hp") == "600" and rows.get(316000, {}).get("getSoul") == "6000"
+    chk(rows.get(316000, {}).get("hp") == "600" and rows.get(316000, {}).get("getSoul") == "8000"
         and rows.get(316000, {}).get("itemLotId_1") == "-1"
         and rows.get(316000, {}).get("superArmorDurability") == "300"
         and rows.get(316000, {}).get("spEffectID0") == "5335"
         and rows.get(316000, {}).get("spEffectID1") == "5360"
         and rows.get(316000, {}).get("spEffectID2") == "-1"
         and float(rows.get(316000, {}).get("turnVellocity", 0)) == 140.0,
-        "Dragonslayer Armour 316000: hp 600, 6000 souls, no loot, poise 300 (5335/5360), turnVellocity 140")
+        "Dragonslayer Armour 316000: hp 600, 8000 souls, no loot, poise 300 (5335/5360), turnVellocity 140")
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
     chk(all(rid in atk_rows for rid in range(316000, 316012)), "c3160: all 12 v1 AtkParam_Npc rows (316000..316011) present")
     _, thk = open_param(sf, gp, "NpcThinkParam", "NpcThinkParam")
     thk_rows = {int(r.ID): row_cells(r) for r in thk.Rows}
-    chk(thk_rows.get(316000, {}).get("eye_dist") == "95"
+    chk(thk_rows.get(316000, {}).get("eye_dist") == "40"
         and thk_rows.get(316000, {}).get("nose_dist") == "35"
-        and thk_rows.get(316000, {}).get("BattleStartDist") == "90"
-        and float(thk_rows.get(316000, {}).get("outDist", 0)) == 80.0,
-        "c3160 NpcThinkParam 316000: bridge LOS aggro (eye_dist=95, nose_dist=35, BattleStartDist=90, outDist=80)")
+        and thk_rows.get(316000, {}).get("BattleStartDist") == "35"
+        and float(thk_rows.get(316000, {}).get("outDist", 0)) == 32.0,
+        "c3160 NpcThinkParam 316000: clean bridge aggro (eye_dist=40, nose_dist=35, BattleStartDist=35, outDist=32)")
     _, bul = open_param(sf, gp, "Bullet", "BulletParam")
     bul_ids = {int(r.ID) for r in bul.Rows}
     chk(all(bid in bul_ids for bid in (316001, 316002, 316003, 316004)), "c3160: all 4 VFX impact Bullets (316001..316004) present")
@@ -130,8 +130,11 @@ def main() -> int:
             f"{m}: event 0 gained exactly {exp_c0_delta} instruction(s)")
         if ev and port == "c3160":
             ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
-            chk(ev[0].RestBehavior == sf.EMEVD.Event.RestBehaviorType.Restart and len(ins_) == 28,
-                f"{m}: c3160 cutscene encounter 11010880 (RestartOnRest, 28 instructions)")
+            chk(ev[0].RestBehavior == sf.EMEVD.Event.RestBehaviorType.Restart and len(ins_) == 33,
+                f"{m}: c3160 cutscene encounter 11010880 (RestartOnRest, 33 instructions)")
+            chk(any(b == 2003 and i == 11 and struct.unpack_from("<ihh", d, 4) == (1010880, 0, 3160) for b, i, d in ins_)
+                and any(b == 2003 and i == 12 and struct.unpack_from("<i", d)[0] == 1010880 for b, i, d in ins_),
+                f"{m}: 11010880 shows boss health bar (3160) and calls HandleBossDefeat (1010880)")
             ev_flight = next(x for x in ne.Events if int(x.ID) == 11010791)
             ev_after = next(x for x in ne.Events if int(x.ID) == 11010780)
             f_ins = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev_flight.Instructions]

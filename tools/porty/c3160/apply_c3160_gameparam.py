@@ -159,7 +159,7 @@ def apply_gameparam(in_path: Path, out_path: Path, sf_dir: Path | None = None) -
         "normalChangeTexChrId": -1,
         "itemLotId_1": -1,
         "hp": 600,
-        "getSoul": 6000,
+        "getSoul": 8000,
         "superArmorDurability": 300,
         "superArmorRecoverCorrection": -0.5,
         "weight": 500,

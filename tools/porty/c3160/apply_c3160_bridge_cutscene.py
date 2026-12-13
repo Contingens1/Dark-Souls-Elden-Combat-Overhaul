@@ -42,6 +42,8 @@ ENCOUNTER_EVENT = 11010880
 FLAG_FINISHED = 11010896
 FLAG_SUPPRESSED = 11010900
 BOSS_ENTITY = 1010880
+BOSS_NAME_ID = 3160
+BRIDGE_REGION = 1012305
 DRAKE_ENTITIES = (1010300, 1010301, 1010302)
 HOLLOW_ENTITIES = {f"c2550_{i:04d}": 1010882 + idx for idx, i in enumerate(range(11, 16))}
 EXPECTED_BOSS_POS = (20.15, 9.36, -29.60)
@@ -118,8 +120,15 @@ def _encounter_specs() -> list[tuple[int, int, bytes]]:
         (1000, 4, struct.pack("<Bxxx", 0)),                              # End()
         (2004, 5, struct.pack("<iBxxx", BOSS_ENTITY, 1)),                # EnableCharacter(1010880)
         (2004, 1, struct.pack("<iBxxx", BOSS_ENTITY, 1)),                # EnableAI(1010880)
+        # Show boss bar when player is on the bridge (1012305) or within 35 m (Sunlight Altar side),
+        # so it appears right after the cutscene but stays hidden when respawning at Undead Burg bonfire.
+        (3, 2, struct.pack("<bBxxii", -1, 1, PLAYER, BRIDGE_REGION)),    # IF In Area (-1): player in 1012305
+        (3, 3, struct.pack("<bBxxiif", -1, 1, PLAYER, BOSS_ENTITY, 35.0)),  # IF Within Distance (-1): <= 35 m
+        (0, 0, struct.pack("<bBbx", 0, 1, -1)),                          # IF Condition Group: main <- OR -1
+        (2003, 11, struct.pack("<bxxxihh", 1, BOSS_ENTITY, 0, BOSS_NAME_ID)),  # DisplayBossHealthBar(slot 0, 3160)
         (4, 0, struct.pack("<bxxxiBxxx", 0, BOSS_ENTITY, 1)),            # Await CharacterDead(1010880)
         (2003, 2, struct.pack("<iBxxx", ENCOUNTER_EVENT, 1)),            # EnableFlag(11010880)
+        (2003, 12, struct.pack("<i", BOSS_ENTITY)),                      # HandleBossDefeat (VICTORY ACHIEVED banner)
     ])
     return ops
 

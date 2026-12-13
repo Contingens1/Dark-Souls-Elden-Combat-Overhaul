@@ -145,7 +145,7 @@ def main() -> int:
         shutil.copyfile(t / "gp8.dcx", gpo)
     else:
         py(sc / "apply_balans.py", "--in", t / "gp8.dcx", "--out", gpo, "--src", t / "gp8.dcx",
-           "--souls-c4720", 30000, "--souls-c5800", 15000, "--souls-c3160", 6000)
+           "--souls-c4720", 30000, "--souls-c5800", 15000, "--souls-c3160", 8000)
 
     print("== port maps (m15_01, m15_00, m12_00, m10_01)")
     for port, s in PORTS.items():
