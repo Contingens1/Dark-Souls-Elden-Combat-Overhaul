@@ -22,6 +22,14 @@ These things work for the author but have not been checked in detail. You do not
 - The wave starts when the hand hits the ground and lies on the ground, also on stairs and slopes.
 - Damage and number of uses compared with Wrath of the Gods. Do other miracles look as before?
 
+## Dragonslayer Armour (Undead Parish bridge)
+- The cutscene starts when you step on the bridge from the Undead Burg side (a save from before the drake's flight). Sound, framing, control given back; the same after skipping it.
+- After the scene: no drake and no hollows on the bridge, the boss fights, its bar shows the name. The bar does not show at the Undead Burg bonfire.
+- Loading the game after the scene, dying and resting: the scene does not repeat, a living boss comes back, a defeated one does not.
+- The bonfire by the altar past the bridge works after the fight.
+- The boss does not walk into the bridge walls and does not fall off.
+- On an old save (the drake has already flown over) the Hellkite behaves as usual.
+
 ## Ordovis (Darkroot Garden)
 - Stands in place, reacts to the player, does not fight the forest hunters, does not come back once defeated.
 - Strength compared with other enemies of the area.

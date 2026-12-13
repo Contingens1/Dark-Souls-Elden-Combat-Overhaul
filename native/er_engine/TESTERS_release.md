@@ -22,6 +22,14 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 - Fala rusza w chwili uderzenia ręką w ziemię i leży na ziemi, także na schodach i pochyłości.
 - Obrażenia i liczba użyć w porównaniu z Gniewem bogów. Czy inne cuda wyglądają jak dawniej?
 
+## Zbroja Pogromcy Smoków (most w Undead Parish)
+- Cutscenka rusza przy wejściu na most od strony Undead Burg (zapis sprzed przelotu smoka). Dźwięk, kadry, oddanie sterowania; to samo po pominięciu sceny.
+- Po scenie: smoka i pustych na moście nie ma, boss walczy, jest pasek z nazwą. Pasek nie pokazuje się przy ognisku w Undead Burg.
+- Wczytanie gry po scenie, śmierć i odpoczynek: scena się nie powtarza, żywy boss wraca, pokonany nie.
+- Po walce da się usiąść przy ognisku przy ołtarzu za mostem.
+- Boss nie wchodzi w ściany mostu i nie spada.
+- Na starym zapisie (smok już przeleciał) Hellkite zachowuje się jak zwykle.
+
 ## Ordovis (Darkroot Garden)
 - Stoi na miejscu, reaguje na gracza, nie bije się z leśnymi łowcami, po pokonaniu nie wraca.
 - Siła w porównaniu z innymi wrogami tego obszaru.

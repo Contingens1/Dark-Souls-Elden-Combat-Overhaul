@@ -67,7 +67,8 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
 # + Ordovis (c5810 chrbnd/anibnd, frpg_c5810 fev/fsb/itl, m12_00 msb/luabnd/emevd; field enemy in Darkroot), 39 -> 47 files.
 $devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_porty'
 # Stray Demon adds c2230.anibnd and shares the existing map and GameParam binders.
-$portFileCount = 51
+# + Dragonslayer Armour (c3160 chrbnd/anibnd, frpg_c3160 fev/fsb/itl, m10_01 msb/luabnd/emevd, remo scn100198), 51 -> 60 files.
+$portFileCount = 60
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
 $DllSource = (Resolve-Path $DllSource).Path

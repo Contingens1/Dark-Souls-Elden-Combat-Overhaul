@@ -50,6 +50,9 @@ Test version (pre-release).
 
 - **Seamless Co-op** *(experimental, Windows only)*: two-player play with this mod through a separately downloaded Seamless Co-op for Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instructions in **`Seamless_Coop_en.md`** next to this README. Co-op needs Steam online: read the note at the top of those instructions.
 - **Jump in every direction while locked on.** With a lock-on target the run jump goes where you point the stick: forward, back, left or right, and the character keeps facing the target, as in Elden Ring (separate jump and landing animations). Before, it always went toward the target. The sprint jump goes the way you are sprinting. To turn it off: `LockOnDirections=0` in section `[Jump]` of `bin\er_engine.ini`.
+- **Dragonslayer Armour** *(in testing)*: a Dark Souls III boss on the Undead Parish bridge with its own cutscene: the Hellkite Drake flies in and is struck down by lightning. Boss bar, 8,000 souls, does not come back once defeated.
+  - The scene plays only on a save where the drake has not flown over the bridge yet (or in NG+). On an older save the regular Hellkite stays, without the new boss.
+  - After the scene the Hellkite is gone, so its tail (Drake Sword) and its souls are no longer available.
 - **Ordovis, Knight of the Crucible** *(in testing)*: an Elden Ring enemy in Darkroot Garden, behind the door with the Crest of Artorias. No boss bar, does not respawn. Reward: **Ring of the Crucible** (+60 poise, slower stamina recovery).
 - **Crucible Tremor** *(in testing)*: a new miracle for defeating Devonia, a golden wave around the character (faith 32).
 - **Devonia** swings the hammer on the run more often and uses the golden charged overhead strikes less. More effects on her and on Gwynfrey.
@@ -166,6 +169,7 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
   - **Gwynfrey, Champion of Another Age** (Anor Londo) — appears in the passage to the elevator, a wall of light closes the passage until the fight ends; 30,000 souls;
   - **Devonia, Knight of the Crucible** (the roof of Sen's Fortress) — the fight starts on the stairs before the roof; 15,000 souls and the miracle Crucible Tremor;
   - **Ordovis, Knight of the Crucible** *(since 0.5.9)* (Darkroot Garden, behind the door with the Crest of Artorias) — a regular enemy without a boss bar, does not respawn; 2,000 souls and the Ring of the Crucible.
+- **An enemy from Dark Souls III** *(since 0.5.9)*: **Dragonslayer Armour** (the Hellkite bridge in Undead Parish) — the fight starts after a cutscene; 8,000 souls.
 - To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn and Kaiden share a map script file, so do the Asylum Demon and the Stray Demon, and Gwynfrey and Devonia share files with the other bosses, so they can only be turned off together, with the variant Easy. The updater restores the files on the next update.
 
 ## New in 0.5.3
@@ -291,6 +295,7 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - **DSROmniRoll** (Nexus Mods, DSR #1378) and **Simple Estus Walking** — ideas that our own implementations of rolling in all directions and drinking while moving are based on. Their files are not part of this package.
 - **Elden Ring Nightreign** (FromSoftware) — second-phase Artorias attack animations ported to his DSR skeleton (`files\bosses\chr\c4100.anibnd.dcx`); Gaping Dragon attack animations and AI logic from Nightreign as the model for `files\bosses\chr\c5260.anibnd.dcx` and `files\bosses\script\m10_00_00_00.luabnd.dcx`.
 - **Elden Ring** (FromSoftware) — Omen Killer attack animations ported to the Capra Demon skeleton (`files\bosses\chr\c2240.anibnd.dcx`); models, animations, sounds and AI of Kaiden, Godfrey and Crucible Knight Devonia (Elden Ring) ported to DSR as Kaiden, Gwynfrey and Devonia (`files\bosses\chr\c4050`, `c4720`, `c5800`).
+- **Dark Souls III** (FromSoftware) — model, animations and sounds of the Dragonslayer Armour ported to DSR (`files\bosses\chr\c3160`, `files\bosses\sound\frpg_c3160`).
 - **Dark Souls III** (FromSoftware) — Soul of Cinder animations and phase transition ported to the Gwyn skeleton (`files\bosses\chr\c5370.anibnd.dcx`); the SoC attack combos as the model for `files\bosses\script\m18_00_00_00.luabnd.dcx`.
 - **Mod Engine 2** (soulsmods; DSR-capable build from AltimorFP, distributed in the Nikolay97 package) — mod loading (not included).
 - **MinHook** (Tsuda Kageyu) — hooking library compiled into `er_engine.dll`.

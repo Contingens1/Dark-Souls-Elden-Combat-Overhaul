@@ -108,6 +108,30 @@ PORTS = {
         "reward_lot": 5810,               # RING["lot"]: given once, by the event, when he dies
         "reward_flag": 11200881,          # RING["flag"]
     },
+    "c3160": {  # Dragonslayer Armour (DS3 -> DSR), Undead Parish Hellkite bridge (coordinated with REMO scn100198)
+        "label": "Dragonslayer Armour",
+        "field_enemy": True,              # base event only; apply_c3160_bridge_cutscene.py replaces it (cutscene, bar, banner)
+        "map": "m10_01_00_00",
+        # player's saved spot (panel Ctrl+Alt+7, er_engine.log 2026-12-11: 20.15 9.43 -29.60 angle 0.555); y = floor under
+        # the point: model h1113B1 at y 9.36 (probe_kolizja_pod.py). Matches scn100198 REMO v5 end pose within 5 mm.
+        "pos": (20.15, 9.36, -29.60),
+        "rot_y": 31.80,                   # panel angle 0.555 rad in degrees: faces down the bridge (same axis as bridge hollows ~30 deg)
+        "collision": "h1113B1",           # bridge deck collision (shared with neighbouring bridge hollows c2550_0011..0015)
+        "template_chr": "c2550",          # plain bridge hollow to clone (zero draw/disp groups)
+        "entity": 1010880,                # free in vanilla m10_01_00_00 MSB
+        "npc": 316000,
+        "flag_defeated": 11010880,        # free event id and flag in vanilla m10_01_00_00 EMEVD
+        "event_base": 11010880,
+        # boss bar name, NPC_name FMG (apply_portnames.py)
+        "name_id": 3160,
+        "name_text": "Dragonslayer Armour",
+        "name_text_pl": "Zbroja Pogromcy Smoków",
+        "lua": "316000_battle.lua",
+        "lua_src": r"tools\porty\c3160\316000_battle.lua",
+        "goal_id": 316000,
+        "goal_name": "Dragonslayer316000Battle",
+        "chr_sib": "c3160",
+    },
 }
 
 # Ring of the Crucible: Ordovis's reward and the alternative to the Wolf Ring (applied by apply_ring.py).

@@ -150,7 +150,7 @@ def main() -> int:
     gp = read_binder(sf.BND3, str(st / r"param\GameParam\GameParam.parambnd.dcx"))
     _, npc = open_param(sf, gp, "NpcParam", "NpcParam")
     rows = {int(r.ID): row_cells(r) for r in npc.Rows}
-    for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009"), (581000, "7011")):
+    for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009"), (581000, "7011"), (316000, "7005")):
         chk(rid in rows and rows[rid]["spEffectID4"] == sp4, f"NpcParam {rid} present, spEffectID4 = {sp4} (got {rows.get(rid, {}).get('spEffectID4')})")
     chk(rows[472000]["hp"] == "1100" and rows[580000]["hp"] == "520", "hp of the ports as in the source (1100 / 520)")
     chk(rows[472000]["superArmorDurability"] == "300" and rows[580000]["superArmorDurability"] == "280"
@@ -160,8 +160,41 @@ def main() -> int:
     chk(rows[472000]["itemLotId_1"] == "-1" and rows[580000]["itemLotId_1"] == "-1", "no loot (itemLotId_1 = -1)")
     chk(rows.get(581000, {}).get("hp") == "520" and rows.get(581000, {}).get("getSoul") == "2000"
         and rows.get(581000, {}).get("itemLotId_1") == "-1", "Ordovis 581000: hp 520 before the area effect, 2000 souls, no loot")
+    chk(rows.get(316000, {}).get("hp") == "600" and rows.get(316000, {}).get("getSoul") == "8000"
+        and rows.get(316000, {}).get("itemLotId_1") == "-1"
+        and rows.get(316000, {}).get("superArmorDurability") == "300"
+        and rows.get(316000, {}).get("spEffectID0") == "5335"
+        and rows.get(316000, {}).get("spEffectID1") == "5360"
+        and rows.get(316000, {}).get("spEffectID2") == "-1"
+        and float(rows.get(316000, {}).get("turnVellocity", 0)) == 140.0,
+        "Dragonslayer Armour 316000: hp 600, 8000 souls, no loot, poise 300 (5335/5360), turnVellocity 140")
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
+    chk(all(rid in atk_rows for rid in range(316000, 316012)), "c3160: all 12 v1 AtkParam_Npc rows (316000..316011) present")
+    _, thk = open_param(sf, gp, "NpcThinkParam", "NpcThinkParam")
+    thk_rows = {int(r.ID): row_cells(r) for r in thk.Rows}
+    chk(thk_rows.get(316000, {}).get("eye_dist") == "40"
+        and thk_rows.get(316000, {}).get("nose_dist") == "35"
+        and thk_rows.get(316000, {}).get("BattleStartDist") == "35"
+        and float(thk_rows.get(316000, {}).get("outDist", 0)) == 32.0,
+        "c3160 NpcThinkParam 316000: clean bridge aggro (eye_dist=40, nose_dist=35, BattleStartDist=35, outDist=32)")
+    _, bul = open_param(sf, gp, "Bullet", "BulletParam")
+    bul_ids = {int(r.ID) for r in bul.Rows}
+    chk(all(bid in bul_ids for bid in (316001, 316002, 316003, 316004)), "c3160: all 4 VFX impact Bullets (316001..316004) present")
+    sfx_bnd = read_binder(sf.BND3, str(st / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"))
+    sfx_ids = [int(f.ID) for f in sfx_bnd.Files]
+    c3160_sfx_req = (1351, 1352, 1353, 1354, 1355, 1356, 100342, 100343, 100344, 100345, 200095)
+    chk(sfx_ids == sorted(sfx_ids) and all(i in set(sfx_ids) for i in c3160_sfx_req),
+        "c3160: CommonEffects sorted and all 11 lightning VFX entries present (incl. 1356 cutscene bolt)")
+    sfx_bnd.Dispose()
+    for rel in (r"chr\c3160.chrbnd.dcx", r"chr\c3160.anibnd.dcx",
+                r"sound\frpg_c3160.fev", r"sound\frpg_c3160.fsb", r"sound\frpg_c3160.itl",
+                r"remo\scn100198.remobnd.dcx"):
+        chk((st / rel).is_file(), f"c3160 asset present: {rel}")
+    cb = read_binder(sf.BND3, str(st / r"chr\c3160.chrbnd.dcx"))
+    got = {str(f.Name).split("\\")[-1].lower() for f in cb.Files}
+    cb.Dispose()
+    chk({"c3160.flver", "c3160.tpf", "c3160.hkx", "c3160.hkxpwv"} <= got, "c3160 chrbnd holds model, textures, ragdoll and hkxpwv")
     axe_rows = [rid for rid in range(472000, 472035) if rid in atk_rows
                 and atk_rows[rid]["hit0_DmyPoly1"] == "300" and atk_rows[rid]["hit0_DmyPoly2"] == "301"]
     chk(len(axe_rows) == 29 and all(
@@ -189,6 +222,11 @@ def main() -> int:
             sr = [x for x in n.Regions.GetEntries() if str(x.Name) == f"{port}_spawn"]
             chk(len(sr) == 1 and int(sr[0].EntityID) == int(s["spawn_region"]) and abs(float(sr[0].Position.X) - s["pos"][0]) < 0.01, f"{m}: spawn region {s['spawn_region']} at {s['pos']}")
         chk(n.Parts.Collisions.Count == v.Parts.Collisions.Count and len(list(n.Events.GetEntries())) == len(list(v.Events.GetEntries())) + len(s.get("walls", [])), f"{m}: collisions unchanged, events + one SFX per wall")
+        if port == "c3160":
+            by_eid = {int(x.EntityID): str(x.Name) for x in n.Parts.Enemies if int(x.EntityID) > 0}
+            exp_hollows = {1010882 + idx: f"c2550_{i:04d}" for idx, i in enumerate(range(11, 16))}
+            chk(all(by_eid.get(eid) == name for eid, name in exp_hollows.items()),
+                f"{m}: five bridge hollows tagged with EntityIDs 1010882..1010886")
 
         ve = read_file(sf.EMEVD, str(VAN / rf"event\{m}.emevd.dcx"))
         ne = read_file(sf.EMEVD, str(st / rf"event\{m}.emevd.dcx"))
@@ -198,9 +236,27 @@ def main() -> int:
             chk(int(ev[0].RestBehavior) == 1, f"{m}: event {s['event_base']} RestBehavior = Restart (stays dead after a bonfire rest)")
         c0v = next(x for x in ve.Events if int(x.ID) == 0)
         c0n = next(x for x in ne.Events if int(x.ID) == 0)
-        extra = 1 + (1 if m == LADDER["map"] else 0)  # the port's init line + RegisterLadder
+        # the port's init line + RegisterLadder / + the two bridge reload-suppression lines (c3160)
+        extra = 1 + (1 if m == LADDER["map"] else 0) + (2 if port == "c3160" else 0)
         chk(c0n.Instructions.Count == c0v.Instructions.Count + extra, f"{m}: event 0 gained exactly {extra} line(s)")
-        if ev and s.get("field_enemy"):
+        if ev and port == "c3160":
+            ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
+            chk(ev[0].RestBehavior == sf.EMEVD.Event.RestBehaviorType.Restart and len(ins_) == 33,
+                f"{m}: c3160 cutscene encounter 11010880 (RestartOnRest, 33 instructions)")
+            chk(any(b == 2003 and i == 11 and struct.unpack_from("<ihh", d, 4) == (1010880, 0, 3160) for b, i, d in ins_)
+                and any(b == 2003 and i == 12 and struct.unpack_from("<i", d)[0] == 1010880 for b, i, d in ins_),
+                f"{m}: 11010880 shows boss health bar (3160) and calls HandleBossDefeat (1010880)")
+            ev_flight = next(x for x in ne.Events if int(x.ID) == 11010791)
+            ev_after = next(x for x in ne.Events if int(x.ID) == 11010780)
+            f_ins = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev_flight.Instructions]
+            a_ins = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev_after.Instructions]
+            chk(any(b == 2002 and i == 3 and struct.unpack_from("<i", d)[0] == 100198 for b, i, d in f_ins)
+                and any(b == 2003 and i == 2 and struct.unpack_from("<iB", d) == (11010896, 1) for b, i, d in f_ins)
+                and any(b == 2003 and i == 2 and struct.unpack_from("<iB", d) == (11010900, 1) for b, i, d in f_ins),
+                f"{m}: 11010791 plays REMO 100198 and sets 11010900 + 11010896")
+            chk(any(b == 3 and i == 0 and struct.unpack_from("<i", d, 4)[0] == 11010896 for b, i, d in a_ins),
+                f"{m}: 11010780 accepts cutscene completion flag 11010896")
+        elif ev and s.get("field_enemy"):
             ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
             rew = [(1003, 1), (1001, 0), (2003, 4), (2003, 2)] if s.get("reward_lot") else []
             want = [(1003, 1), (2004, 5), (2004, 4), *rew, (1000, 4), (4, 0), (2003, 2), *rew]
@@ -257,7 +313,10 @@ def main() -> int:
             if int(f.ID) in (18, 119):
                 ids = {int(x.ID): str(x.Text) for x in read_file(sf.FMG, f.Bytes).Entries}
                 key = "name_text_pl" if lang == "POLISH" else "name_text"
-                ok &= ids.get(4720) == PORTS["c4720"][key] and ids.get(5800) == PORTS["c5800"][key] and all(ids.get(k) == v for k, v in van[int(f.ID)].items())
+                ok &= (ids.get(4720) == PORTS["c4720"][key]
+                       and ids.get(5800) == PORTS["c5800"][key]
+                       and ids.get(3160) == PORTS["c3160"][key]
+                       and all(ids.get(k) == v for k, v in van[int(f.ID)].items()))
         chk(ok, f"msg {lang}: names added, Gwyn's untouched")
     check_ladder(sf, st)
     check_ring(sf, st, gp)

@@ -29,6 +29,10 @@ PORTS = {
     # Ordovis, Darkroot Garden: every vanilla enemy within 23-34 m of his spot (c2330 233001) and the whole area group up to
     # Sif (38 enemies, work/analizy/ordovis_scalenie/scaling_groups.py) uses 7011 (HP x2.2, dmg x2.1, def x2.6)
     "c5810": (581000, (581100, 581331), 7011),
+    # Dragonslayer Armour, Undead Parish Hellkite bridge (m10_01_00_00): bridge hollows / Gargoyles use 7003 (x1.2),
+    # Burg Black Knight uses 7004 (x1.4), Parish tower Black Knight (279001) uses 7005 (HP x1.5, dmg x1.5, def x1.8).
+    # 7005 puts c3160 slightly above area scale as a demanding main-path miniboss/boss (~900 HP with 95% greatshield).
+    "c3160": (316000, (316000, 316011), 7005),
 }
 # P-11 poise overrides (player decision 2026-12-10): boss-grade poise durability, recovery correction, and SA damage-anim effects.
 # Devonia previously had knight effects (spEffectID0=0, spEffectID1=5364) which allowed flinch on heavy hits even with poise > 0.
@@ -38,6 +42,8 @@ POISE_DEFAULTS = {
     # so she tracks circling players smoothly without looking unnaturally fast.
     "c5800": {"superArmorDurability": 280, "superArmorRecoverCorrection": -0.5, "spEffectID0": 5333, "spEffectID1": 5360,
               "turnVellocity": 160.0},
+    "c3160": {"superArmorDurability": 300, "superArmorRecoverCorrection": -0.5, "spEffectID0": 5335, "spEffectID1": 5360,
+              "turnVellocity": 140.0},
 }
 # P-2 NpcThinkParam overrides: boss-grade awareness (nose_dist=100, BattleStartDist=40, immediate Find/Caution)
 # so Devonia reacts smoothly when the player climbs the roof stairs instead of idling then snapping into an attack,
@@ -47,6 +53,10 @@ THINK_DEFAULTS = {
     # Devonia: tight backhomeDist (11 m from roof spawn) keeps her from chasing onto the stairs past the player's roof line (78.33, 67.00, 291.66).
     "c5800": {"nose_dist": 100, "BattleStartDist": 40, "goalAction_ToCaution": 2, "goalAction_ToFind": 2,
               "outDist": 28.0, "backhomeDist": 11, "maxBackhomeDist": 16},
+    # Dragonslayer Armour (m10_01 bridge): keep moderate LOS/battle range (40/35 m) so c3160 engages cleanly
+    # around the bridge midpoint without pathfinding into the side walls across the 70+ m span.
+    "c3160": {"eye_dist": 40, "nose_dist": 35, "BattleStartDist": 35, "goalAction_ToCaution": 2, "goalAction_ToFind": 2,
+              "outDist": 32.0},
 }
 ATK_FIELDS = ("atkPhys", "atkMag", "atkFire", "atkThun")
 # Godfrey c4720 axe hitbox fix: all 29 axe AtkParam_Npc rows (identified by hit0=(300,301) on L_Axe)

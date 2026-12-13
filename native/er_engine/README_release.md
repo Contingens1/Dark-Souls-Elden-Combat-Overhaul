@@ -50,6 +50,9 @@ Wersja testowa (pre-release).
 
 - **Seamless Co-op** *(eksperymentalnie, tylko Windows)*: gra we dwoje z tym modem przez osobno pobrany Seamless Co-op dla Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instrukcja w pliku **`Seamless_Coop.md`** obok tego README. Co-op wymaga Steama online: przeczytaj uwagę na początku tej instrukcji.
 - **Skok w każdą stronę przy namierzeniu.** Przy namierzonym celu skok z biegu leci tam, gdzie wychylasz gałkę: w przód, w tył, w lewo albo w prawo, a postać dalej patrzy na cel, jak w Elden Ringu (osobne animacje skoku i lądowania). Wcześniej zawsze leciał w stronę celu. Skok ze sprintu leci tam, dokąd biegniesz. Wyłączenie: `LockOnDirections=0` w sekcji `[Jump]` w `bin\er_engine.ini`.
+- **Zbroja Pogromcy Smoków (Dragonslayer Armour)** *(w fazie testów)*: boss z Dark Souls III na moście w Undead Parish, z własną cutscenką: Hellkite Drake nadlatuje i ginie od pioruna. Pasek bossa, 8000 dusz, nie wraca po pokonaniu.
+  - Scena uruchamia się tylko na zapisie, na którym smok jeszcze nie przeleciał nad mostem (albo w NG+). Na starszym zapisie zostaje zwykły Hellkite, bez nowego bossa.
+  - Po scenie Hellkite'a już nie ma, więc nie da się odciąć mu ogona (Drake Sword) ani dostać za niego dusz.
 - **Ordovis, rycerz Tygla** *(w fazie testów)*: przeciwnik z Elden Ringa w Darkroot Garden, za drzwiami z pieczęcią Artoriasa. Bez paska bossa, nie odradza się. Nagroda: **Pierścień Tygla** (+60 równowagi, energia wraca wolniej).
 - **Wstrząs Tygla** *(w fazie testów)*: nowy cud za pokonanie Devonii, złota fala wokół postaci (wiara 32).
 - **Devonia:** częściej rozpędza młot w biegu, rzadziej uderza z góry ze złotym ładowaniem. Więcej efektów u niej i u Gwynfreya.
@@ -164,6 +167,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
   - **Gwynfrey, Champion of Another Age** (Anor Londo) — pojawia się w przejściu do windy, przejście zamyka ściana światła do końca walki; 30 000 dusz;
   - **Devonia, Knight of the Crucible** (dach Twierdzy Sena) — walka zaczyna się na schodach przed dachem; 15 000 dusz i cud Wstrząs Tygla;
   - **Ordovis, rycerz Tygla** *(od 0.5.9)* (Darkroot Garden, za drzwiami z pieczęcią Artoriasa) — zwykły przeciwnik bez paska bossa, nie odradza się; 2000 dusz i Pierścień Tygla.
+- **Przeciwnik z Dark Souls III** *(od 0.5.9)*: **Zbroja Pogromcy Smoków** (most Hellkite'a w Undead Parish) — walka po cutscence; 8000 dusz.
 - Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) albo `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn i Kaiden mają wspólny plik skryptu mapy, Asylum Demon i Stray Demon też, a Gwynfrey i Devonia wspólne pliki z resztą bossów, więc ich wyłącza się tylko razem, wariantem Easy. Aktualizator przywróci pliki przy następnej aktualizacji.
 
 ## Nowe w 0.5.3
@@ -289,6 +293,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - **DSROmniRoll** (Nexus Mods, DSR #1378) i **Simple Estus Walking** — pomysły, na których wzorowane są własne implementacje przewrotu we wszystkie strony i picia w ruchu. Ich pliki nie są częścią tej paczki.
 - **Elden Ring Nightreign** (FromSoftware) — animacje ataków Artoriasa drugiej fazy przeniesione na jego szkielet z DSR (`files\bosses\chr\c4100.anibnd.dcx`); animacje ataków i logika AI Gaping Dragona z Nightreign jako wzór dla `files\bosses\chr\c5260.anibnd.dcx` i `files\bosses\script\m10_00_00_00.luabnd.dcx`.
 - **Elden Ring** (FromSoftware) — animacje ataków Omen Killera przeniesione na szkielet Capra Demona (`files\bosses\chr\c2240.anibnd.dcx`); modele, animacje, dźwięki i AI Kaidena, Godfreya i Crucible Knight Devonii (Elden Ring) przeniesione do DSR jako Kaiden, Gwynfrey i Devonia (`files\bosses\chr\c4050`, `c4720`, `c5800`).
+- **Dark Souls III** (FromSoftware) — model, animacje i dźwięki Dragonslayer Armour przeniesione do DSR (`files\bosses\chr\c3160`, `files\bosses\sound\frpg_c3160`).
 - **Dark Souls III** (FromSoftware) — animacje i przejście fazy Soul of Cinder przeniesione na szkielet Gwyna (`files\bosses\chr\c5370.anibnd.dcx`); kombinacje ataków SoC jako wzór dla `files\bosses\script\m18_00_00_00.luabnd.dcx`.
 - **Mod Engine 2** (soulsmods; wersja z obsługą DSR od AltimorFP, z paczki Nikolay97) — ładowanie modów (nie jest dołączony).
 - **MinHook** (Tsuda Kageyu) — biblioteka hooków wkompilowana w `er_engine.dll`.

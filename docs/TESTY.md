@@ -5,6 +5,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
+| 12 | **Dragonslayer w zwykłej paczce, razem z resztą bossów** | 5 min | teraz |
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
@@ -13,6 +14,12 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
+
+### 12. Dragonslayer w zwykłej paczce
+Dotąd działał w osobnej paczce. Teraz jest w modzie razem z resztą bossów, te same pliki.
+- **Uruchom:** `GRACZ\uruchom\normal.bat`, zapis sprzed przelotu smoka nad mostem.
+- **Zrób:** wejdź na most od Undead Burg, obejrzyj scenę i powalcz z bossem. Po walce usiądź przy ognisku za mostem.
+- **Odpowiedz:** „gra” albo co było inaczej niż w osobnej paczce.
 
 ### 1zk. Lądowanie: pomiar startu biegu po przyziemieniu
 Sam pomiar, w grze nic się nie zmienia. Sprawdzamy, czy po lądowaniu gra każe postaci zacząć od marszu, zanim
