@@ -1,5 +1,6 @@
 """Builds the complete `porty_er` stage: Kaiden (m18, unchanged) + Godfrey in Anor Londo (m15_01) + Devonia in Sen's Fortress (m15_00)
-+ Ordovis as a field enemy in Darkroot Garden (m12_00) + Dragonslayer Armour on the Undead Parish bridge (m10_01).
++ Ordovis as a field enemy in Darkroot Garden (m12_00) + Dragonslayer Armour on the Undead Parish bridge (m10_01)
++ Firesage in place of the Demon Firesage (m14_01).
 
   python -B tools\\porty\\build_porty_all.py [--out work\\porty\\stage\\porty_all\\files]
 
@@ -13,6 +14,8 @@ m18 spawn of Devonia / Godfrey (they stand on m15 maps now):
               only chr\\c5810.*, sound\\frpg_c5810.*, GameParam and CommonEffects are taken (its Kiln test spawn is not)
   c3160     : tools\\porty\\c3160\\apply_c3160_{gameparam,sfxbnd}.py on the chain's GameParam + CommonEffects;
               chr\\c3160.* and sound\\frpg_c3160.* copied from gemini\\c3160_port\\poc_mod\\files
+  c3910     : tools\\porty\\c3910\\apply_c3910.py: rows after balans (they carry their final values), effects last in CommonEffects;
+              chr, remo\\scn140199 and the m14_01 msb / emevd / luabnd as whole files (no other port uses that map)
   m12_00    : msb (Ordovis, no trigger), luabnd (goal 581000), emevd (stays dead after the kill)
   m10_01    : msb (Dragonslayer Armour on Hellkite bridge), luabnd (goal 316000), emevd (suppresses Drake + stays dead)
   chr/sound : own files; c5800.anibnd = snd poc + vfx TAE events
@@ -166,6 +169,12 @@ def main() -> int:
     py(cud, "atlas", "--in", out / r"menu\menu_0.tpf.dcx", "--drb", VAN / r"menu\menu.drb.dcx", "--out", out / r"menu\menu_0.tpf.dcx")
     py(cud, "menu", "--in", out / r"menu\menu.drb.dcx", "--out", out / r"menu\menu.drb.dcx")
 
+    print("== Firesage (c3910 / m14_01): rows, effects, chr, cutscene scn140199 and the map files")
+    fire = sc / "c3910" / "apply_c3910.py"
+    py(fire, "gameparam", "--in", gpo, "--out", gpo)
+    py(fire, "sfx", "--in", so, "--out", so)
+    py(fire, "files", "--out", out)
+
     print("== port maps (m15_01, m15_00, m12_00, m10_01)")
     for port, s in PORTS.items():
         m = s["map"]
@@ -198,7 +207,7 @@ def main() -> int:
     remo_dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(BRIDGE_REMO, remo_dst)
     print("== goal constants (GOAL_* of every boss script, DZIENNIK W-67)")
-    for m in ("m18_00_00_00", *(s["map"] for s in PORTS.values())):
+    for m in ("m18_00_00_00", "m14_01_00_00", *(s["map"] for s in PORTS.values())):
         lb = out / "script" / f"{m}.luabnd.dcx"
         py(sc / "apply_goal_constants.py", "--in", lb, "--out", lb)
     print("== msg (boss bar names)")

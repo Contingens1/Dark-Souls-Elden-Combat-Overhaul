@@ -32,6 +32,12 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 - W scenie pięciu pustych na moście pada od ognia smoka.
 - Na starym zapisie (smok już przeleciał) Hellkite zachowuje się jak zwykle.
 
+## Firesage (Demon Ruins, zamiast Demon Firesage'a)
+- Cutscenka rusza przy pierwszym wejściu. Dźwięk, kadry, oddanie sterowania; to samo po pominięciu sceny.
+- Po scenie na arenie nie ma pni i gałęzi, także po śmierci i po wczytaniu gry. Scena się nie powtarza.
+- Czary da się ominąć przewrotem w dobrą stronę. Czy któryś trafia niesprawiedliwie?
+- Po pokonaniu: dusze, przejście dalej otwarte, boss nie wraca.
+
 ## Ordovis (Darkroot Garden)
 - Stoi na miejscu, reaguje na gracza, nie bije się z leśnymi łowcami, po pokonaniu nie wraca.
 - Siła w porównaniu z innymi wrogami tego obszaru.

@@ -32,6 +32,12 @@ These things work for the author but have not been checked in detail. You do not
 - In the scene the five hollows on the bridge go down in the drake's fire.
 - On an old save (the drake has already flown over) the Hellkite behaves as usual.
 
+## Firesage (Demon Ruins, instead of the Demon Firesage)
+- The cutscene starts on the first entry. Sound, framing, control given back; the same after skipping it.
+- After the scene there are no trunks or branches in the arena, also after a death and after loading the game. The scene does not repeat.
+- The spells can be dodged by rolling the right way. Does any of them hit unfairly?
+- Once defeated: souls, the way forward is open, the boss does not come back.
+
 ## Ordovis (Darkroot Garden)
 - Stands in place, reacts to the player, does not fight the forest hunters, does not come back once defeated.
 - Strength compared with other enemies of the area.

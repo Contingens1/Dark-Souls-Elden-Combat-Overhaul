@@ -3,6 +3,12 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 14. Firesage w łańcuchu portów (wgrane 2026-12-13)
+- `tools\porty\c3910\apply_c3910.py`; wejścia: eksport `gemini\firesage-remo-v5` (wariant `bogaty`) i baza S27. `files_porty` = 66 plików.
+- Zdarzenie 11415342: scena 140199, flaga 11410099 (obejrzana albo pominięta), obiekty 1411420-1411471 wyłączane zaraz po scenie i przy każdym wczytaniu. NPC 391010, encja 1410400.
+- Powrót: `work\snapshots\PRZED_PORTY_M15_2026-12-13_213029\files_porty` (60 plików, bez Firesage'a).
+- Gdy scena się nie uruchamia: najpierw sprawdzić, czy zapis nie ma już flagi 11410099.
+
 ## 1fs. Firesage: zestaw maga (zaliczony 2026-12-13)
 - Paczka `gemini\c3910_port\poc_mod`, skrypty `_strata\scripts\firesage_mage\`. Ataki TAE: 3000 kula, 3001 fala, 3002 erupcja
   (3009 szersza, HP <= 60%), 3003 deszcz (HP <= 60%, pierwszy po 12 s), 3004 odskok, 3005 wybuch z dłoni, 3006 + 3008 zamach, 3007 ciężki.
@@ -218,7 +224,7 @@ L. **Launcher z przełącznikami „przywróć z oryginalnej gry” — paczka 0
 3. **Centipede Demon: test rozstrzygający** (Demon Ruins), z `easy.bat` (**bez paczek bossów**).
    - Czy w oryginale da się trafić wyciągniętą mackę, zwłaszcza jej koniec z paszczą.
    - Od tego zależy, czy problem jest w naszych zmianach, czy w samej grze.
-4. **Linux (nowe 16.11, paczka 0.5.5):** skrypt `setup/Setup.sh` (eksperymentalny, nigdy nie uruchomiony na Linuksie).
+4. **Linux (nowe 16.11, paczka 0.5.5):** skrypt `setup/Setup.sh` (eksperymentalny).
    - Kroki:
      1. Rozpakuj paczkę poza folderem gry, np. `~/Games/`. Mod Engine 2 z obsługą DSR rozpakuj obok, np. `~/Games/ModEngine2`.
      2. W Steamie wymuś Proton dla gry i uruchom ją raz do menu.
@@ -226,8 +232,8 @@ L. **Launcher z przełącznikami „przywróć z oryginalnej gry” — paczka 0
      4. Graj. Mod działa, jeśli przy namierzeniu przewrót idzie w każdą stronę.
    - Kontrola bez gry: `Launch_ER-Inspired_DSR_Remake.sh --dry-run <coś> .../DarkSoulsRemastered.exe` wypisze przepisaną komendę.
    - Wariant z logiem: `--logs` przed `%command%`; F8 zapisuje `bin/er_engine.log`.
-   - Gdy gra startuje bez moda albo jest błąd `Couldn't create process: 2e4`: spróbuj też z `--no-game-path`, a wyjście Steama uruchomionego z terminala (`steam`) zachowaj dla mnie.
-   - Największa niewiadoma: czy launcher ME2 pod Protonem przyjmie ścieżkę gry (`-p`). Dlatego jest opcja `--no-game-path`.
+   - **Wynik 2026-12-13 (Claude, Proton Experimental i 11.0):** mod startuje po usunięciu `-p` ze skryptu; launcher ME2 szukał z nim gry katalog za wysoko.
+   - Start przyciskiem Graj działa. Zostaje dla gracza: skok, walka, pad. Gdy gra nie wstanie: opcje uruchamiania z `PROTON_LOG=1` na początku i plik `~/steam-570940.log`.
 
 ### Test 1x: eksperyment A, JT66 w skoku z miejsca (2026-12-06) — WYNIK: bez zmian, cofnięte
 - Wynik (gracz, 18:4x): przeskok bez zmian; jest też przy zejściu z krawędzi w chodzie / biegu, nie ma go ze sprintu.

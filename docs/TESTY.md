@@ -6,6 +6,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
+| 14 | **Firesage z cutscenką w zwykłej paczce** | 15 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
@@ -24,6 +25,17 @@ pobiegnie (w ER tak nie jest).
   (namierzenie ma się trzymać jak dotąd).
 - **Oddajesz:** „zrobione” i czy Estus albo namierzanie działały inaczej niż zwykle; resztę biorę z logu. F8 nie jest
   potrzebne.
+
+### 14. Firesage z cutscenką w zwykłej paczce
+Dotąd działał w osobnej paczce. Teraz jest w modzie razem z resztą bossów, te same pliki (finał „bogaty”). Zastępuje test 1fk.
+- **Przygotowanie:** zrób kopię zapisu sprzed pierwszego wejścia do Demon Firesage'a (scena gra tylko raz).
+- **Uruchom:** `GRACZ\uruchom\normal.bat`.
+- Wejdź do bossa i obejrzyj całą scenę. Po niej masz od razu sterowanie, a pni i gałęzi na arenie już nie ma.
+- Daj się zabić i wejdź drugi raz: scena się nie powtarza, przeszkód dalej nie ma, boss walczy.
+- W walce: bruzdy na jego piersi świecą; w przerwach między czarami obraca się za tobą i czasem idzie w bok.
+- Pokonaj go: napis zwycięstwa, dusze, przejście dalej otwarte. Wczytaj grę: nie wraca.
+- Wróć do kopii zapisu, wejdź jeszcze raz i **pomiń scenę**: ma być tak samo jak po obejrzeniu.
+- **Oddajesz:** „działa” albo w którym z tych miejsc było inaczej; przy bruzdach: za słabo, za mocno czy w sam raz.
 
 ### 1zh. Przeskok stóp: skoki z oryginalną animacją spadania
 **Wstrzymany (10.12):** przeskok przy zejściu wrócił w rundzie 6, najpierw analiza. Nie rób tego testu.

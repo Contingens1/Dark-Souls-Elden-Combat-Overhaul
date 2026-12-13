@@ -52,6 +52,41 @@ def check_ladder(sf, st: Path) -> None:
             f"{lm}: climb ends on the two floors (191 = {dm.get(191)}, 192 = {dm.get(192)})")
 
 
+def check_firesage(sf, st: Path, gp) -> None:
+    import ntpath
+    from apply_goal_constants import SCRIPTS
+    from c3910.apply_c3910 import GAMEPARAM, LUABND, SCENE_FILES, TABLES, base_file, manifest, sfx_entries
+
+    m, files = "m14_01_00_00", manifest()["files"]
+    chk(all(hashlib.sha256((st / rel).read_bytes()).hexdigest() == files["scene/" + rel]["sha256"] for rel in SCENE_FILES),
+        "c3910: chr, cutscene, msb and emevd identical to the reviewed export")
+    src = read_binder(sf.BND3, str(base_file(GAMEPARAM)))
+    van = read_binder(sf.BND3, str(VAN / GAMEPARAM))
+    ok, n = True, 0
+    for pname, dname, lo, hi in TABLES:
+        got, want, old = ({int(r.ID): row_cells(r) for r in open_param(sf, g, pname, dname)[1].Rows if lo <= int(r.ID) <= hi} for g in (gp, src, van))
+        ok &= bool(want) and got == want and not old
+        n += len(want)
+    chk(ok, f"c3910: {n} GameParam rows as in the tested package, none of their IDs used by the game")
+    b = read_binder(sf.BND3, str(st / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"))
+    have = {int(f.ID): (ntpath.basename(str(f.Name)).lower(), bytes(f.Bytes.ToArray())) for f in b.Files}
+    b.Dispose()
+    chk(all(have.get(i) == (ntpath.basename(name).lower(), data) for i, name, _, data in sfx_entries()), "c3910: 20 effect entries present")
+
+    v, x = (read_file(sf.MSB1, str(r / rf"map\MapStudio\{m}.msb")) for r in (VAN, st))
+    vn, xn = ({str(p.Name) for p in q.Parts.GetEntries()} for q in (v, x))
+    chk(vn - xn == {"c2231_0000"} and xn - vn == {"c3910_0000"}, f"{m}: only the Demon Firesage replaced")
+    boss = next(p for p in x.Parts.Enemies if str(p.Name) == "c3910_0000")
+    chk((int(boss.EntityID), int(boss.NPCParamID), int(boss.ThinkParamID)) == (1410400, 391010, 391010), f"{m}: boss entity / npc / think")
+    key = lambda e: (int(e.RestBehavior), [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in e.Instructions])  # noqa: E731
+    ve, xe = ({int(e.ID): key(e) for e in read_file(sf.EMEVD, str(r / rf"event\{m}.emevd.dcx")).Events} for r in (VAN, st))
+    chk(ve.keys() == xe.keys() and [i for i in ve if ve[i] != xe[i]] == [11415342], f"{m}: only the intro event 11415342 changed")
+    vl, xl = ({ntpath.basename(str(f.Name)).lower(): bytes(f.Bytes.ToArray()) for f in read_binder(sf.BND3, str(r / LUABND)).Files} for r in (VAN, st))
+    chk(xl.keys() - vl.keys() == {"391000_battle.lua"} and not vl.keys() - xl.keys()
+        and {k for k in vl if vl[k] != xl[k]} <= {f"{m}.luagnl", f"{m}.luainfo"} and "c3910" in SCRIPTS,
+        f"{m}: 391000_battle.lua added, the other scripts untouched")
+
+
 def check_ring(sf, st: Path, gp) -> None:
     r = RING
 
@@ -324,6 +359,7 @@ def main() -> int:
                        and all(ids.get(k) == v for k, v in van[int(f.ID)].items()))
         chk(ok, f"msg {lang}: names added, Gwyn's untouched")
     check_ladder(sf, st)
+    check_firesage(sf, st, gp)
     check_ring(sf, st, gp)
     check_miracle(sf, st, gp)
     print(f"\nRESULT: {'ALL_CHECKS_PASSED' if not fails else str(fails) + ' FAIL'}")
