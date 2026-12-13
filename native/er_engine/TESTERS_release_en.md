@@ -28,6 +28,8 @@ These things work for the author but have not been checked in detail. You do not
 - Loading the game after the scene, dying and resting: the scene does not repeat, a living boss comes back, a defeated one does not.
 - The bonfire by the altar past the bridge works after the fight.
 - The boss does not walk into the bridge walls and does not fall off.
+- The Drake Sword comes once, a few seconds after the fight; loading the game does not give a second one.
+- In the scene the five hollows on the bridge go down in the drake's fire.
 - On an old save (the drake has already flown over) the Hellkite behaves as usual.
 
 ## Ordovis (Darkroot Garden)

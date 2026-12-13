@@ -241,11 +241,16 @@ def main() -> int:
         chk(c0n.Instructions.Count == c0v.Instructions.Count + extra, f"{m}: event 0 gained exactly {extra} line(s)")
         if ev and port == "c3160":
             ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
-            chk(ev[0].RestBehavior == sf.EMEVD.Event.RestBehaviorType.Restart and len(ins_) == 33,
-                f"{m}: c3160 cutscene encounter 11010880 (RestartOnRest, 33 instructions)")
+            chk(ev[0].RestBehavior == sf.EMEVD.Event.RestBehaviorType.Restart and len(ins_) == 41,
+                f"{m}: c3160 cutscene encounter 11010880 (RestartOnRest, 41 instructions)")
             chk(any(b == 2003 and i == 11 and struct.unpack_from("<ihh", d, 4) == (1010880, 0, 3160) for b, i, d in ins_)
                 and any(b == 2003 and i == 12 and struct.unpack_from("<i", d)[0] == 1010880 for b, i, d in ins_),
                 f"{m}: 11010880 shows boss health bar (3160) and calls HandleBossDefeat (1010880)")
+            rew = [struct.unpack_from("<i", d)[0] for b, i, d in ins_ if (b, i) == (2003, 4)]
+            chk(rew == [34310000] * 2, f"{m}: Drake Sword lot 34310000 after the kill and on a later load (got {rew})")
+            _, lots = open_param(sf, gp, "ItemLotParam", "ItemLotParam")
+            lot = next(row_cells(r) for r in lots.Rows if int(r.ID) == 34310000)
+            chk(lot["lotItemId01"] == "211000" and lot["getItemFlagId"] == "51010980", f"{m}: lot 34310000 is the one-time Drake Sword")
             ev_flight = next(x for x in ne.Events if int(x.ID) == 11010791)
             ev_after = next(x for x in ne.Events if int(x.ID) == 11010780)
             f_ins = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev_flight.Instructions]

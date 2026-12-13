@@ -13,6 +13,7 @@ bridge encounter (event 11010880, entity 1010880) using pure SoulsFormats (no Bl
   - Event 11010780: object o1290 accepts either TAE 1000 or flag 11010896.
   - Event 11010880 (RestartOnRest): hides c3160 + disables AI until 11010896, disables Hellkite (1010300..1010302) and
     five bridge hollows (1010882..1010886), respects defeat flag 11010880, otherwise enables c3160 + AI and awaits death.
+    Reward: the vanilla Hellkite tail lot (Drake Sword), once, since the cutscene removes the drake and its tail.
 
 Aborts (rc 2) on any EntityID / instruction collision; byte-idempotent on re-run.
 """
@@ -43,6 +44,8 @@ FLAG_FINISHED = 11010896
 FLAG_SUPPRESSED = 11010900
 BOSS_ENTITY = 1010880
 BOSS_NAME_ID = 3160
+REWARD_LOT = 34310000   # vanilla Hellkite tail lot: Drake Sword
+REWARD_FLAG = 51010980  # that lot's own getItemFlagId, so a sword already cut off the tail is not given twice
 BRIDGE_REGION = 1012305
 DRAKE_ENTITIES = (1010300, 1010301, 1010302)
 HOLLOW_ENTITIES = {f"c2550_{i:04d}": 1010882 + idx for idx, i in enumerate(range(11, 16))}
@@ -103,6 +106,15 @@ def _aftermath_patched_wait() -> list[tuple[int, int, bytes]]:
     ]
 
 
+def _reward_ops() -> list[tuple[int, int, bytes]]:
+    return [                                                              # same as apply_portevent.reward_once
+        (1003, 1, struct.pack("<BBBxi", 3, 1, 0, REWARD_FLAG)),          # SkipLinesIfFlagEnabled(3, received)
+        (1001, 0, struct.pack("<f", 3.0)),                              # Wait: death animation / map load
+        (2003, 4, struct.pack("<i", REWARD_LOT)),                       # AwardItemLot
+        (2003, 2, struct.pack("<iBxxx", REWARD_FLAG, 1)),               # EnableFlag(received)
+    ]
+
+
 def _encounter_specs() -> list[tuple[int, int, bytes]]:
     ops: list[tuple[int, int, bytes]] = [
         (1003, 1, struct.pack("<BBBxi", 3, 1, 0, FLAG_FINISHED)),        # SkipLinesIfFlagEnabled(3, 11010896)
@@ -114,9 +126,10 @@ def _encounter_specs() -> list[tuple[int, int, bytes]]:
         ops.append((2004, 1, struct.pack("<iBxxx", ent, 0)))             # DisableAI
         ops.append((2004, 5, struct.pack("<iBxxx", ent, 0)))             # DisableCharacter
     ops.extend([
-        (1003, 1, struct.pack("<BBBxi", 3, 0, 0, ENCOUNTER_EVENT)),      # SkipLinesIfFlagDisabled(3, 11010880)
+        (1003, 1, struct.pack("<BBBxi", 7, 0, 0, ENCOUNTER_EVENT)),      # SkipLinesIfFlagDisabled(7, 11010880)
         (2004, 5, struct.pack("<iBxxx", BOSS_ENTITY, 0)),                # DisableCharacter(1010880)
         (2004, 4, struct.pack("<iBxxx", BOSS_ENTITY, 0)),                # Kill(1010880, award_souls=False)
+        *_reward_ops(),                                                  # quit during the wait / killed before the reward existed
         (1000, 4, struct.pack("<Bxxx", 0)),                              # End()
         (2004, 5, struct.pack("<iBxxx", BOSS_ENTITY, 1)),                # EnableCharacter(1010880)
         (2004, 1, struct.pack("<iBxxx", BOSS_ENTITY, 1)),                # EnableAI(1010880)
@@ -129,6 +142,7 @@ def _encounter_specs() -> list[tuple[int, int, bytes]]:
         (4, 0, struct.pack("<bxxxiBxxx", 0, BOSS_ENTITY, 1)),            # Await CharacterDead(1010880)
         (2003, 2, struct.pack("<iBxxx", ENCOUNTER_EVENT, 1)),            # EnableFlag(11010880)
         (2003, 12, struct.pack("<i", BOSS_ENTITY)),                      # HandleBossDefeat (VICTORY ACHIEVED banner)
+        *_reward_ops(),
     ])
     return ops
 

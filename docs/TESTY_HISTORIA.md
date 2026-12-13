@@ -4,6 +4,7 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 13.12, **12 (Dragonslayer w zwykłej paczce z resztą bossów):** przeszedł (gracz).
 - 13.12, **11 (skok ze sprintu przy namierzeniu):** działa (gracz). Skoki kierunkowe z Elden Ringa zamknięte.
 - 13.12, **10 (Devonia po trzeciej zmianie AI):** ciosów ze złotym ładowaniem mniej, ale za dużo zwykłych uderzeń z góry
   (3000), a kręcenia młotem gracz nie widział. Dalsza poprawka w osobnym wątku gracza. O drabinie w zwykłej paczce bez uwag.

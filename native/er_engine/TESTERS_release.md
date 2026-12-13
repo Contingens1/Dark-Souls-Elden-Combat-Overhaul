@@ -28,6 +28,8 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 - Wczytanie gry po scenie, śmierć i odpoczynek: scena się nie powtarza, żywy boss wraca, pokonany nie.
 - Po walce da się usiąść przy ognisku przy ołtarzu za mostem.
 - Boss nie wchodzi w ściany mostu i nie spada.
+- Drake Sword przychodzi raz, kilka sekund po walce; po wczytaniu gry nie przychodzi drugi.
+- W scenie pięciu pustych na moście pada od ognia smoka.
 - Na starym zapisie (smok już przeleciał) Hellkite zachowuje się jak zwykle.
 
 ## Ordovis (Darkroot Garden)
