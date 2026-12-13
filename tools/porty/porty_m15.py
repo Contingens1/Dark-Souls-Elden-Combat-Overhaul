@@ -101,32 +101,20 @@ PORTS = {
         "goal_name": "Crucible581000Battle",
         "chr_sib": "c5810",
     },
-    "c3160": {  # Dragonslayer Armour (DS3 -> DSR), Undead Parish Hellkite bridge (preliminary: Drake suppressed, boss bar prepared but off)
+    "c3160": {  # Dragonslayer Armour (DS3 -> DSR), Undead Parish Hellkite bridge (coordinated with REMO scn100198)
         "label": "Dragonslayer Armour",
-        "field_enemy": True,              # preliminary: no trigger region / no boss bar yet (boss bar + cutscene come later)
+        "field_enemy": True,              # no boss bar yet (FMG 3160 prepared); bridge cutscene step wires scn100198 + 11010896
         "map": "m10_01_00_00",
         # player's saved spot (panel Ctrl+Alt+7, er_engine.log 2026-12-11: 20.15 9.43 -29.60 angle 0.555); y = floor under
-        # the point: model h1113B1 at y 9.36 (probe_kolizja_pod.py)
+        # the point: model h1113B1 at y 9.36 (probe_kolizja_pod.py). Matches scn100198 REMO v5 end pose within 5 mm.
         "pos": (20.15, 9.36, -29.60),
         "rot_y": 31.80,                   # panel angle 0.555 rad in degrees: faces down the bridge (same axis as bridge hollows ~30 deg)
-        "collision": "h1113B1",           # bridge deck collision (shared with neighbouring bridge hollows c2550_0013..0015)
+        "collision": "h1113B1",           # bridge deck collision (shared with neighbouring bridge hollows c2550_0011..0015)
         "template_chr": "c2550",          # plain bridge hollow to clone (zero draw/disp groups)
         "entity": 1010880,                # free in vanilla m10_01_00_00 MSB
-        # Spawn trigger before / at the Hellkite bridge cutscene region (1012305, event 11010791):
-        # 1010881 is a sphere at the bridge gate (-21.25, 9.47, -101.15; h1116B1), 3 m before 1012305 so c3160 is already
-        # enabled before PlayCutscene fires; 1012305 (which also contains player's F7 spot -14.40, 9.54, -89.39) is OR'd in.
-        "region": 1010881,                # free in vanilla m10_01_00_00 MSB
-        "trigger_pos": (-21.25, 9.47, -101.15),
-        "region_radius": 6.0,
-        "extra_trigger_regions": [1012305],
-        "hidden_until_trigger": True,
         "npc": 316000,
         "flag_defeated": 11010880,        # free event id and flag in vanilla m10_01_00_00 EMEVD
         "event_base": 11010880,
-        # Suppress Hellkite Drake (c3430 / c3431) until the future intro cutscene is built:
-        # flag 11010900 skips all 26 Drake flyby/firebreath events in Constructor, and 1010300..1010302 disable all 3 Drake parts.
-        "enable_flags": [11010900],
-        "disable_entities": [1010300, 1010301, 1010302],
         # Prepared NPC_name FMG entries for future boss bar activation (written by apply_portnames.py)
         "name_id": 3160,
         "name_text": "Dragonslayer Armour",

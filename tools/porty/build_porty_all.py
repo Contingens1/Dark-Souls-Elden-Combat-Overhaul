@@ -45,6 +45,7 @@ ASYLUM_LUA = REPO / r"work\boss_ai\223200_battle.er_combos.lua"
 SF_DIR = REPO / r"work\scratch\sf\pub"
 WITCHY = REPO.parent / r"toolsy\WitchyBND-3.0.1.0-win-x64\WitchyBND.exe"
 ORDOVIS_CHR = REPO / r"codex\ordovis\v3\poc_mod\files"  # converted c5810 model + clips (gemini\ordovis\HANDOFF.md, --reuse-character)
+BRIDGE_REMO_V5 = REPO / r"codex\hellkite-bridge-camera\poc_bridge_cutscene_v5\remo\scn100198.remobnd.dcx"
 
 
 def main() -> int:
@@ -156,6 +157,19 @@ def main() -> int:
             dst.parent.mkdir(parents=True, exist_ok=True)
             extra = ("--lua", REPO / s["lua_src"]) if tool == "apply_portai.py" else ()
             py(sc / tool, "--port", port, *extra, "--in", VAN / vname, "--out", dst)
+    print("== Dragonslayer Armour bridge cutscene (m10_01 / scn100198)")
+    m10_msb = out / r"map\MapStudio\m10_01_00_00.msb"
+    m10_ev = out / r"event\m10_01_00_00.emevd.dcx"
+    py(sc / "c3160" / "apply_c3160_bridge_cutscene.py",
+       "--msb-in", m10_msb, "--msb-out", m10_msb,
+       "--emevd-in", m10_ev, "--emevd-out", m10_ev)
+    if not BRIDGE_REMO_V5.is_file():
+        raise SystemExit(f"c3160 bridge cutscene missing: {BRIDGE_REMO_V5}")
+    remo_dst = out / r"remo\scn100198.remobnd.dcx"
+    if remo_dst.exists():
+        raise SystemExit(f"c3160: {remo_dst.name} already provided by another port")
+    remo_dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(BRIDGE_REMO_V5, remo_dst)
     print("== goal constants (GOAL_* of every boss script, DZIENNIK W-67)")
     for m in ("m18_00_00_00", *(s["map"] for s in PORTS.values())):
         lb = out / "script" / f"{m}.luabnd.dcx"

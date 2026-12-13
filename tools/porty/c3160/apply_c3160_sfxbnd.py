@@ -1,7 +1,7 @@
 """Idempotent VFX binder step (--in / --out) for Dragonslayer Armour (c3160).
 
-Injects the 10 pre-built c3160 lightning VFX assets into FRPG_SfxBnd_CommonEffects.ffxbnd.dcx:
-  - f200000141.ffx .. f200000145.ffx (BND3 IDs 1351..1355)
+Injects the 11 pre-built c3160 lightning VFX assets into FRPG_SfxBnd_CommonEffects.ffxbnd.dcx:
+  - f200000141.ffx .. f200000146.ffx (BND3 IDs 1351..1356; 1356 is the scn100198 bridge cutscene lightning bolt)
   - s30042.tpf .. s30045.tpf         (BND3 IDs 100342..100345)
   - s30042.flver                     (BND3 ID  200095)
 
@@ -37,6 +37,7 @@ C3160_VFX_ENTRIES: tuple[tuple[int, str, str], ...] = (
     (1353,   r"N:\FRPG\data\Sfx\OutputData\Main\Effect_x64\f200000143.ffx", "ffx/f200000143.ffx"),
     (1354,   r"N:\FRPG\data\Sfx\OutputData\Main\Effect_x64\f200000144.ffx", "ffx/f200000144.ffx"),
     (1355,   r"N:\FRPG\data\Sfx\OutputData\Main\Effect_x64\f200000145.ffx", "ffx/f200000145.ffx"),
+    (1356,   r"N:\FRPG\data\Sfx\OutputData\Main\Effect_x64\f200000146.ffx", "ffx/f200000146.ffx"),
     (100342, r"N:\FRPG\data\INTERROOT_x64\sfx\tex\s30042.tpf",              "tpf/s30042.tpf"),
     (100343, r"N:\FRPG\data\INTERROOT_x64\sfx\tex\s30043.tpf",              "tpf/s30043.tpf"),
     (100344, r"N:\FRPG\data\INTERROOT_x64\sfx\tex\s30044.tpf",              "tpf/s30044.tpf"),

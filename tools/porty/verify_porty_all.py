@@ -67,17 +67,25 @@ def main() -> int:
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
     chk(all(rid in atk_rows for rid in range(316000, 316012)), "c3160: all 12 v1 AtkParam_Npc rows (316000..316011) present")
+    _, thk = open_param(sf, gp, "NpcThinkParam", "NpcThinkParam")
+    thk_rows = {int(r.ID): row_cells(r) for r in thk.Rows}
+    chk(thk_rows.get(316000, {}).get("eye_dist") == "95"
+        and thk_rows.get(316000, {}).get("nose_dist") == "35"
+        and thk_rows.get(316000, {}).get("BattleStartDist") == "90"
+        and float(thk_rows.get(316000, {}).get("outDist", 0)) == 80.0,
+        "c3160 NpcThinkParam 316000: bridge LOS aggro (eye_dist=95, nose_dist=35, BattleStartDist=90, outDist=80)")
     _, bul = open_param(sf, gp, "Bullet", "BulletParam")
     bul_ids = {int(r.ID) for r in bul.Rows}
     chk(all(bid in bul_ids for bid in (316001, 316002, 316003, 316004)), "c3160: all 4 VFX impact Bullets (316001..316004) present")
     sfx_bnd = read_binder(sf.BND3, str(st / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"))
     sfx_ids = [int(f.ID) for f in sfx_bnd.Files]
-    c3160_sfx_req = (1351, 1352, 1353, 1354, 1355, 100342, 100343, 100344, 100345, 200095)
+    c3160_sfx_req = (1351, 1352, 1353, 1354, 1355, 1356, 100342, 100343, 100344, 100345, 200095)
     chk(sfx_ids == sorted(sfx_ids) and all(i in set(sfx_ids) for i in c3160_sfx_req),
-        "c3160: CommonEffects sorted and all 10 lightning VFX entries present")
+        "c3160: CommonEffects sorted and all 11 lightning VFX entries present (incl. 1356 cutscene bolt)")
     sfx_bnd.Dispose()
     for rel in (r"chr\c3160.chrbnd.dcx", r"chr\c3160.anibnd.dcx", r"chr\c3160.hkxpwv",
-                r"sound\frpg_c3160.fev", r"sound\frpg_c3160.fsb", r"sound\frpg_c3160.itl"):
+                r"sound\frpg_c3160.fev", r"sound\frpg_c3160.fsb", r"sound\frpg_c3160.itl",
+                r"remo\scn100198.remobnd.dcx"):
         chk((st / rel).is_file(), f"c3160 asset present: {rel}")
     axe_rows = [rid for rid in range(472000, 472035) if rid in atk_rows
                 and atk_rows[rid]["hit0_DmyPoly1"] == "300" and atk_rows[rid]["hit0_DmyPoly2"] == "301"]
@@ -105,6 +113,11 @@ def main() -> int:
             sr = [x for x in n.Regions.GetEntries() if str(x.Name) == f"{port}_spawn"]
             chk(len(sr) == 1 and int(sr[0].EntityID) == int(s["spawn_region"]) and abs(float(sr[0].Position.X) - s["pos"][0]) < 0.01, f"{m}: spawn region {s['spawn_region']} at {s['pos']}")
         chk(n.Parts.Collisions.Count == v.Parts.Collisions.Count and len(list(n.Events.GetEntries())) == len(list(v.Events.GetEntries())) + len(s.get("walls", [])), f"{m}: collisions unchanged, events + one SFX per wall")
+        if port == "c3160":
+            by_eid = {int(x.EntityID): str(x.Name) for x in n.Parts.Enemies if int(x.EntityID) > 0}
+            exp_hollows = {1010882 + idx: f"c2550_{i:04d}" for idx, i in enumerate(range(11, 16))}
+            chk(all(by_eid.get(eid) == name for eid, name in exp_hollows.items()),
+                f"{m}: five bridge hollows tagged with EntityIDs 1010882..1010886")
 
         ve = read_file(sf.EMEVD, str(VAN / rf"event\{m}.emevd.dcx"))
         ne = read_file(sf.EMEVD, str(st / rf"event\{m}.emevd.dcx"))
@@ -112,8 +125,24 @@ def main() -> int:
         chk(len(ev) == 1 and ne.Events.Count == ve.Events.Count + 1, f"{m}: one new event {s['event_base']}")
         c0v = next(x for x in ve.Events if int(x.ID) == 0)
         c0n = next(x for x in ne.Events if int(x.ID) == 0)
-        chk(c0n.Instructions.Count == c0v.Instructions.Count + 1, f"{m}: event 0 gained exactly one init")
-        if ev and s.get("field_enemy"):
+        exp_c0_delta = 3 if port == "c3160" else 1
+        chk(c0n.Instructions.Count == c0v.Instructions.Count + exp_c0_delta,
+            f"{m}: event 0 gained exactly {exp_c0_delta} instruction(s)")
+        if ev and port == "c3160":
+            ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
+            chk(ev[0].RestBehavior == sf.EMEVD.Event.RestBehaviorType.Restart and len(ins_) == 28,
+                f"{m}: c3160 cutscene encounter 11010880 (RestartOnRest, 28 instructions)")
+            ev_flight = next(x for x in ne.Events if int(x.ID) == 11010791)
+            ev_after = next(x for x in ne.Events if int(x.ID) == 11010780)
+            f_ins = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev_flight.Instructions]
+            a_ins = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev_after.Instructions]
+            chk(any(b == 2002 and i == 3 and struct.unpack_from("<i", d)[0] == 100198 for b, i, d in f_ins)
+                and any(b == 2003 and i == 2 and struct.unpack_from("<iB", d) == (11010896, 1) for b, i, d in f_ins)
+                and any(b == 2003 and i == 2 and struct.unpack_from("<iB", d) == (11010900, 1) for b, i, d in f_ins),
+                f"{m}: 11010791 plays REMO 100198 and sets 11010900 + 11010896")
+            chk(any(b == 3 and i == 0 and struct.unpack_from("<i", d, 4)[0] == 11010896 for b, i, d in a_ins),
+                f"{m}: 11010780 accepts cutscene completion flag 11010896")
+        elif ev and s.get("field_enemy"):
             ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
             en_flags = [int(x) for x in s.get("enable_flags", [])]
             dis_ents = [int(x) for x in s.get("disable_entities", [])]
