@@ -4,6 +4,8 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 13.12, **13 (cutscenka na moście, Drake Sword):** miecz przychodzi. Puści stoją na moście, ale prawie nie widać, jak padają;
+  gracz przyjął to na razie, poprawka zapisana w `PLAN_PROJEKTU.md`.
 - 13.12, **12 (Dragonslayer w zwykłej paczce z resztą bossów):** przeszedł (gracz).
 - 13.12, **11 (skok ze sprintu przy namierzeniu):** działa (gracz). Skoki kierunkowe z Elden Ringa zamknięte.
 - 13.12, **10 (Devonia po trzeciej zmianie AI):** ciosów ze złotym ładowaniem mniej, ale za dużo zwykłych uderzeń z góry
