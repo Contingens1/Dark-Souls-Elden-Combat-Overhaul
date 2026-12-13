@@ -4,6 +4,8 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 13.12, **1fs (Firesage, zestaw maga z kosturem, 4 rundy):** hitboxy się pokazują, wybuch wokół bossa jest dobry (gracz).
+  Dalej według uwag testerów. Boss jest w osobnej paczce testowej, nie w zwykłym zestawie ani w wydaniu.
 - 13.12, **13 (cutscenka na moście, Drake Sword):** miecz przychodzi. Puści stoją na moście, ale prawie nie widać, jak padają;
   gracz przyjął to na razie, poprawka zapisana w `PLAN_PROJEKTU.md`.
 - 13.12, **12 (Dragonslayer w zwykłej paczce z resztą bossów):** przeszedł (gracz).

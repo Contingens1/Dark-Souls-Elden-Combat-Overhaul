@@ -11,6 +11,8 @@ the dev DLL is added if the config loads none, and replaces an er_engine*.dll th
 from __future__ import annotations
 
 import argparse
+import ctypes
+import ctypes.wintypes as wt
 import subprocess
 import sys
 import tomllib
@@ -81,6 +83,48 @@ def with_debug_dll(config: Path) -> tuple[str, list[str]]:
     return text, notes
 
 
+def prefers_system_dlls() -> bool:
+    """True when Windows loads DLLs from System32 before the game folder in this process. Firefox runs that way and every
+    program started from it inherits it, so the hitbox mod (F:\\DSR_hitbox_lab\\dinput8.dll) is silently skipped."""
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.GetCurrentProcess.restype = wt.HANDLE
+    flags = wt.DWORD()
+    ok = k.GetProcessMitigationPolicy(wt.HANDLE(k.GetCurrentProcess()), 10, ctypes.byref(flags), ctypes.sizeof(flags))
+    return bool(ok and flags.value & 4)
+
+
+def run_from_desktop(cmd: list[str], cwd: Path) -> int:
+    """Start cmd as a child of the Windows desktop (explorer.exe): the inherited flag cannot be switched off otherwise."""
+    class StartupInfo(ctypes.Structure):
+        _fields_ = [("cb", wt.DWORD), ("a", ctypes.c_void_p * 3), ("b", wt.DWORD * 8), ("c", wt.WORD * 2),
+                    ("d", ctypes.c_void_p * 4), ("attributes", ctypes.c_void_p)]
+
+    class ProcessInfo(ctypes.Structure):
+        _fields_ = [("process", wt.HANDLE), ("thread", wt.HANDLE), ("pid", wt.DWORD), ("tid", wt.DWORD)]
+
+    k, u = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("user32")
+    u.GetShellWindow.restype = wt.HWND
+    k.OpenProcess.restype = wt.HANDLE
+    pid = wt.DWORD()
+    u.GetWindowThreadProcessId(wt.HWND(u.GetShellWindow()), ctypes.byref(pid))
+    shell = wt.HANDLE(k.OpenProcess(0x80, False, pid.value))  # PROCESS_CREATE_PROCESS
+    size = ctypes.c_size_t()
+    k.InitializeProcThreadAttributeList(None, 1, 0, ctypes.byref(size))
+    attrs = ctypes.create_string_buffer(size.value)
+    k.InitializeProcThreadAttributeList(attrs, 1, 0, ctypes.byref(size))
+    si, pi = StartupInfo(), ProcessInfo()
+    si.cb, si.attributes = ctypes.sizeof(si), ctypes.cast(attrs, ctypes.c_void_p)
+    if not (shell.value and k.UpdateProcThreadAttribute(attrs, 0, ctypes.c_size_t(0x20000), ctypes.byref(shell),
+                                                       ctypes.c_size_t(ctypes.sizeof(shell)), None, None)  # parent process
+            and k.CreateProcessW(None, ctypes.create_unicode_buffer(subprocess.list2cmdline(cmd)), None, None, False,
+                                 0x80000 | 0x10, None, str(cwd), ctypes.byref(si), ctypes.byref(pi))):
+        raise ctypes.WinError(ctypes.get_last_error())
+    k.WaitForSingleObject(pi.process, 0xFFFFFFFF)
+    code = wt.DWORD()
+    k.GetExitCodeProcess(pi.process, ctypes.byref(code))
+    return code.value
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("config", nargs="?", type=Path, default=DEFAULT_CONFIG)
@@ -100,13 +144,16 @@ def main() -> int:
     cmd = [str(LAUNCHER), "-t", "dsr", "-p", str(anchor), "-c", str(target)]
     for n in notes:
         print("note:", n)
+    desktop = prefers_system_dlls()
+    if desktop:
+        print("note: started from a program that blocks DLLs in the game folder (Firefox); launching through the desktop")
     print("config:", target)
     if a.dry_run:
         print("external_dlls:", tomllib.loads(text)["modengine"]["external_dlls"])
         print("command:", subprocess.list2cmdline(cmd))
         return 0
     target.write_text(text, encoding="utf-8")
-    return subprocess.run(cmd, cwd=config.parent).returncode
+    return run_from_desktop(cmd, config.parent) if desktop else subprocess.run(cmd, cwd=config.parent).returncode
 
 
 if __name__ == "__main__":

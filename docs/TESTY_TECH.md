@@ -3,6 +3,16 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 1fs. Firesage: zestaw maga (zaliczony 2026-12-13)
+- Paczka `gemini\c3910_port\poc_mod`, skrypty `_strata\scripts\firesage_mage\`. Ataki TAE: 3000 kula, 3001 fala, 3002 erupcja
+  (3009 szersza, HP <= 60%), 3003 deszcz (HP <= 60%, pierwszy po 12 s), 3004 odskok, 3005 wybuch z dłoni, 3006 + 3008 zamach, 3007 ciężki.
+- Strojenie: czasy, obrażenia i promienie w `mage_package.py` (`ATTACKS`, `ATKS`, `BULLETS`), zasięgi i przerwy w `391000_battle.lua`.
+- **Zaliczony stan:** `work\snapshots\firesage_poc_mod_S19_STABLE_2026-12-13` (pliki, skrypty, klipy). Nie ma go w łańcuchu portów.
+- Powrót: `work\snapshots\firesage_poc_mod_S17_2026-12-13` (runda 2, ze skryptami), `..._S15_przed_magiem_2026-12-13` (przed magiem).
+- Runda 4 (S19): erupcja = pierścień 20 / 24 pocisków `391024/25` (10 m/s, promień 0,7), obraz `391021/23` startuje w tej samej chwili; `3005` w 1,20 s.
+  Powrót: `work\snapshots\firesage_poc_mod_S18_2026-12-13`. W logu po `Ctrl+Alt+H` ma być `attack hitboxes ON`.
+- Runda 3 (S18): erupcja rani 0,25 s (osobny pocisk `391024/25`, judge 123/124), `3005` strzela w 1,30 s; unik średni = `a00_710` JT8 0,433 s.
+
 ## Opisy testów czekających (6, 1zc, 1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
 
 11. **Skok przy namierzeniu (13.12).** Klipy 906 / 907 / 908 (tył / lewo / prawo, ER 202021-023) i lądowania 916 / 917 /

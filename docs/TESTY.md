@@ -85,7 +85,7 @@ długi bardzo niski = nie udało się lub niedostępne. Ekranu panel nie ma.
 | Ctrl+Alt+0 | zapisz stan panelu w logu |
 | F10 / F11 / Insert | zatrzymaj czas / jedna klatka / zwolnienie (animacje postaci; w zwolnieniu nasz skok może wyglądać dziwnie) |
 
-Hitboxy działają tylko w kopii gry z modem 266 (`GRACZ\uruchom\hitbox_2_z_naszym.bat`): Ctrl+Alt+2 kapsuły postaci,
+Hitboxy działają tylko w kopii gry z modem 266 (`GRACZ\uruchom\debug.bat`, `firesage_mag.bat`): Ctrl+Alt+2 kapsuły postaci,
 Ctrl+Alt+H bryły ataków. W zwykłej grze te skróty dają długi niski sygnał.
 Dowolny inny config testowy z hitboxami: przeciągnij jego plik `.toml` na `GRACZ\uruchom\debug.bat` (bez pliku = normalny
 zestaw).
