@@ -5,8 +5,10 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 10 | **Godfrey i Devonia: wszystkie poprawki razem** | 15 min | teraz |
-| 10b | **Ordovis w Darkroot Garden** | 10 min | teraz (można w tej samej sesji co 10) |
+| 10 | **Devonia: kręcenie młotem (Godfrey zaliczony)** | 5 min | teraz |
+| 10b | **Ordovis w Darkroot Garden (poprawiony plik mapy)** | 10 min | teraz |
+| 10c | **Pierścień Tygla (nagroda za Ordovisa)** | 10 min | teraz (razem z 10b) |
+| 10d | **Wstrząs Tygla: nowy cud za Devonię** | 10 min | teraz (razem z 10) |
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
@@ -16,22 +18,19 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 ## TERAZ
 
-### 10. Godfrey i Devonia: wszystkie poprawki razem
-Kolce, efekty, dźwięki, AI i poise testowałeś osobno; teraz są pierwszy raz w jednej paczce, więc sprawdź, czy nic
-się nie pogryzło ani nie zginęło.
-- **Uruchom:** `GRACZ\uruchom\normal.bat`; z hitboxami `GRACZ\uruchom\debug.bat`. Bossy wracają po Ctrl+Alt+9.
-- **Godfrey (Anor Londo):** pojawia się krótko po ścianie światła i rusza; tupnięcie z kolcami (szersze niż było) da się
-  przeskoczyć; ciosy w ziemię mają pył i odłamki; dźwięki (zbroja, wyciąganie topora) nie są za głośne; nie gubi Cię
-  w połowie serii i nie spada za barierkę; wolna lewa ręka nie zadaje obrażeń.
-- **Devonia (dach Sen's Fortress):** zaczyna walkę na progu dachu i nie schodzi na schody; tupnięcie z kolcami da się
-  przeskoczyć; złota fala i ładowanie młota wyglądają jak przy testach efektów; obiegana dookoła reaguje; trudniej ją
-  przerwać.
-- **Odpowiedz:** „wszystko gra” albo co się różni od tego, co widziałeś w osobnych testach (który boss, co i mniej
-  więcej o której; F8, jeśli coś dziwnego).
+### 10. Devonia: kręcenie młotem (Godfrey zaliczony)
+Godfrey i reszta Devonii przeszły 11.12. Druga poprawka (11.12 wieczór): uderzenie z góry ze złotym ładowaniem (3002)
+dokleja się po innych ciosach rzadziej (20% zamiast 28–35%), a kręcenie młotem z bliska losuje się częściej.
+- **Uruchom:** `GRACZ\uruchom\normal.bat`. Bossy wracają po Ctrl+Alt+9.
+- **Zrób:** jedna walka z Devonią na dachu Sena, zwykły dystans.
+- **Sprawdź:** kręcenie młotem pojawia się co jakiś czas; nie spada z dachu przy tym ruchu (rusza w Twoją stronę na ok.
+  10 m); uderzenie z góry z falą dalej bywa, tylko rzadziej.
+- **Odpowiedz:** „gra” albo co nie tak (ile razy widziałeś kręcenie, czy spadła).
 
 ### 10b. Ordovis w Darkroot Garden
 Ordovis stoi tam, gdzie zapisałeś pozycję (Ctrl+Alt+7), jako zwykły przeciwnik: bez paska bossa, siła jak u
 przeciwników tego obszaru (ok. 1140 HP zamiast ok. 1400 w Kiln, ciosy ok. 16% słabsze), 2000 dusz.
+Wcześniej go nie było, bo gra czyta Darkroot z innego pliku mapy (wersja z DLC); poprawione.
 - **Uruchom:** `GRACZ\uruchom\normal.bat`; z hitboxami `GRACZ\uruchom\debug.bat`. Teleport na zapisane miejsce:
   Ctrl+Alt+8.
 - **Stoi i walczy:** jest na miejscu, nie zapada się w ziemię, patrzy w stronę, w którą patrzyłeś przy zapisie; reaguje,
@@ -39,7 +38,43 @@ przeciwników tego obszaru (ok. 1140 HP zamiast ok. 1400 w Kiln, ciosy ok. 16% s
 - **Leśni Łowcy (ludzie ok. 37 m dalej):** nie biją się z Ordovisem.
 - **Nie wraca:** zabij go, odpocznij przy ognisku (albo wyjdź z gry i wczytaj): ma go nie być. Ctrl+Alt+9 przywraca go
   do kolejnej próby.
+- **Gdyby znowu go nie było:** stań na miejscu i naciśnij Ctrl+Alt+0 (zapisze w logu przeciwników w pobliżu).
 - **Odpowiedz:** „wszystko gra” albo co jest nie tak (F8, jeśli coś dziwnego).
+
+### 10c. Pierścień Tygla
+Nagroda za Ordovisa: +60 równowagi (poise), energia wraca o 5 na sekundę wolniej. Z Pierścieniem Wilka równowaga
+łącznie +80, kara do energii zostaje. Paczka jest już wdrożona.
+- **Uruchom:** `GRACZ\uruchom\normal.bat`. Zabij Ordovisa. Jeśli zabiłeś go już wcześniej na tym zapisie, wystarczy
+  wejść do Darkroot Garden.
+- **Nagroda:** kilka sekund po śmierci (albo po wczytaniu) pojawia się okienko z pierścieniem. Po odpoczynku, wyjściu
+  z gry i wczytaniu **nie** dostajesz go drugi raz.
+- **Wygląd:** własna ikona (złoty sygnet ze zwiniętym rogiem i bursztynem), nazwa i opis z liczbami; opis mieści się
+  w oknie; inne ikony i opisy wyglądają normalnie.
+- **HUD:** po założeniu widać trzy **czerwone strzałki w dół** (odwrotność zielonych od szybszej energii); po zdjęciu
+  znikają. Z Wilkiem obok nich jest też jego ikona.
+- **Liczby:** na ekranie wyposażenia zapisz „równowagę”: bez pierścieni, z samym Tyglem (+60), z samym Wilkiem (+40),
+  z oboma (+80). Potem zdejmij Wilka: znowu +60.
+- **Po śmierci i teleporcie** z oboma pierścieniami równowaga dalej pokazuje +80.
+- **Energia:** czy z pierścieniem wraca odczuwalnie, ale nie dokuczliwie wolniej?
+- **Odpowiedz:** cztery liczby równowagi, czy strzałki widać, i „reszta gra” albo co jest nie tak.
+
+### 10d. Wstrząs Tygla (nowy cud)
+Nagroda za Devonię. Rzucasz go ruchem Gravelord Sword Dance (zamach i uderzenie ręką w ziemię), a od ziemi rozchodzi
+się złota fala z jej ładowanego ciosu młotem. Wymaga wiary 32, jedno miejsce na czar, 4 użycia, talizman w ręce.
+- **Uruchom:** `GRACZ\uruchom\normal.bat` (zasięg fali widać z hitboxami: `debug.bat`). Zabij Devonię; jeśli na tym
+  zapisie już nie żyje, wystarczy wejść do Sen's Fortress. Zapamiętaj cud przy ognisku.
+- **Dostrajanie (poprawione 11.12 po Twoim zgłoszeniu):** uruchom grę od nowa; zwój, który już masz, powinien być na
+  liście Attune Magic, także gdy to jedyny cud. Zdobywać go drugi raz nie trzeba.
+- **Nagroda:** okienko ze zwojem kilka sekund po śmierci (albo po wczytaniu), tylko raz; nazwa, opis i własna ikona
+  (złote kręgi na ziemi), inne ikony bez zmian.
+- **Efekt:** pomarańczowe światło przy dłoni od podniesienia ręki aż do uderzenia w ziemię (poprawione 11.12: czy nie
+  ma już przerwy ani mrugnięcia, gdy ręka rusza w dół, i czy Gravelord Sword Dance wygląda po staremu); fala rusza w chwili uderzenia ręką w ziemię (nie przed, nie po),
+  leży na ziemi pod postacią (nie wisi w powietrzu), słychać huk. Sprawdź też na schodach albo pochyłości.
+- **Walka:** trafia wrogów dookoła (ok. 3,5 m), przewraca lub mocno zachwiewa; czy obrażenia i 4 użycia są w porządku
+  w porównaniu z Gniewem bogów?
+- **Po staremu:** Gravelord Sword Dance (jeśli go masz), Gniew bogów i ciosy Devonii wyglądają jak dotąd.
+- **Odpowiedz:** „gra” albo co nie tak (fala za wcześnie / za późno, za duża, za mała, za słaba, za mocna, brak
+  dźwięku, zawieszenie). Przy dziwnym zachowaniu F8.
 
 ### 1zk. Lądowanie: pomiar startu biegu po przyziemieniu
 Sam pomiar, w grze nic się nie zmienia. Sprawdzamy, czy po lądowaniu gra każe postaci zacząć od marszu, zanim

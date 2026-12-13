@@ -80,11 +80,16 @@ PORTS = {
         "goal_id": 580000,
         "goal_name": "Crucible580000Battle",
         "chr_sib": "c5800",
+        "reward_lot": 5920,               # MIRACLE["lot"]: Crucible Tremor, given once, by the event, when Devonia dies
+        "reward_flag": 11500881,          # MIRACLE["flag"]
     },
     "c5810": {  # Ordovis, Darkroot Garden: a plain field enemy (no boss bar, no victory banner) that does not respawn
         "label": "Ordovis",
         "field_enemy": True,              # apply_portevent: no trigger region, AI on from the start, no bar / Handle Boss Defeat
-        "map": "m12_00_00_00",
+        "map": "m12_00_00_00",            # event / script name of the block
+        # The game reads Darkroot's MSB from m12_00_00_01.msb (the DLC version of the map; m12_00_00_00.msb is a leftover
+        # and is never loaded: 11.12 Ordovis placed there did not appear, flag 11200880 stayed 0)
+        "msb": "m12_00_00_01",
         # player's saved spot (panel Ctrl+Alt+7, er_engine.log 2026-12-11: 212.99 -10.21 -61.47 angle 3.139); y = floor under
         # the point: model h0041B0 at y -10.17 (probe_kolizja_pod.py)
         "pos": (212.99, -10.17, -61.47),
@@ -100,5 +105,91 @@ PORTS = {
         "goal_id": 581000,
         "goal_name": "Crucible581000Battle",
         "chr_sib": "c5810",
+        "reward_lot": 5810,               # RING["lot"]: given once, by the event, when he dies
+        "reward_flag": 11200881,          # RING["flag"]
+    },
+}
+
+# Ring of the Crucible: Ordovis's reward and the alternative to the Wolf Ring (applied by apply_ring.py).
+# All ids are free in vanilla and in the ports' GameParam / EMEVD (work/analizy/ring_crucible).
+RING = {
+    "accessory": 151,                 # EquipParamAccessory (vanilla ends at 150)
+    "wolf_accessory": 146, "wolf_speffect": 2090,   # template; never written
+    "speffect": 2400,                 # poise + stamina regen of the ring, HUD icon "slower recovery"
+    "speffect_cancel": 2401,          # applied only while both rings are worn
+    "poise": 60,                      # player's spec
+    "stamina_regen": -5,              # points per second, player's spec
+    "wolf_poise": 40,                 # vanilla value of SpEffect 2090
+    "combined_poise": 80,             # total with both rings (player's decision): speffect_cancel = 80 - 60 - 40
+    "lot": 5810, "lot_template": 1160,
+    "flag": 11200881,                 # "ring received", m12_00 group (reset in NG+ together with Ordovis)
+    "common_event": 8750,             # watcher in common.emevd for "both rings worn"
+    "icon": 4044,                     # EquIcon_4044 in menu.drb
+    "icon_rect": (1872, 736, 160, 180),             # empty area of the Icon40 atlas (menu_0.tpf)
+    "sort_id": 42,
+    "hud_icon": 5025,                 # EquIcon_5025: status icon under the stamina bar
+    "hud_rect": (1784, 736, 80, 80),  # also in the empty area of Icon40
+    # FMG text: English everywhere, Polish only in the POLISH folder
+    "name": ("Ring of the Crucible", "Pierścień Tygla"),
+    "summary": ("Poise +60, stamina recovery -5/s", "Równowaga +60, odzyskiwanie energii -5/s"),
+    "description": (
+        "\nA ring of dim gold, coiled like a horn\nthat never ceased to grow.\n\n"
+        "Ordovis, a knight from a land unknown to\nthe gods, kept the memory of the Crucible,\n"
+        "where man, beast and dragon were not yet\nparted by the First Flame.\n\n"
+        "Poise +60\nStamina recovery -5 per second\nWith the Wolf Ring: poise +80 in total",
+        "\nPierścień z matowego złota, zwinięty jak\nróg, który nigdy nie przestał rosnąć.\n\n"
+        "Ordovis, rycerz z krainy nieznanej bogom,\nstrzegł pamięci Tygla, w którym człowieka,\n"
+        "bestii i smoka nie rozdzielił jeszcze\nPierwszy Płomień.\n\n"
+        "Równowaga +60\nOdzyskiwanie energii -5 na sekundę\nZ Pierścieniem Wilka łącznie: równowaga +80",
+    ),
+}
+
+# Crucible Tremor: Devonia's reward, a new miracle (applied by apply_cud.py). All ids are free in vanilla and in the ports'
+# GameParam / EMEVD / SfxBnd (work/analizy/devonia_cud). Balance numbers are design choices (guesses, not Elden Ring
+# data), set against Wrath of the Gods (faith 28, 3 uses, 280 magic, radius 4.0, poise damage 20).
+MIRACLE = {
+    "magic": 5920,                    # Magic and EquipParamGoods id (a spell scroll is a goods row with the same id)
+    "magic_template": 5100,           # Gravelord Sword Dance: casting motion type 16; never written
+    # The "Attune Magic" list is not built from the inventory: the exe (0x1406f9000) walks ShopLineupParam rows with
+    # shopType 2 / equipType 4 and lists a spell when the player owns the goods named by the row's material set.
+    "shop": 10067, "shop_template": 10053,          # free id inside the vanilla block; template = Gravelord Sword Dance's row
+    "bullet": 12900, "bullet_template": 10100,      # Wrath of the Gods; Magic.refId is s16, so the bullet id must stay low
+    "atk": 592000, "atk_template": 19010,           # Wrath of the Gods
+    "lot": 5920, "lot_template": 1160,
+    "flag": 11500881,                 # "miracle received", m15_00 group (reset in NG+ together with Devonia)
+    "faith": 32, "uses": 4, "slots": 1,
+    "damage_magic": 240, "damage_stamina": 140,
+    "poise_damage": 55,               # the value of Devonia's own wave (AtkParam_Npc 580015)
+    "radius_start": 1.4, "radius_end": 3.5, "spread_time": 0.28, "life": 0.30,   # Devonia's: 1.6 -> 4.0, 0.28, 0.30
+    "wave_ffx": 200000201, "wave_binder_id": 1361, "wave_scale": 0.875,          # = 3.5 / 4.0
+    "wave_sound": 8000,               # the sound of Wrath of the Gods (FFX 20176); Devonia's comes from her own bank
+    # Cast glow (FFX 20000 + variation): Heal's light gathering at the hand (vanilla 20070), tinted from its gold to the
+    # orange of Devonia's charge. Her own charge glow is shaped for a hammer (flames along its length, swing trails) and
+    # looked like a missing weapon in game (player, 2026-12-11). Tint = (green, blue) factors; size 1.2 is a guess.
+    "cast_sfx_variation": 96, "cast_ffx": 20096, "cast_binder_id": 1362, "cast_source": 20070,
+    "cast_scale": 1.2, "cast_tint": (0.76, 0.38),
+    # The casting effect dies with the start clip (6215 / 6315). TAE 114 type 201 is the engine's second casting channel
+    # (FFX 20100 + variation): the release clips get it, so the light stays until the hand hits the ground. The clips are
+    # shared with the Gravelord Dances, whose variations 45 / 46 have no 201xx effect, so they look as before.
+    "release_ffx": 20196, "release_binder_id": 1363, "release_type": 201,
+    "release_clips": {6415: 6215, 6515: 6315},      # release clip: start clip whose 114 event gives the hand dummy
+    "release_end": 0.77,                            # the cast (TAE 64) fires at 0.73
+    "icon": 3073,                     # EquIcon_3073 in menu.drb
+    "icon_rect": (166, 1106, 160, 180),             # free cell of the Icon30 atlas (menu_0.tpf)
+    "magic_sort_id": 3218, "goods_sort_id": 3057,
+    # FMG text: (English, used everywhere; Polish, only in the POLISH folder)
+    "text": {
+        "name": ("Crucible Tremor", "Wstrząs Tygla"),
+        "item_name": ("Miracle: Crucible Tremor", "Cud: Wstrząs Tygla"),
+        "summary": ("Golden wave bursts from the struck earth", "Złota fala wyrywa się z uderzonej ziemi"),
+        "item_summary": ("Spell scroll for attuning miracle", "Zwój dostrojenia do cudów"),
+        "description": (
+            "Miracle of the Knights of the Crucible.\nDrive faith into the earth to raise a\ngolden quake all around.\n\n"
+            "Before the First Flame brought disparity,\nman, beast and dragon were one in the\nCrucible. Devonia's hammer remembered\n"
+            "that age, and so does the ground.",
+            "Cud rycerzy Tygla.\nWbij wiarę w ziemię, a wokół zerwie się\nzłoty wstrząs.\n\n"
+            "Nim Pierwszy Płomień przyniósł różnicę,\nczłowiek, bestia i smok byli w Tyglu\njednością. Młot Devonii pamiętał\n"
+            "tamtą epokę, a ziemia pamięta ją wciąż.",
+        ),
     },
 }

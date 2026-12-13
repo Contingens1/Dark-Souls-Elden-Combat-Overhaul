@@ -15,6 +15,8 @@ One event `event_base`, started from event 0 (2000[0], like tools/gwyn_event.py)
 No fog gate, no music change (field boss, version 1). Aborts if the event id is already in the script.
 A port with `field_enemy` (Ordovis) gets only the "stays dead" part: skip if not defeated / disable + death / end,
 then wait until dead and set the flag (no trigger, AI untouched, no bar, no Handle Boss Defeat).
+With `reward_lot` / `reward_flag` the item lot is awarded once after the kill (also on a later load if the enemy is
+already dead and the reward was never received).
 
   python -B tools\\porty\\apply_portevent.py --port c4720 --in <vanilla m15_01 emevd> --out <emevd>
 """
@@ -38,17 +40,31 @@ def ins(sf, bank: int, iid: int, data: bytes):
     return sf.EMEVD.Instruction(bank, iid, net_bytes(data))
 
 
+def reward_once(sf, add, lot: int, got: int):
+    """4 instructions. Skipped once the "received" flag is on; the flag is also set here so a reload cannot repeat it."""
+    add(ins(sf, 1003, 1, struct.pack("<BBBxi", 3, 1, 0, got)))                    # SKIP IF reward flag ON
+    add(ins(sf, 1001, 0, struct.pack("<f", 3.0)))                                 # Wait: death animation / map load
+    add(ins(sf, 2003, 4, struct.pack("<i", lot)))                                 # Award Item Lot (straight to the inventory)
+    add(ins(sf, 2003, 2, struct.pack("<iBxxx", got, 1)))                          # Set Event Flag: reward received
+
+
 def build_field_enemy_event(sf, s: dict):
     """Plain field enemy (Ordovis): no trigger, no boss bar, no victory banner; it only stays dead after the kill."""
     ent, flag = s["entity"], s["flag_defeated"]
+    lot, got = s.get("reward_lot"), s.get("reward_flag")
     ev = sf.EMEVD.Event(int(s["event_base"]), sf.EMEVD.Event.RestBehaviorType.Default)
     add = ev.Instructions.Add
-    add(ins(sf, 1003, 1, struct.pack("<BBBxi", 3, 0, 0, flag)))                  # SKIP IF defeated flag OFF: the lines below
+
+    add(ins(sf, 1003, 1, struct.pack("<BBBxi", 7 if lot else 3, 0, 0, flag)))    # SKIP IF defeated flag OFF: the lines below
     add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 0)))                          # Change Character Enable State: disabled
     add(ins(sf, 2004, 4, struct.pack("<iBxxx", ent, 0)))                          # Force Character Death, no souls
+    if lot:
+        reward_once(sf, add, lot, got)                                            # killed before the reward existed / quit during the wait
     add(ins(sf, 1000, 4, struct.pack("<Bxxx", 0)))                                # END Unconditionally
     add(ins(sf, 4, 0, struct.pack("<bxxxiBxxx", 0, ent, 1)))                      # IF Character Dead (main group)
     add(ins(sf, 2003, 2, struct.pack("<iBxxx", flag, 1)))                         # Set Event Flag: defeated ON
+    if lot:
+        reward_once(sf, add, lot, got)
     return ev
 
 
@@ -73,12 +89,15 @@ def build_event(sf, s: dict):
             add(ins(sf, 2006, 2, struct.pack("<i", w["sfx_entity"])))             # Spawn Map SFX
 
     sup = list(s.get("suppress_entities", []))
+    lot, got = s.get("reward_lot"), s.get("reward_flag")
     walls_off(0)                                                                  # the light wall exists only during the fight; gone at once on load
-    add(ins(sf, 1003, 1, struct.pack("<BBBxi", 3 + len(sup), 0, 0, flag)))        # SKIP IF defeated flag OFF: the lines below
+    add(ins(sf, 1003, 1, struct.pack("<BBBxi", 3 + len(sup) + (4 if lot else 0), 0, 0, flag)))  # SKIP IF defeated flag OFF: the lines below
     add(ins(sf, 2004, 5, struct.pack("<iBxxx", ent, 0)))                          # Change Character Enable State: disabled
     add(ins(sf, 2004, 4, struct.pack("<iBxxx", ent, 0)))                          # Force Character Death, no souls
     for e2 in sup:
         add(ins(sf, 2004, 5, struct.pack("<iBxxx", e2, 1)))                       # defeated already: the suppressed enemies are back
+    if lot:
+        reward_once(sf, add, lot, got)                                            # killed before the reward existed / quit during the wait
     add(ins(sf, 1000, 4, struct.pack("<Bxxx", 0)))                                # END Unconditionally
     for e2 in sup:
         add(ins(sf, 2004, 5, struct.pack("<iBxxx", e2, 0)))                       # suppressed (the pot thrower) until the boss is dead
@@ -108,6 +127,8 @@ def build_event(sf, s: dict):
     walls_off()
     for e2 in sup:
         add(ins(sf, 2004, 5, struct.pack("<iBxxx", e2, 1)))                       # back after the victory
+    if lot:
+        reward_once(sf, add, lot, got)
     return ev
 
 

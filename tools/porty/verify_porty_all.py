@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from porty_common import REPO, ensure_soulstruct, load_soulsformats, open_param, read_binder, read_file, row_cells  # noqa: E402
-from porty_m15 import PORTS  # noqa: E402
+from porty_m15 import MIRACLE, PORTS, RING  # noqa: E402
 
 VAN = Path(r"F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED")
 fails = 0
@@ -28,6 +28,88 @@ def chk(ok: bool, msg: str) -> None:
 
 def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:12]
+
+
+def check_ring(sf, st: Path, gp) -> None:
+    r = RING
+
+    def table(g, pname, dname):
+        return {int(x.ID): row_cells(x) for x in open_param(sf, g, pname, dname)[1].Rows}
+
+    van = read_binder(sf.BND3, str(VAN / r"param\GameParam\GameParam.parambnd.dcx"))
+    acc, spe, lot = table(gp, "EquipParamAccessory", "EquipParamAccessory"), table(gp, "SpEffectParam", "SpEffect"), table(gp, "ItemLotParam", "ItemLotParam")
+    chk(acc[r["accessory"]]["refId"] == str(r["speffect"]) and acc[r["accessory"]]["iconId"] == str(r["icon"]), "ring: accessory row")
+    chk(spe[r["speffect"]]["changeSuperArmorPoint"] == "60" and spe[r["speffect"]]["staminaRecoverChangeSpeed"] == "-5", "ring: +60 poise, -5 stamina regen")
+    chk(spe[r["speffect_cancel"]]["changeSuperArmorPoint"] == "-20" and spe[r["speffect_cancel"]]["staminaRecoverChangeSpeed"] == "0", "ring: both rings = +80 (cancel effect -20 poise only)")
+    chk(acc[146] == table(van, "EquipParamAccessory", "EquipParamAccessory")[146]
+        and spe[r["wolf_speffect"]] == table(van, "SpEffectParam", "SpEffect")[r["wolf_speffect"]], "ring: Wolf Ring rows identical to vanilla")
+    chk(lot[r["lot"]]["lotItemId01"] == str(r["accessory"]) and lot[r["lot"]]["getItemFlagId"] == str(r["flag"])
+        and r["lot"] - 1 not in lot and r["lot"] + 1 not in lot, "ring: item lot, no neighbouring lot ids")
+    ce = read_file(sf.EMEVD, str(st / r"event\common.emevd.dcx"))
+    ve = read_file(sf.EMEVD, str(VAN / r"event\common.emevd.dcx"))
+    chk(ce.Events.Count == ve.Events.Count + 1 and any(int(e.ID) == r["common_event"] for e in ce.Events), "ring: one new common event")
+    for lang, k in (("ENGLISH", 0), ("POLISH", 1)):
+        b = read_binder(sf.BND3, str(st / rf"msg\{lang}\item.msgbnd.dcx"))
+        txt = {int(f.ID): {int(e.ID): str(e.Text) for e in read_file(sf.FMG, f.Bytes).Entries} for f in b.Files if int(f.ID) in (13, 23, 27, 109, 112, 113)}
+        chk(all(txt[i].get(r["accessory"]) == r[key][k] for ids, key in (((13, 113), "name"), ((23, 112), "summary"), ((27, 109), "description")) for i in ids)
+            and all(146 in t for t in txt.values()), f"ring: {lang} texts")
+    drb = sf.DRB.Read(str(st / r"menu\menu.drb.dcx"), sf.DRB.DRBVersion.DarkSoulsRemastered)
+    chk(any(o.Name == f"EquIcon_{r['icon']}" for d in drb.Dlgs if d.Name == "Icon" for o in d.Dlgos), "ring: icon sprite in menu.drb")
+    chk((st / r"menu\menu_0.tpf.dcx").exists(), "ring: icon atlas present")
+    chk(spe[r["speffect"]]["iconId"] == str(r["hud_icon"])
+        and any(o.Name == f"EquIcon_{r['hud_icon']}" for d in drb.Dlgs if d.Name == "Icon" for o in d.Dlgos), "ring: HUD icon of the stamina penalty")
+
+
+def check_miracle(sf, st: Path, gp) -> None:
+    import ntpath
+    m = MIRACLE
+
+    def table(g, pname, dname):
+        return {int(x.ID): row_cells(x) for x in open_param(sf, g, pname, dname)[1].Rows}
+
+    van = read_binder(sf.BND3, str(VAN / r"param\GameParam\GameParam.parambnd.dcx"))
+    mag, goods = table(gp, "Magic", "MagicParam"), table(gp, "EquipParamGoods", "EquipParamGoods")
+    bul, atk, lot = table(gp, "Bullet", "BulletParam"), table(gp, "AtkParam_Pc", "AtkParam"), table(gp, "ItemLotParam", "ItemLotParam")
+    row = mag[m["magic"]]
+    chk(row["refId"] == str(m["bullet"]) and row["refType"] == mag[m["magic_template"]]["refType"] == "16"
+        and row["requirementFaith"] == str(m["faith"]) and row["maxQuantity"] == str(m["uses"]), "miracle: Magic row (Gravelord casting motion, faith, uses)")
+    chk(goods[m["magic"]]["magicId"] == str(m["magic"]) and goods[m["magic"]]["compTrophySedId"] == "-1", "miracle: scroll item, not part of the miracle achievement")
+    chk(bul[m["bullet"]]["atkId_Bullet"] == str(m["atk"]) and bul[m["bullet"]]["FollowType"] == "2"
+        and atk[m["atk"]]["atkMag"] == str(m["damage_magic"]), "miracle: wave bullet at the caster's feet + damage row")
+    chk(lot[m["lot"]]["lotItemId01"] == str(m["magic"]) and lot[m["lot"]]["getItemFlagId"] == str(m["flag"])
+        and m["lot"] + 1 not in lot, "miracle: item lot")
+    shop, mtrl = table(gp, "ShopLineupParam", "ShopLineupParam"), table(gp, "EquipMtrlSetParam", "EquipMtrlSetParam")
+    attune = {mtrl[int(r["mtrlId"])]["materialId01"] for r in shop.values() if r["shopType"] == "2" and r["equipType"] == "4"}
+    spells = {str(i) for i, r in goods.items() if r["goodsType"] == "5"}
+    chk(str(m["magic"]) in spells and spells <= attune and shop[m["shop"]]["equipId"] == str(m["magic"]),
+        "miracle: every spell scroll (the new one too) is on the bonfire attunement list")
+    vm, vb, va = table(van, "Magic", "MagicParam"), table(van, "Bullet", "BulletParam"), table(van, "AtkParam_Pc", "AtkParam")
+    chk(all(mag[i] == vm[i] for i in (5100, 5110, 5310)) and all(bul[i] == vb[i] for i in (6400, 6410, 6500, 6510, m["bullet_template"]))
+        and all(atk[i] == va[i] for i in (12000, m["atk_template"])), "miracle: Gravelord Dances and Wrath of the Gods rows identical to vanilla")
+    b = read_binder(sf.BND3, str(st / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"))
+    names = {ntpath.basename(str(f.Name)).lower(): int(f.ID) for f in b.Files}
+    chk(names.get(f"f{m['wave_ffx']}.ffx") == m["wave_binder_id"] and names.get(f"f00{m['cast_ffx']}.ffx") == m["cast_binder_id"]
+        and "f200000004.ffx" in names and "f200000002.ffx" in names, "miracle: new effects present, Devonia's kept")
+    # the second half of the hand glow lives in the main mod's player anibnd (apply_cud.py tae), not in the stage
+    ab = read_binder(sf.BND3, str(REPO / r"dist\mods\c0000_er_engine\files\chr\c0000.anibnd.dcx"))
+    tae = read_file(sf.TAE, next(f.Bytes for f in ab.Files if ntpath.basename(str(f.Name)).lower() == "a00.tae"))
+    kinds = {int(x.ID): [struct.unpack_from("<i", bytes(e.GetParameterBytes(False)))[0] for e in x.Events if int(e.Type) == 114]
+             for x in tae.Animations if int(x.ID) in m["release_clips"]}
+    chk(all(m["release_type"] in kinds.get(c, []) for c in m["release_clips"])
+        and names.get(f"f00{m['release_ffx']}.ffx") == m["release_binder_id"] and not {"f0020145.ffx", "f0020146.ffx"} & set(names),
+        "miracle: hand glow through the release clips, nothing added to the Gravelord Dances (run apply_cud.py tae if FAIL)")
+    for lang, k in (("ENGLISH", 0), ("POLISH", 1)):
+        tb =read_binder(sf.BND3, str(st / rf"msg\{lang}\item.msgbnd.dcx"))
+        txt = {int(f.ID): {int(e.ID): str(e.Text) for e in read_file(sf.FMG, f.Bytes).Entries} for f in tb.Files if int(f.ID) in (10, 14, 29)}
+        chk(all(txt[i].get(m["magic"]) == m["text"][key][k] for i, key in ((10, "item_name"), (14, "name"), (29, "description"))), f"miracle: {lang} texts")
+    drb = sf.DRB.Read(str(st / r"menu\menu.drb.dcx"), sf.DRB.DRBVersion.DarkSoulsRemastered)
+    icons = {str(o.Name) for d in drb.Dlgs if d.Name == "Icon" for o in d.Dlgos}
+    chk({f"EquIcon_{m['icon']}", f"EquIcon_{RING['icon']}"} <= icons, "miracle: icon sprite in menu.drb (next to the ring's)")
+    s = PORTS["c5800"]
+    ev = read_file(sf.EMEVD, str(st / rf"event\{s['map']}.emevd.dcx"))
+    mine = next(e for e in ev.Events if int(e.ID) == s["event_base"])
+    lots = [struct.unpack("<i", bytes(i.ArgData))[0] for i in mine.Instructions if (int(i.Bank), int(i.ID)) == (2003, 4)]
+    chk(lots == [m["lot"]] * 2 and s["reward_flag"] == m["flag"], "miracle: Devonia's event awards it after the kill and on a later load")
 
 
 def main() -> int:
@@ -68,8 +150,9 @@ def main() -> int:
 
     for port, s in PORTS.items():
         m = s["map"]
-        v = read_file(sf.MSB1, str(VAN / rf"map\MapStudio\{m}.msb"))
-        n = read_file(sf.MSB1, str(st / rf"map\MapStudio\{m}.msb"))
+        ms = s.get("msb", m)  # Darkroot: the game loads m12_00_00_01.msb
+        v = read_file(sf.MSB1, str(VAN / rf"map\MapStudio\{ms}.msb"))
+        n = read_file(sf.MSB1, str(st / rf"map\MapStudio\{ms}.msb"))
         e = [x for x in n.Parts.Enemies if str(x.Name) == f"{port}_0000"]
         chk(len(e) == 1 and n.Parts.Enemies.Count == v.Parts.Enemies.Count + 1, f"{m}: exactly one new enemy {port}_0000")
         if e:
@@ -94,10 +177,15 @@ def main() -> int:
         chk(c0n.Instructions.Count == c0v.Instructions.Count + 1, f"{m}: event 0 gained exactly one init")
         if ev and s.get("field_enemy"):
             ins_ = [(int(i.Bank), int(i.ID), bytes(i.ArgData)) for i in ev[0].Instructions]
-            chk([(b, i) for b, i, _ in ins_] == [(1003, 1), (2004, 5), (2004, 4), (1000, 4), (4, 0), (2003, 2)],
-                f"{m}: field enemy event = skip / disable / death / end / wait dead / set flag (no trigger, no bar)")
-            chk(struct.unpack_from("<i", ins_[0][2], 4)[0] == s["flag_defeated"] and struct.unpack_from("<i", ins_[5][2])[0] == s["flag_defeated"]
-                and struct.unpack_from("<i", ins_[4][2], 4)[0] == s["entity"], f"{m}: defeated flag {s['flag_defeated']} and entity {s['entity']}")
+            rew = [(1003, 1), (1001, 0), (2003, 4), (2003, 2)] if s.get("reward_lot") else []
+            want = [(1003, 1), (2004, 5), (2004, 4), *rew, (1000, 4), (4, 0), (2003, 2), *rew]
+            chk([(b, i) for b, i, _ in ins_] == want, f"{m}: field enemy event = stays dead + one-time reward (no trigger, no bar)")
+            dead = [(i, a) for b, i, a in ins_ if b == 4]
+            chk(struct.unpack_from("<i", ins_[0][2], 4)[0] == s["flag_defeated"] and len(dead) == 1
+                and struct.unpack_from("<i", dead[0][1], 4)[0] == s["entity"], f"{m}: defeated flag {s['flag_defeated']} and entity {s['entity']}")
+            if rew:
+                lots = [struct.unpack("<i", a)[0] for b, i, a in ins_ if (b, i) == (2003, 4)]
+                chk(lots == [s["reward_lot"]] * 2, f"{m}: reward lot {s['reward_lot']} after the kill and on a later load")
         elif ev:
             def find(bank, iid):
                 return [bytes(i.ArgData) for i in ev[0].Instructions if int(i.Bank) == bank and int(i.ID) == iid]
@@ -146,6 +234,8 @@ def main() -> int:
                 key = "name_text_pl" if lang == "POLISH" else "name_text"
                 ok &= ids.get(4720) == PORTS["c4720"][key] and ids.get(5800) == PORTS["c5800"][key] and all(ids.get(k) == v for k, v in van[int(f.ID)].items())
         chk(ok, f"msg {lang}: names added, Gwyn's untouched")
+    check_ring(sf, st, gp)
+    check_miracle(sf, st, gp)
     print(f"\nRESULT: {'ALL_CHECKS_PASSED' if not fails else str(fails) + ' FAIL'}")
     return 1 if fails else 0
 

@@ -5,6 +5,19 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 
 ## Opisy testów czekających (6, 1zc, 1za, 1zb, 1y, 1z, 1s, L, Gwyn, Centipede, Linux)
 
+10d. **Wstrząs Tygla (11.12), nieprzetestowany w grze.** Spec `MIRACLE` w `tools\porty\porty_m15.py`, kroki
+`apply_cud.py`. Magic / Goods 5920 (typ ruchu 16: a00 6215/6315, rzut TAE 64 w 6415/6515 przy 0,73 s), Bullet 12900,
+AtkParam_Pc 592000, lot 5920, flaga 11500881, FFX 200000201 i 20096 (sfxVariationId 96), ikona `EquIcon_3073`.
+Niesprawdzone: `FollowType 2` jako pozycja fali (przy fali w złym miejscu: carrier na wzór Bullet 6400), dźwięk
+SoundID 8000, wielkość poświaty (`cast_scale`), balans (liczby projektowe, nie z ER). Przy wyłączonych bossach w
+wydaniu cud działa bez efektów (CommonEffects jest w module bossów).
+
+10c. **Pierścień Tygla (11.12).** Spec `RING` w `tools\porty\porty_m15.py`, kroki `apply_ring.py`. Akcesorium 151,
+SpEffect 2400 (+60 / −5, ikona HUD 5025) i 2401 (−20, nakładany zdarzeniem 8750 w `common.emevd`, gdy są 2400 i 2090),
+lot 5810, flaga otrzymania 11200881, ikona `EquIcon_4044`. Z oboma: +100 = zdarzenie nie działa albo ekran nie liczy
+efektu ze zdarzenia (sprawdzić zachwianiem w walce); +40 = silnik sam nie sumuje efektów o stateInfo 155 i zdarzenie
+trzeba przerobić.
+
 10b. **Ordovis c5810 w Darkroot (11.12).** Wpis `c5810` w `tools\porty\porty_m15.py` (m12_00, (212,99, −10,17, −61,47),
 rot 179,85°, kolizja `h0041B0` z `probe_kolizja_pod.py`, entity 1200880, zdarzenie / flaga 11200880). Zdarzenie
 `field_enemy` w `apply_portevent.py`: skip gdy flaga OFF / wyłącz + śmierć bez dusz / koniec, potem IF dead → flaga.

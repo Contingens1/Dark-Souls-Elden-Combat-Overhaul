@@ -67,7 +67,7 @@ $testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bos
 # + Ordovis (c5810 chrbnd/anibnd, frpg_c5810 fev/fsb/itl, m12_00 msb/luabnd/emevd; field enemy in Darkroot), 39 -> 47 files.
 $devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_porty'
 # Stray Demon adds c2230.anibnd and shares the existing map and GameParam binders.
-$portFileCount = 47
+$portFileCount = 50
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
 $DllSource = (Resolve-Path $DllSource).Path
@@ -169,10 +169,23 @@ $portFiles = @(Get-ChildItem $devPorts -Recurse -File | ForEach-Object { $_.Full
 if ($portFiles.Count -ne $portFileCount) { throw "files_porty holds $($portFiles.Count) files, expected $portFileCount (verify_porty_all.py lists them)." }
 foreach ($f in $portFiles) {
     if ($f -eq 'param\GameParam\GameParam.parambnd.dcx') { continue }
+    if ($f -eq 'menu\menu.drb.dcx') { continue }   # the release menu (version label) gets the icon sprite below
     if ((Test-Path "$bos\$f") -or (Test-Path "$mov\$f")) { throw "Port file would overwrite a mod file: $f" }
-    New-Item -ItemType Directory -Force (Split-Path "$bos\$f") | Out-Null
-    Copy-Item "$devPorts\$f" "$bos\$f" -Force
+    # Ring of the Crucible stays in the save, so its texts, icon and no-stacking event load in every preset (movement module)
+    $dst = if ($f -like 'msg\*' -or $f -eq 'menu\menu_0.tpf.dcx' -or $f -eq 'event\common.emevd.dcx') { "$mov\$f" } else { "$bos\$f" }
+    New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
+    Copy-Item "$devPorts\$f" $dst -Force
 }
+& python -B "$root\tools\porty\apply_ring.py" menu --in $releaseMenu --out $releaseMenu
+if ($LASTEXITCODE -ne 0) { throw 'apply_ring.py menu failed.' }
+& python -B "$root\tools\porty\apply_ring.py" gameparam --in "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx"
+if ($LASTEXITCODE -ne 0) { throw 'apply_ring.py gameparam (cam_er) failed.' }
+# Crucible Tremor (Devonia's miracle) also stays in the save: its icon sprite and rows in every preset, like the ring.
+# Its two effects ship in the boss module's CommonEffects only (with bosses off the miracle works but is invisible).
+& python -B "$root\tools\porty\apply_cud.py" menu --in $releaseMenu --out $releaseMenu
+if ($LASTEXITCODE -ne 0) { throw 'apply_cud.py menu failed.' }
+& python -B "$root\tools\porty\apply_cud.py" gameparam --in "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx"
+if ($LASTEXITCODE -ne 0) { throw 'apply_cud.py gameparam (cam_er) failed.' }
 # Player files with the game's Estus / jump (built from files\movement\chr, so they follow every movement change).
 & python "$root\tools\make_original_variants.py" --mod-chr "$mov\chr" --out "$out\files\player"
 if ($LASTEXITCODE -ne 0) { throw 'tools\make_original_variants.py failed.' }

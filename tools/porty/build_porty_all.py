@@ -17,7 +17,9 @@ m18 spawn of Devonia / Godfrey (they stand on m15 maps now):
   m15_01    : msb (Godfrey + start region), luabnd (goal 472000), emevd (boss event)
   m15_00    : msb (Devonia + start region), luabnd (goal 580000), emevd (boss event)
   luabnd    : apply_goal_constants.py on m18 / m15_01 / m15_00 (defines each boss's GOAL_* constant)
-  msg       : NPC_name FMG entries for the boss bar in every language
+  msg       : NPC_name FMG entries for the boss bar in every language; Ring of the Crucible texts
+  ring      : apply_ring.py: GameParam rows, event\\common.emevd, menu\\menu_0.tpf + menu.drb (icon)
+  miracle   : apply_cud.py on top of the ring step: GameParam rows, two effects in CommonEffects, menu icon, texts
   m18_01    : Asylum Demon (tools\\porty\\asylum): luabnd (battle AI 223200), c2232.anibnd (archived attacks + dust
               events retargeted), FRPG_SfxBnd_m18_01 (four scaled dust clones, FFX 200009237-200009240)
               Stray Demon: mixed battle AI 223000 in the same binder, c2230.anibnd and matching GameParam rows
@@ -129,10 +131,25 @@ def main() -> int:
         py(sc / "apply_balans.py", "--in", t / "gp7.dcx", "--out", gpo, "--src", t / "gp7.dcx",
            "--souls-c4720", 30000, "--souls-c5800", 15000)  # player decision 12-07: Godfrey 30k, Devonia 15k
 
+    print("== Ring of the Crucible (Ordovis's reward): rows, no-stacking event, icon")
+    ring = sc / "apply_ring.py"
+    py(ring, "gameparam", "--in", gpo, "--out", gpo)
+    py(ring, "event", "--in", VAN / r"event\common.emevd.dcx", "--out", out / r"event\common.emevd.dcx")
+    py(ring, "atlas", "--in", VAN / r"menu\menu_0.tpf.dcx", "--out", out / r"menu\menu_0.tpf.dcx")
+    py(ring, "menu", "--in", VAN / r"menu\menu.drb.dcx", "--out", out / r"menu\menu.drb.dcx")
+
+    print("== Crucible Tremor (Devonia's reward): rows, effects derived from her wave and charge, icon")
+    cud = sc / "apply_cud.py"
+    py(cud, "gameparam", "--in", gpo, "--out", gpo)
+    py(cud, "sfx", "--in", so, "--out", so, "--work", t / "cud_ffx")
+    py(cud, "atlas", "--in", out / r"menu\menu_0.tpf.dcx", "--drb", VAN / r"menu\menu.drb.dcx", "--out", out / r"menu\menu_0.tpf.dcx")
+    py(cud, "menu", "--in", out / r"menu\menu.drb.dcx", "--out", out / r"menu\menu.drb.dcx")
+
     print("== port maps (m15_01, m15_00, m12_00)")
     for port, s in PORTS.items():
         m = s["map"]
-        for sub, name, tool, vname in (("map\\MapStudio", f"{m}.msb", "apply_portmsb.py", f"map\\MapStudio\\{m}.msb"),
+        ms = s.get("msb", m)  # Darkroot: the game loads m12_00_00_01.msb
+        for sub, name, tool, vname in (("map\\MapStudio", f"{ms}.msb", "apply_portmsb.py", f"map\\MapStudio\\{ms}.msb"),
                                        ("script", f"{m}.luabnd.dcx", "apply_portai.py", f"script\\{m}.luabnd.dcx"),
                                        ("event", f"{m}.emevd.dcx", "apply_portevent.py", f"event\\{m}.emevd.dcx")):
             dst = out / sub / name
@@ -145,6 +162,9 @@ def main() -> int:
         py(sc / "apply_goal_constants.py", "--in", lb, "--out", lb)
     print("== msg (boss bar names)")
     py(sc / "apply_portnames.py", "--out", out)
+    for f in sorted((out / "msg").glob("*/item.msgbnd.dcx")):
+        py(sc / "apply_ring.py", "msg", "--lang", f.parent.name, "--in", f, "--out", f)
+        py(sc / "apply_cud.py", "msg", "--lang", f.parent.name, "--in", f, "--out", f)
 
     print("== Asylum Demon (c2232 / m18_01): stage 1 AI + archived attacks, then the accepted dust (25% / 40%)")
     # Inputs outside the repo / git-ignored: the archived boss_asylum_test mod and the local ER-combo battle lua.
