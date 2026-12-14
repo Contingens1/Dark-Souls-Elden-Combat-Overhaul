@@ -4,6 +4,8 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 14.12, **21 (panel testowy: napisy i menu klawiszy):** działa; gracz przestawił klawisze w menu na same cyfry i przyjął je jako domyślne, dźwięk domyślnie wyłączony.
+  Bez oceny: czy przy otwartym menu klawisze sterują też postacią.
 - 13.12, **1fs (Firesage, zestaw maga z kosturem, 4 rundy):** hitboxy się pokazują, wybuch wokół bossa jest dobry (gracz).
   Dalej według uwag testerów. Boss jest w osobnej paczce testowej, nie w zwykłym zestawie ani w wydaniu.
 - 13.12, **13 (cutscenka na moście, Drake Sword):** miecz przychodzi. Puści stoją na moście, ale prawie nie widać, jak padają;

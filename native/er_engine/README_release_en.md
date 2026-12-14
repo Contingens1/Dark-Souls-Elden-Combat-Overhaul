@@ -79,7 +79,7 @@ Test version (pre-release).
 - **Passing through walls at the start of a jump** is now a switch and is **off** by default. A jump started right at a wall went through it (also through closed doors and boss fog). Whoever wants it for skips switches it on in `Setup.bat`.
 - **Tab "Inne mody"** (other mods) — add the folder of a graphics mod (or another Mod Engine 2 mod) or its DLL and the game loads it together with this mod. The tool shows whether both mods change the same files; then the game takes them from this mod. Graphics mods (textures, models) usually share no files with this mod.
 - The mod files are now in the folders `files\movement` (movement), `files\bosses` (bosses), `files\params` and `files\player` (variants for the "restore" boxes).
-- **Test panel** for the log mode (`Launch_with_logs.bat`): Ctrl+Alt+digit shortcuts, off by default. See "Reporting bugs".
+- **Test panel** for the log mode (`Launch_with_logs.bat`): keys 0–9 and a key menu (`Home`), off by default. See "Reporting bugs".
 - **Three enemies from Elden Ring** *(in testing)*: Kaiden (Kiln of the First Flame), Gwynfrey, Champion of Another Age (Anor Londo, the passage to the elevator) and Devonia, Knight of the Crucible (the roof of Sen's Fortress). They belong to the Normal variant together with the other reworked bosses. See "Bosses in testing".
 - **Hangs in boss fights fixed.** After a roll while locked on, the character could stand still despite a held stick, most often in a boss fight. Cause: the roll left the character facing away from or sideways to the target, the game started a turn in place, and the end of that turn cleared movement. Now after the roll the character turns to face the target by itself. Turn rate: `LockOnRollFaceTarget` in `[Roll]` (degrees per second, `0` = off).
 - **Jump closer to Elden Ring:** the character crouches before take-off, and the height and course of the flight (about 1.15 m, a short hang at the top, then the fall) follow the Elden Ring jump animation. Landing and hitting a low ceiling are detected from the character's actual motion.
@@ -130,16 +130,17 @@ The log holds only game events (animations, buttons, character positions), no pe
 
 Shortcuts for quick checks in the game. Off by default: turn it on in `bin\er_engine.ini`, section `[Debug]`, `Panel=1`. **Warning:** no-death, one-hit kills and the arena reset change your save (e.g. a defeated boss comes back). Best use the panel on a separate character.
 
-All shortcuts are **Ctrl+Alt+digit** with the game window active. The panel has no screen; it confirms with a sound: high = on or done, low = off, long very low = failed.
+It works with the game window active and shows the result in the top right corner of the screen (the text is in Polish for now). **`Home`** opens a menu where you can change every key (saved in `bin\er_panel.ini`; with a file from an older version, unchanged Ctrl+Alt shortcuts move to the new ones). Sounds are off by default (`Sounds=1` in the same file turns them on).
 
 | Shortcut | What it does |
 |---|---|
-| Ctrl+Alt+1 | fly through walls (noclip); `PageUp` up, `PageDown` down, `Home` faster, `End` slower |
-| Ctrl+Alt+3 / 4 | the character does not die / every hit kills |
-| Ctrl+Alt+5 / 6 | enemies stand still / enemies do not attack |
-| Ctrl+Alt+7 / 8 | save the position / return to the saved position (same map) |
-| Ctrl+Alt+9 | arena reset: a defeated boss comes back, warp to the last bonfire |
-| Ctrl+Alt+0 | write the panel state to the log |
+| 1 | fly through walls (noclip); `PageUp` up, `PageDown` down, `End` faster, `Delete` slower |
+| 3 / 4 | the character does not die / every hit kills |
+| 5 / 6 | enemies stand still / enemies do not attack |
+| 7 / 8 | save the position / return to the saved position (same map) |
+| 9 | arena reset: a defeated boss comes back, warp to the last bonfire |
+| 0 | write the panel state to the log |
+| Home | key menu |
 
 ## Linux *(experimental, since 0.5.5)*
 

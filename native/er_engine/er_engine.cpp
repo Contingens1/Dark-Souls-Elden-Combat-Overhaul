@@ -298,7 +298,7 @@ static void EnemyProbeTick();           // below: enemy attack probe (read-only,
 static void FallProbeTick();            // below: fall damage probe (read-only, dev builds)
 #endif
 #if ER_DIAG != 0
-// debug_panel.h: Ctrl+Alt+digit test panel. Dev builds: always on; tester build (ER_DIAG=2): only with [Debug] Panel=1
+// debug_panel.h: test panel (keys: er_panel.ini). Dev builds: always on; tester build (ER_DIAG=2): only with [Debug] Panel=1
 // (cheats and the arena reset change the save). Never in the release DLL.
 namespace dbgpanel { static void Tick(float dt); static void NoclipVelocity(BYTE* posData, float* out); }
 static bool g_debugPanelOn = ER_DIAG == 1;
@@ -1061,7 +1061,7 @@ static void LoadConfigIni() {
     Log("config: PickupWhileMoving=%d DrinkStageBlend=%d ms", g_pickupMoveOn ? 1 : 0, g_drinkStageBlendMs);
 #if ER_DIAG != 0
     g_debugPanelOn = GetPrivateProfileIntA("Debug", "Panel", ER_DIAG == 1 ? 1 : 0, iniPath) != 0;
-    Log("config: [Debug] Panel=%d (Ctrl+Alt+digit test panel)", g_debugPanelOn ? 1 : 0);
+    Log("config: [Debug] Panel=%d (test panel)", g_debugPanelOn ? 1 : 0);
 #endif
     g_hangRepairOn = GetPrivateProfileIntA("Fixes", "HangRepair", 1, iniPath) != 0;
     g_hangRepairV2On = GetPrivateProfileIntA("Fixes", "HangRepairV2", 1, iniPath) != 0;

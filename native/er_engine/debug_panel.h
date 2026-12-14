@@ -1,7 +1,7 @@
 // Debug panel for player tests (included from er_engine.cpp in ER_DIAG=1 and ER_DIAG=2 builds, never in release;
 // the tester build ER_DIAG=2 runs it only with [Debug] Panel=1 in er_engine.ini).
 // Keyboard only, active while the game window has focus. Keys and sounds: er_panel.ini next to the DLL (written with the
-// defaults below if missing, re-read while the game runs). Defaults: Ctrl+Alt+<digit>:
+// defaults below if missing, re-read while the game runs). Defaults: plain digits, End / Delete = noclip faster / slower:
 //   1 noclip (gravity scale 0 + no map collision + height lock; PageUp / PageDown = up / down while on)
 //   2 body hitboxes, H attack hitboxes (only with the debug menu mod in the game folder)
 //   3 player cannot die (ChrDbg PlayerNoDead + NoDead flag + HP floor 1)        4 one-shot kills (ChrDbg PlayerExterminate)
@@ -100,13 +100,16 @@ enum Action {
     kActUp = kActToggleCount, kActDown, kActFaster, kActSlower, kActStep, kActMenu, kActCount
 };
 constexpr BYTE kModCtrl = 1, kModAlt = 2, kModShift = 4;
-struct Bind { const char* name; const char* def; BYTE vk; BYTE mods; };
+// old = the default before the key menu existed; an er_panel.ini from that time that still has it gets the new default.
+struct Bind { const char* name; const char* def; const char* old; BYTE vk; BYTE mods; };
 static Bind g_bind[kActCount] = {
-    {"Noclip", "Ctrl+Alt+1"},      {"Hitboxes", "Ctrl+Alt+2"},  {"PlayerNoDeath", "Ctrl+Alt+3"}, {"OneShot", "Ctrl+Alt+4"},
-    {"FreezeAI", "Ctrl+Alt+5"},    {"NoAttack", "Ctrl+Alt+6"},  {"SavePosition", "Ctrl+Alt+7"},  {"Teleport", "Ctrl+Alt+8"},
-    {"ArenaReset", "Ctrl+Alt+9"},  {"LogState", "Ctrl+Alt+0"},  {"AttackHitboxes", "Ctrl+Alt+H"}, {"FreezeTime", "F10"}, {"SlowMotion", "Insert"},
-    {"NoclipUp", "PageUp"},        {"NoclipDown", "PageDown"},  {"NoclipFaster", "Num9"},        {"NoclipSlower", "Num3"},
-    {"FrameStep", "F11"},          {"MenuKey", "Home"}};
+    {"Noclip", "1", "Ctrl+Alt+1"},        {"Hitboxes", "2", "Ctrl+Alt+2"},       {"PlayerNoDeath", "3", "Ctrl+Alt+3"},
+    {"OneShot", "4", "Ctrl+Alt+4"},       {"FreezeAI", "5", "Ctrl+Alt+5"},       {"NoAttack", "6", "Ctrl+Alt+6"},
+    {"SavePosition", "7", "Ctrl+Alt+7"},  {"Teleport", "8", "Ctrl+Alt+8"},       {"ArenaReset", "9", "Ctrl+Alt+9"},
+    {"LogState", "0", "Ctrl+Alt+0"},      {"AttackHitboxes", "H", "Ctrl+Alt+H"}, {"FreezeTime", "F10", "F10"},
+    {"SlowMotion", "Insert", "Insert"},   {"NoclipUp", "PageUp", "PageUp"},      {"NoclipDown", "PageDown", "PageDown"},
+    {"NoclipFaster", "End", "Home"},      {"NoclipSlower", "Delete", "End"},     {"FrameStep", "F11", "F11"},
+    {"MenuKey", "Home", "Home"}};
 // Labels of the actions, in the key menu and on the badges (the player reads Polish; the log stays English).
 static const wchar_t* const kActLabel[kActCount] = {
     L"Latanie (noclip)", L"Hitboxy postaci",       L"Nieśmiertelność",     L"Jeden cios zabija",
@@ -193,22 +196,22 @@ static void ConfigTick() {
     if (loaded && !CompareFileTime(&fa.ftLastWriteTime, &seen)) return;
     loaded = true;
     seen = fa.ftLastWriteTime;
+    // An ini without MenuKey was written before the key menu: what still has the old default gets the new one, once.
+    char menuText[64];
+    const bool preMenuIni = !GetPrivateProfileStringA("Keys", "MenuKey", "", menuText, sizeof(menuText), path);
+    if (preMenuIni) WritePrivateProfileStringA("Panel", "Sounds", "0", path);  // beeps were on only because there was no text on screen
     g_sounds = GetPrivateProfileIntA("Panel", "Sounds", 0, path) != 0;
     g_hudOn = GetPrivateProfileIntA("Panel", "Hud", 1, path) != 0;
     char font[64];
     GetPrivateProfileStringA("Panel", "HudFont", "Segoe UI", font, sizeof(font), path);
     MultiByteToWideChar(CP_ACP, 0, font, -1, g_hudFont, 64);
-    // The noclip speed keys were Home / End before the key menu took Home: moved once, when the ini has no MenuKey yet.
-    char menuText[64];
-    const bool preMenuIni = !GetPrivateProfileStringA("Keys", "MenuKey", "", menuText, sizeof(menuText), path);
     for (Bind& b : g_bind) {
         char text[64];
         if (!GetPrivateProfileStringA("Keys", b.name, "", text, sizeof(text), path)) {  // key added by a newer build
             WritePrivateProfileStringA("Keys", b.name, b.def, path);
             strncpy_s(text, b.def, _TRUNCATE);
         }
-        if (preMenuIni && ((!strcmp(b.name, "NoclipFaster") && !_stricmp(text, "Home")) ||
-                           (!strcmp(b.name, "NoclipSlower") && !_stricmp(text, "End")))) {
+        if (preMenuIni && !_stricmp(text, b.old) && strcmp(b.old, b.def) != 0) {
             strncpy_s(text, b.def, _TRUNCATE);
             WritePrivateProfileStringA("Keys", b.name, b.def, path);
         }

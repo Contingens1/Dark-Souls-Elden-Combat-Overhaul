@@ -34,6 +34,6 @@ Gra we dwoje z tym modem przez **Seamless Co-op dla Dark Souls Remastered** (SC)
 
 ## Znane ograniczenia i co zgłaszać
 
-- To pierwsza wersja: nie sprawdziliśmy jeszcze pełnej rozgrywki we dwoje. Szczególnie ciekawe są: walki z przerobionymi bossami u gościa (pasek HP, druga faza Gwyna, Gwynfrey i ściana światła, zapis pokonania), uniki i skok widziane przez drugą osobę oraz panel testowy (Ctrl+Alt) używany w trakcie sesji (lepiej go nie używać).
+- To pierwsza wersja: nie sprawdziliśmy jeszcze pełnej rozgrywki we dwoje. Szczególnie ciekawe są: walki z przerobionymi bossami u gościa (pasek HP, druga faza Gwyna, Gwynfrey i ściana światła, zapis pokonania), uniki i skok widziane przez drugą osobę oraz panel testowy używany w trakcie sesji (lepiej go nie używać).
 - SC ma własne skalowanie HP i obrażeń wrogów. Nie wiemy jeszcze, jak łączy się z bossami moda.
 - Błędy zgłaszaj jak zwykle (sekcja „Zgłaszanie błędów”), z dopiskiem, że to sesja co-op, kto był hostem, i z wersją SC.

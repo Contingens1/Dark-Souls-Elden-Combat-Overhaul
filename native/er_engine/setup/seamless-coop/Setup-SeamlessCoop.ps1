@@ -2,7 +2,7 @@
 param(
     [string] $SeamlessCoopPath,
     [switch] $ConfigureOnly,
-    # Tester DLL (bin\er_engine_diag.dll): log, F8 and the Ctrl+Alt test panel ([Debug] Panel=1 in bin\er_engine.ini).
+    # Tester DLL (bin\er_engine_diag.dll): log, F8 and the test panel ([Debug] Panel=1 in bin\er_engine.ini).
     [switch] $WithLogs
 )
 
@@ -82,7 +82,7 @@ try {
         $ini = Join-Path $package 'bin\er_engine.ini'
         $panelOn = (Test-Path -LiteralPath $ini) -and ([IO.File]::ReadAllText($ini) -match '(?m)^\s*Panel\s*=\s*1')
         Write-Host ("Log: bin\er_engine.log (F8 saves recent events). Test panel: " +
-            $(if ($panelOn) { 'on (Ctrl+Alt+digit).' } else { 'off; set Panel=1 in [Debug] of bin\er_engine.ini to enable it.' }))
+            $(if ($panelOn) { 'on (digit keys, Home = key menu).' } else { 'off; set Panel=1 in [Debug] of bin\er_engine.ini to enable it.' }))
     }
     if ($ConfigureOnly) { exit 0 }
 

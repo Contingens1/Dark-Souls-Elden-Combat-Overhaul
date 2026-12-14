@@ -34,6 +34,6 @@ On every start `Launch_SeamlessCoop.bat` creates `ER-Inspired_DSR_Remake_coop.to
 
 ## Known limitations and what to report
 
-- This is a first version: a full two-player playthrough has not been tested yet. Of special interest: fights with the reworked bosses on the guest's side (health bar, Gwyn's second phase, Gwynfrey and the light wall, the defeat being saved), dodges and jumps as seen by the other player, and the test panel (Ctrl+Alt) used during a session (better not to).
+- This is a first version: a full two-player playthrough has not been tested yet. Of special interest: fights with the reworked bosses on the guest's side (health bar, Gwyn's second phase, Gwynfrey and the light wall, the defeat being saved), dodges and jumps as seen by the other player, and the test panel used during a session (better not to).
 - SC has its own enemy HP and damage scaling. How it combines with the mod's bosses is not known yet.
 - Report bugs as usual (section "Reporting bugs"), noting that it was a co-op session, who was the host, and the SC version.
