@@ -8,7 +8,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 14 | **Firesage z cutscenką w zwykłej paczce** | 15 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
-| 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
+| 9 | **Seamless Co-op we dwoje, wydanie 0.5.10** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
@@ -49,20 +49,20 @@ sprawdzić same skoki z tą samą rundą, żeby wybrać naprawę.
 - **Oddajesz:** przy których skokach był przeskok stóp przy lądowaniu; czy ręce albo nogi szarpały w locie, gdy skok
   przechodził w spadanie; czy coś wyglądało gorzej niż zwykle.
 
-### 9. Paczka 0.5.9: Seamless Co-op we dwoje
-Grasz z paczki, nie z `GRACZ\uruchom`. Oboje macie tę samą paczkę i tę samą wersję Seamless Co-op (SC).
-- **Przygotowanie (każde z was):** rozpakuj `dist\release\ER-Inspired_DSR_Remake_v0.5.9.zip` do nowego folderu poza folderem
-  gry, `Setup.bat`, wariant **Normal**, „Zapisz i utwórz launcher”. Dalej według pliku `Seamless_Coop.md` z paczki (to też test
-  tej instrukcji): SC do osobnego folderu, to samo hasło, `allow_invaders = 0`, `serverless_features = 0`,
-  `Launch_SeamlessCoop.bat`. Steam online.
-- **Najpierw sam:** w menu głównym napis z wersją 0.5.9; postać ma przedmioty SC; skok i przewrót działają.
-- **We dwoje:** host Blessed Eye Orb, gość Crystal Eye Orb. Pochodźcie chwilę i powalczcie ze zwykłymi wrogami, potem jeden boss
-  z modu (np. Asylum albo Stray Demon w Azylu, Gwynfrey w Anor Londo).
-- **Odpowiedz:** instrukcja była zrozumiała (co poprawić)? sesja się połączyła? co widział gość przy unikach i skoku hosta (i na
-  odwrót)? walka z bossem: pasek HP u obojga, boss ginie u obojga, zapis pokonania po wczytaniu? Cokolwiek dziwnego: godzina i
-  kto był hostem. Logi: `Launch_SeamlessCoop_with_logs.bat` (co-op z logiem i F8; panelu przy drugiej osobie nie używaj).
-- **Pierwsza próba (07.12):** sesja i świat działają; błędy ruchu i skoku u drugiej osoby idą do osobnego wątku
-  (nic tu nie rób, dostaniesz osobny test).
+### 9. Seamless Co-op we dwoje, wydanie 0.5.10
+Sprawdzamy, czy po poprawkach z 10.12 skok i ataki działają w duecie. Oboje macie **0.5.10** i tę samą wersję Seamless Co-op (SC).
+- **Przygotowanie (każde z was):** rozpakuj 0.5.10 z GitHuba do nowego folderu poza folderem gry, `Setup.bat`, wariant **Normal**,
+  te same ustawienia. Dalej według `Seamless_Coop.md` z paczki: SC w osobnym folderze, to samo hasło, `allow_invaders = 0`,
+  `serverless_features = 0`. Steam online.
+- **Uruchom (oboje):** `Launch_SeamlessCoop_with_logs.bat`. Panelu testowego nie włączajcie.
+- **A. Ruch, 5 min, płaskie miejsce:** stańcie obok siebie. Każde robi 5 skoków i 5 ataków z wyskoku, najpierw osobno, potem
+  oboje naraz. Czy własny skok albo atak się urywa? Czy druga osoba dalej skacze za wysoko i szarpie?
+- **B. Schody i drabina:** każde zeskakuje ze schodów i wchodzi po drabinie na górę. Czy ktoś zawisa w powietrzu?
+- **C. Zamiana:** zamieńcie hosta z gościem i powtórzcie B. Czy zawis przeszedł na nowego gościa?
+- **D. Gwynfrey (Anor Londo):** najpierw gość czeka przed mgłą, potem wchodzi. Czy boss dalej się cofa i staje?
+- **E. Artorias albo Gwyn, jeśli macie zapis:** czy druga faza zaczyna się u obojga i czy boss ginie u obojga?
+- **Gdy coś jest nie tak:** oboje od razu **F8** i zapiszcie godzinę oraz kto był hostem.
+- **Oddajesz:** odpowiedzi A–E i `bin\er_engine.log` od obojga, zanim znowu uruchomicie grę; najlepiej też nagranie z obu ekranów.
 
 ### 1k. Kamera: nagrania
 Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.
