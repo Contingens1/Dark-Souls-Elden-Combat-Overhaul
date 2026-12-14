@@ -1,4 +1,6 @@
-﻿# Seamless Co-op with ER-Inspired DSR Remake *(experimental, since 0.5.9, Windows only)*
+﻿# Seamless Co-op with ER-Inspired DSR Remake *(experimental, since 0.5.9)*
+
+The steps below are for Windows. On Linux (no two-player session checked yet): section "Linux" in the README.
 
 Two-player play with this mod through **Seamless Co-op for Dark Souls Remastered** (SC). Neither the mod nor this package contains SC files: download SC separately. Tested with SC version **0.0.4**.
 

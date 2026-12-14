@@ -33,7 +33,7 @@
 # uncommitted experiments; its folder must hold the headers it includes.
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
-    [string]$Version = '0.5.9',
+    [string]$Version = '0.5.10',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
@@ -270,7 +270,24 @@ Copy-Item "$root\LICENSE" "$out\LICENSE.txt"
 # 5. Archive (with the top-level folder inside, so extracting gives one folder).
 $zip = Join-Path $root "dist\release\$name.zip"
 if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path $out -DestinationPath $zip
+# Entries are written one by one with '/' in the names, as the ZIP format requires. Compress-Archive (Windows PowerShell)
+# writes '\': on Linux unzip then leaves files\* unreadable and 7-Zip makes a flat list of files (0.5.9 and older).
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$packed = @(Get-ChildItem -LiteralPath $out -Recurse -File -Force)
+$za = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+try {
+    foreach ($f in $packed) {
+        $entry = $name + $f.FullName.Substring($out.Length).Replace('\', '/')
+        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $f.FullName, $entry, [IO.Compression.CompressionLevel]::Optimal)
+    }
+} finally { $za.Dispose() }
+$za = [IO.Compression.ZipFile]::OpenRead($zip)
+try {
+    $badNames = @($za.Entries | Where-Object { $_.FullName.Contains('\') -or -not $_.FullName.StartsWith("$name/") })
+    if ($badNames.Count) { throw "ZIP entry names are not portable, e.g. $($badNames[0].FullName)" }
+    if ($za.Entries.Count -ne $packed.Count) { throw "ZIP has $($za.Entries.Count) entries, the package $($packed.Count) files." }
+} finally { $za.Dispose() }
+"ZIP entries: $($packed.Count), all with '/' in the names"
 Get-ChildItem $out -Recurse -File | Select-Object @{n='File';e={$_.FullName.Substring($out.Length)}}, Length | Format-Table -AutoSize | Out-String -Width 160
 "ZIP: $zip ($([int]((Get-Item $zip).Length/1KB)) KB)"
 

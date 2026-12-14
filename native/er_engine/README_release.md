@@ -44,11 +44,18 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
 
+## Nowe w 0.5.10
+
+Wersja testowa (pre-release).
+
+- **Linux:** paczkę można rozpakować dowolnym programem. Wcześniej `unzip` i 7-Zip źle odtwarzały foldery i `Setup.sh` zgłaszał brak plików. `Setup.sh` wypisuje teraz samą linię do wklejenia w Steamie, reszta jest w `--help`.
+- **Panel testowy** (tylko z `Launch_with_logs.bat`, domyślnie wyłączony): pokazuje na ekranie, co jest włączone, a `Home` otwiera menu zmiany klawiszy. Domyślne klawisze to teraz same cyfry, bez Ctrl+Alt, a dźwięki są wyłączone. Pomysł i pierwsza wersja: [kiki-okami](https://github.com/kiki-okami).
+
 ## Nowe w 0.5.9
 
 Wersja testowa (pre-release).
 
-- **Seamless Co-op** *(eksperymentalnie, tylko Windows)*: gra we dwoje z tym modem przez osobno pobrany Seamless Co-op dla Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instrukcja w pliku **`Seamless_Coop.md`** obok tego README. Co-op wymaga Steama online: przeczytaj uwagę na początku tej instrukcji.
+- **Seamless Co-op** *(eksperymentalnie)*: gra we dwoje z tym modem przez osobno pobrany Seamless Co-op dla Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instrukcja w pliku **`Seamless_Coop.md`** obok tego README. Co-op wymaga Steama online: przeczytaj uwagę na początku tej instrukcji.
 - **Skok w każdą stronę przy namierzeniu.** Przy namierzonym celu skok z biegu leci tam, gdzie wychylasz gałkę: w przód, w tył, w lewo albo w prawo, a postać dalej patrzy na cel, jak w Elden Ringu (osobne animacje skoku i lądowania). Wcześniej zawsze leciał w stronę celu. Skok ze sprintu leci tam, dokąd biegniesz. Wyłączenie: `LockOnDirections=0` w sekcji `[Jump]` w `bin\er_engine.ini`.
 - **Zbroja Pogromcy Smoków (Dragonslayer Armour)** *(w fazie testów)*: boss z Dark Souls III na moście w Undead Parish, z własną cutscenką: Hellkite Drake nadlatuje, pali pustych na moście i ginie od pioruna. Pasek bossa, 8000 dusz i **Drake Sword**, nie wraca po pokonaniu.
   - Scena uruchamia się tylko na zapisie, na którym smok jeszcze nie przeleciał nad mostem (albo w NG+). Na starszym zapisie zostaje zwykły Hellkite, bez nowego bossa.
@@ -59,7 +66,7 @@ Wersja testowa (pre-release).
 - **Devonia:** częściej rozpędza młot w biegu, rzadziej uderza z góry ze złotym ładowaniem. Więcej efektów u niej i u Gwynfreya.
 - **Pokonani Gwynfrey, Devonia i Ordovis nie wracają** po odpoczynku przy ognisku.
 - **Drabina w Twierdzy Sena:** krótka droga do ogniska z podestu przy schodach, z pominięciem Devonii.
-- **Linux:** poprawiony `setup/Setup.sh`. Gra z modem startuje pod Protonem zwykłym przyciskiem Graj (wcześniej launcher szukał gry w złym folderze), a skrypt uwzględnia warianty i pola „przywróć z oryginalnej gry”. Po aktualizacji uruchom `Setup.sh` jeszcze raz. Seamless Co-op: `Setup.sh --coop <folder>` i `--coop` przed `%command%` *(niesprawdzone w grze)*.
+- **Linux:** poprawiony `setup/Setup.sh`. Gra z modem startuje pod Protonem zwykłym przyciskiem Graj (wcześniej launcher szukał gry w złym folderze), a skrypt uwzględnia warianty i pola „przywróć z oryginalnej gry”. Po aktualizacji uruchom `Setup.sh` jeszcze raz. Seamless Co-op: `Setup.sh --coop <folder>` i `--coop` przed `%command%`.
 - **Dla testerów:** lista rzeczy do sprawdzenia w pliku **`Dla_testerow.md`** obok tego README.
 - **Okienko aktualizacji** nie wypisuje już zmian, tylko odsyła do README i GitHuba.
 - **Asylum Demon** *(w fazie testów)*: nowe AI z kombinacjami i ataki z animacjami z Elden Ringa (m.in. skok zakończony uderzeniem o ziemię), mniej kurzu przy uderzeniach młotem.
@@ -79,7 +86,7 @@ Wersja testowa (pre-release).
 - **Przenikanie przez ściany na początku skoku** jest teraz przełącznikiem i domyślnie jest **wyłączone**. Skok zaczęty tuż przy ścianie przechodził przez nią (także przez zamknięte drzwi i mgłę bossa). Kto chce tego używać do skrótów, włącza je w `Setup.bat`.
 - **Zakładka „Inne mody”** — dodajesz folder moda graficznego (albo innego moda do Mod Engine 2) lub jego DLL i gra ładuje go razem z tym modem. Narzędzie pokazuje, czy oba mody zmieniają te same pliki. Wtedy gra bierze je z tego moda. Mody graficzne (tekstury, modele) zwykle nie mają wspólnych plików z tym modem.
 - Pliki moda leżą teraz w folderach `files\movement` (ruch), `files\bosses` (bossowie), `files\params` i `files\player` (warianty dla pól „przywróć z oryginalnej gry”).
-- **Panel testowy** dla trybu z logiem (`Launch_with_logs.bat`): klawisze 0–9 i menu zmiany klawiszy (`Home`), domyślnie wyłączony. Opis w sekcji „Zgłaszanie błędów”.
+- **Panel testowy** dla trybu z logiem (`Launch_with_logs.bat`): skróty Ctrl+Alt+cyfra, domyślnie wyłączony. Opis w sekcji „Zgłaszanie błędów”.
 - **Trzech przeciwników z Elden Ringa** *(w fazie testów)*: Kaiden (Piec Pierwszego Płomienia), Gwynfrey, Champion of Another Age (Anor Londo, przejście do windy) i Devonia, Knight of the Crucible (dach Twierdzy Sena). Należą do wariantu Normal razem z resztą przerobionych bossów. Opis w sekcji „Bossowie w fazie testów”.
 - **Zawieszenia w walce z bossem naprawione.** Po przewrocie przy namierzeniu postać potrafiła stać w miejscu mimo wychylonej gałki, najczęściej w walce z bossem. Przyczyna: przewrót zostawiał postać tyłem lub bokiem do celu, gra zaczynała obrót w miejscu, a jego koniec kasował ruch. Teraz po przewrocie postać sama obraca się przodem do celu. Tempo obrotu: `LockOnRollFaceTarget` w sekcji `[Roll]` (stopnie na sekundę, `0` = wyłączone).
 - **Skok bliżej Elden Ringa:** przed wybiciem postać przykuca, a wysokość i przebieg lotu (ok. 1,15 m, krótkie zawiśnięcie na szczycie, potem opadanie) idą za animacją skoku z Elden Ringa. Lądowanie i uderzenie głową w niski sufit są rozpoznawane po faktycznym ruchu postaci.
@@ -142,13 +149,17 @@ Działa przy aktywnym oknie gry. Wynik pokazuje się w prawym górnym rogu ekran
 
 ## Linux *(eksperymentalnie, od 0.5.5)*
 
-Nie sprawdzone na wielu systemach — zgłoszenia mile widziane.
+Sprawdzone: CachyOS, Proton Experimental i 11.0. Steam Deck i Steam z Flatpaka: niesprawdzone, zgłoszenia mile widziane.
 1. Rozpakuj mod poza folderem gry, np. do `~/Games/`.
 2. Pobierz Mod Engine 2 z obsługą Dark Souls Remastered (jak w „Wymagania”) i rozpakuj gdziekolwiek.
 3. W Steamie włącz dla gry Proton (Właściwości → Zgodność) i uruchom ją raz, żeby powstał prefiks.
-4. W terminalu: `bash setup/Setup.sh` (opcjonalnie `--me2 /ścieżka/do/ModEngine2`). Skrypt niczego nie instaluje i nie zmienia gry ani Steama, tylko zapisuje pliki w folderze moda.
+4. W terminalu, w folderze moda: `bash setup/Setup.sh` (opcjonalnie `--me2 /ścieżka/do/ModEngine2`). Skrypt niczego nie instaluje i nie zmienia gry ani Steama, tylko zapisuje pliki w folderze moda.
 5. Wklej wypisaną linię w Opcje uruchamiania gry w Steamie: `"/ścieżka/do/moda/Launch_ER-Inspired_DSR_Remake.sh" %command%`. Wersja z logiem (zgłaszanie błędów): `--logs` przed `%command%`.
 6. Graj offline, uruchamiając grę zwykłym przyciskiem Graj w Steamie. Usunięcie: wyczyść Opcje uruchamiania.
+
+**Aktualizacja** na Linuksie jest ręczna: rozpakuj nową paczkę i uruchom w niej `Setup.sh` jeszcze raz. Jeśli używasz linii z wersji 0.5.5–0.5.8, zrób to koniecznie: tamten skrypt zamyka grę po ok. 1 s.
+
+**Seamless Co-op:** `bash setup/Setup.sh --coop /ścieżka/do/SeamlessCoop`, potem `--coop` przed `%command%`. Start, menu i świat solo działają, sesja we dwoje na Linuksie jest niesprawdzona.
 
 ## Nowe w 0.5.4
 

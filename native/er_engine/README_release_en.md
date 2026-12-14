@@ -44,11 +44,18 @@ An update changes only the files in the mod folder — it does not touch the gam
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
 
+## New in 0.5.10
+
+Test version (pre-release).
+
+- **Linux:** the package can be unpacked with any program. Before, `unzip` and 7-Zip restored the folders wrongly and `Setup.sh` reported missing files. `Setup.sh` now prints only the line to paste in Steam; the rest is in `--help`.
+- **Test panel** (only with `Launch_with_logs.bat`, off by default): shows on screen what is on, and `Home` opens a menu for changing the keys. The default keys are now plain digits without Ctrl+Alt, and the sounds are off. Idea and first version: [kiki-okami](https://github.com/kiki-okami).
+
 ## New in 0.5.9
 
 Test version (pre-release).
 
-- **Seamless Co-op** *(experimental, Windows only)*: two-player play with this mod through a separately downloaded Seamless Co-op for Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instructions in **`Seamless_Coop_en.md`** next to this README. Co-op needs Steam online: read the note at the top of those instructions.
+- **Seamless Co-op** *(experimental)*: two-player play with this mod through a separately downloaded Seamless Co-op for Dark Souls Remastered. Launcher `Launch_SeamlessCoop.bat`, instructions in **`Seamless_Coop_en.md`** next to this README. Co-op needs Steam online: read the note at the top of those instructions.
 - **Jump in every direction while locked on.** With a lock-on target the run jump goes where you point the stick: forward, back, left or right, and the character keeps facing the target, as in Elden Ring (separate jump and landing animations). Before, it always went toward the target. The sprint jump goes the way you are sprinting. To turn it off: `LockOnDirections=0` in section `[Jump]` of `bin\er_engine.ini`.
 - **Dragonslayer Armour** *(in testing)*: a Dark Souls III boss on the Undead Parish bridge with its own cutscene: the Hellkite Drake flies in, burns the hollows on the bridge and is struck down by lightning. Boss bar, 8,000 souls and the **Drake Sword**, does not come back once defeated.
   - The scene plays only on a save where the drake has not flown over the bridge yet (or in NG+). On an older save the regular Hellkite stays, without the new boss.
@@ -59,7 +66,7 @@ Test version (pre-release).
 - **Devonia** swings the hammer on the run more often and uses the golden charged overhead strikes less. More effects on her and on Gwynfrey.
 - **Gwynfrey, Devonia and Ordovis stay dead** after resting at a bonfire once defeated.
 - **A ladder in Sen's Fortress:** a short way to the bonfire from the stair landing, bypassing Devonia.
-- **Linux:** `setup/Setup.sh` fixed. The game with the mod starts under Proton with the normal Play button (before, the launcher looked for the game in the wrong folder), and the script follows the variants and the "restore from the original game" boxes. After updating run `Setup.sh` again. Seamless Co-op: `Setup.sh --coop <folder>` and `--coop` before `%command%` *(not tested in the game)*.
+- **Linux:** `setup/Setup.sh` fixed. The game with the mod starts under Proton with the normal Play button (before, the launcher looked for the game in the wrong folder), and the script follows the variants and the "restore from the original game" boxes. After updating run `Setup.sh` again. Seamless Co-op: `Setup.sh --coop <folder>` and `--coop` before `%command%`.
 - **For testers:** a list of things to check in **`For_testers.md`** next to this README.
 - **The update window** no longer lists the changes; it points to the README and GitHub.
 - **Asylum Demon** *(in testing)*: a new AI with combos and attacks with Elden Ring animations (among them a jump that ends with a slam into the ground), less dust on hammer strikes.
@@ -79,7 +86,7 @@ Test version (pre-release).
 - **Passing through walls at the start of a jump** is now a switch and is **off** by default. A jump started right at a wall went through it (also through closed doors and boss fog). Whoever wants it for skips switches it on in `Setup.bat`.
 - **Tab "Inne mody"** (other mods) — add the folder of a graphics mod (or another Mod Engine 2 mod) or its DLL and the game loads it together with this mod. The tool shows whether both mods change the same files; then the game takes them from this mod. Graphics mods (textures, models) usually share no files with this mod.
 - The mod files are now in the folders `files\movement` (movement), `files\bosses` (bosses), `files\params` and `files\player` (variants for the "restore" boxes).
-- **Test panel** for the log mode (`Launch_with_logs.bat`): keys 0–9 and a key menu (`Home`), off by default. See "Reporting bugs".
+- **Test panel** for the log mode (`Launch_with_logs.bat`): Ctrl+Alt+digit shortcuts, off by default. See "Reporting bugs".
 - **Three enemies from Elden Ring** *(in testing)*: Kaiden (Kiln of the First Flame), Gwynfrey, Champion of Another Age (Anor Londo, the passage to the elevator) and Devonia, Knight of the Crucible (the roof of Sen's Fortress). They belong to the Normal variant together with the other reworked bosses. See "Bosses in testing".
 - **Hangs in boss fights fixed.** After a roll while locked on, the character could stand still despite a held stick, most often in a boss fight. Cause: the roll left the character facing away from or sideways to the target, the game started a turn in place, and the end of that turn cleared movement. Now after the roll the character turns to face the target by itself. Turn rate: `LockOnRollFaceTarget` in `[Roll]` (degrees per second, `0` = off).
 - **Jump closer to Elden Ring:** the character crouches before take-off, and the height and course of the flight (about 1.15 m, a short hang at the top, then the fall) follow the Elden Ring jump animation. Landing and hitting a low ceiling are detected from the character's actual motion.
@@ -144,13 +151,17 @@ It works with the game window active and shows the result in the top right corne
 
 ## Linux *(experimental, since 0.5.5)*
 
-Not checked on many systems — reports are welcome.
+Checked on CachyOS with Proton Experimental and 11.0. Steam Deck and Flatpak Steam: not checked, reports are welcome.
 1. Unpack the mod outside the game folder, e.g. to `~/Games/`.
 2. Download a Mod Engine 2 build with Dark Souls Remastered support (see "Requirements") and unpack it anywhere.
 3. In Steam force Proton for the game (Properties → Compatibility) and start it once so the prefix exists.
-4. In a terminal run `bash setup/Setup.sh` (optionally `--me2 /path/to/ModEngine2`). It installs nothing and never touches the game or Steam; it only writes files inside the mod folder.
+4. In a terminal, in the mod folder, run `bash setup/Setup.sh` (optionally `--me2 /path/to/ModEngine2`). It installs nothing and never touches the game or Steam; it only writes files inside the mod folder.
 5. Paste the printed line into the game's Launch Options in Steam: `"/path/to/mod/Launch_ER-Inspired_DSR_Remake.sh" %command%`. For bug reports use the log variant: `--logs` before `%command%`.
 6. Play offline, starting the game with the normal Play button in Steam. To remove: clear the Launch Options.
+
+**Updating** on Linux is manual: unpack the new package and run its `Setup.sh` again. If your launch line comes from 0.5.5–0.5.8, this is required: that script closes the game after about 1 s.
+
+**Seamless Co-op:** `bash setup/Setup.sh --coop /path/to/SeamlessCoop`, then `--coop` before `%command%`. The start, the menu and a solo world work; a two-player session on Linux has not been checked.
 
 ## New in 0.5.4
 

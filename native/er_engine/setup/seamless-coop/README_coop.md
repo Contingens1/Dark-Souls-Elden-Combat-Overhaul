@@ -1,4 +1,6 @@
-﻿# Seamless Co-op z ER-Inspired DSR Remake *(eksperymentalnie, od 0.5.9, tylko Windows)*
+﻿# Seamless Co-op z ER-Inspired DSR Remake *(eksperymentalnie, od 0.5.9)*
+
+Instrukcja poniżej jest dla Windowsa. Na Linuksie (bez sprawdzonej sesji we dwoje): sekcja „Linux” w README.
 
 Gra we dwoje z tym modem przez **Seamless Co-op dla Dark Souls Remastered** (SC). Mod ani ta paczka nie zawierają plików SC: SC pobierasz osobno. Sprawdzone z SC w wersji **0.0.4**.
 
