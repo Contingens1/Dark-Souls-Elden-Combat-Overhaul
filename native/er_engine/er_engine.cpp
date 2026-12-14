@@ -2720,15 +2720,24 @@ static void AttackSpeedTick(float dt) {
 // the player's own ctx is compared with ChrPosData() once and the result is logged.
 // Bearing = angle from the enemy's facing to the player (0 = straight ahead); which side is positive is
 // not established yet.
-struct EnemyProbe { void* ctx; int anim; DWORD startAt, lastAt; float x0, z0; };
+// The tracked enemy is gone after a map change (bonfire warp, death), its ctx with it: the probe reads a remembered enemy only
+// while EnemyListed() still finds it (crash 2026-12-15 on a warp in the middle of an enemy attack).
+struct EnemyProbe { void* ctx; BYTE* chr; int anim; DWORD startAt, lastAt; float x0, z0; };
 static EnemyProbe g_enemyProbe[4] = {};
 constexpr DWORD kEnemyProbeStepMs = 100, kEnemyProbeMaxMs = 6000;
 
-static BYTE* PosDataOfAnimCtx(void* ctx) {
+static BYTE* OwnerOfAnimCtx(void* ctx) {  // ctx must be live (inside its own PlayAnim call)
     __try {
-        auto owner = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(ctx) + 0x10);
-        if (reinterpret_cast<ULONG_PTR>(owner) < 0x10000) return nullptr;
-        auto map = *reinterpret_cast<BYTE**>(owner + 0x68);
+        return *reinterpret_cast<BYTE**>(static_cast<BYTE*>(ctx) + 0x10);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return nullptr;
+    }
+}
+
+static BYTE* PosDataOfChr(BYTE* chr) {
+    __try {
+        if (reinterpret_cast<ULONG_PTR>(chr) < 0x10000) return nullptr;
+        auto map = *reinterpret_cast<BYTE**>(chr + 0x68);
         if (reinterpret_cast<ULONG_PTR>(map) < 0x10000) return nullptr;
         auto pos = *reinterpret_cast<BYTE**>(map + 0x28);
         return reinterpret_cast<ULONG_PTR>(pos) < 0x10000 ? nullptr : pos;
@@ -2750,7 +2759,7 @@ static int PlayerHpForProbe() {
 
 // Returns false when the positions cannot be read (slot is then dropped by the caller).
 static bool EnemyProbeLog(EnemyProbe& p, DWORD now, const char* tag) {
-    BYTE* e = PosDataOfAnimCtx(p.ctx);
+    BYTE* e = EnemyListed(p.chr) ? PosDataOfChr(p.chr) : nullptr;
     BYTE* pl = ChrPosData();
     if (!e || !pl || e == pl) return false;
     float ex, ey, ez, yaw, px, py, pz;
@@ -2782,7 +2791,7 @@ static void EnemyProbeOnPlayAnim(void* ctx, int anim, int layer) {
         if (!checked && ctx == g_playerAnimCtx && ChrPosData()) {
             checked = true;
             Log("[%7lu ms] enemy probe: player ctx+0x10 path %s ChrPosData()", GetTickCount() - g_t0,
-                PosDataOfAnimCtx(ctx) == ChrPosData() ? "matches" : "DOES NOT match");
+                PosDataOfChr(OwnerOfAnimCtx(ctx)) == ChrPosData() ? "matches" : "DOES NOT match");
         }
         return;
     }
@@ -2796,7 +2805,7 @@ static void EnemyProbeOnPlayAnim(void* ctx, int anim, int layer) {
     if (anim < 3000 || anim > 3099) return;
     if (!slot) for (auto& p : g_enemyProbe) if (!p.ctx) { slot = &p; break; }
     if (!slot) return;
-    *slot = {ctx, anim, now, 0, 0.f, 0.f};
+    *slot = {ctx, OwnerOfAnimCtx(ctx), anim, now, 0, 0.f, 0.f};
     if (!EnemyProbeLog(*slot, now, " START")) slot->ctx = nullptr;
 }
 
