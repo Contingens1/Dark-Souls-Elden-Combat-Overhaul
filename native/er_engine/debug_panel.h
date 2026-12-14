@@ -10,7 +10,7 @@
 //   9 arena reset: clear the boss-defeated event flags + warp to the last bonfire
 //   0 write the panel state to the log
 //   F10 freeze time, F11 one frame (hold = keep stepping), Insert slow motion x0.5 / x0.25 / x0.1 / off
-//   On screen (debug_hud.h, top right): "NAME   ON/OFF" after each key for 3 s; failures in red.
+//   On screen (debug_hud.h, top right): "name  WŁ. / WYŁ." after each key for 3 s; failures in red.
 //   HOME = key menu: Up / Down choose a row, Enter = press the new key, Backspace = no key, Esc = cancel / close, HOME = close.
 //   (Num8 / Num2 / Num5 / Num0 work too.)
 //   Changes are written to er_panel.ini at once. Sounds=0 (default) turns the beeps off, Hud=0 the on-screen text.
@@ -107,17 +107,17 @@ static Bind g_bind[kActCount] = {
     {"ArenaReset", "Ctrl+Alt+9"},  {"LogState", "Ctrl+Alt+0"},  {"AttackHitboxes", "Ctrl+Alt+H"}, {"FreezeTime", "F10"}, {"SlowMotion", "Insert"},
     {"NoclipUp", "PageUp"},        {"NoclipDown", "PageDown"},  {"NoclipFaster", "Num9"},        {"NoclipSlower", "Num3"},
     {"FrameStep", "F11"},          {"MenuKey", "Home"}};
-// Labels of the actions: the key menu and the on-screen flashes (Polish, without diacritics: the game font and the compiler do not handle them).
+// Labels of the actions, in the key menu and on the badges (the player reads Polish; the log stays English).
 static const wchar_t* const kActLabel[kActCount] = {
-    L"Latanie (noclip)",          L"Hitboxy ciala",        L"Niesmiertelnosc", L"Jeden cios zabija",
-    L"Wrogowie stoja",       L"Wrogowie nie atakuja", L"Zapisz pozycje",            L"Wroc na pozycje",
-    L"Reset areny",               L"Zapisz stan do logu",       L"Hitboxy atakow",            L"Zatrzymaj czas",
-    L"Zwolnij czas",              L"Lot w gore",      L"Lot w dol",            L"Lot szybciej",
-    L"Lot wolniej",               L"Klatka po klatce",          L"Otworz menu"};
+    L"Latanie (noclip)", L"Hitboxy postaci",       L"Nieśmiertelność",     L"Jeden cios zabija",
+    L"Wrogowie stoją",   L"Wrogowie nie atakują",  L"Zapisz pozycję",      L"Wróć na zapisaną pozycję",
+    L"Reset areny",      L"Zapisz stan do logu",   L"Hitboxy ataków",      L"Zatrzymanie czasu",
+    L"Zwolnienie czasu", L"Lot w górę",            L"Lot w dół",           L"Lot szybciej",
+    L"Lot wolniej",      L"Klatka po klatce",      L"Menu klawiszy"};
 static_assert(kActCount <= dbghud::kMaxRows, "the key menu has one row per action");
 static bool g_sounds = false;   // beeps (er_panel.ini [Panel] Sounds); the on-screen text is the default feedback
 static bool g_hudOn = true;     // on-screen text (er_panel.ini [Panel] Hud)
-static wchar_t g_hudFont[64] = L"Times New Roman";  // [Panel] HudFont: any installed font
+static wchar_t g_hudFont[64] = L"Segoe UI";  // [Panel] HudFont: any installed font
 
 struct NamedKey { const char* n; BYTE vk; };
 static const NamedKey kNamedKeys[] = {
@@ -170,7 +170,7 @@ static void ConfigWriteDefault(const char* path) {
                "; Enter changes its key, Backspace sets Off, Home or Esc closes (Num8 / Num2 / Num5 / Num0 work too).\n"
                "[Panel]\n; 1 = beep on every action, 0 = silent (actions are logged in er_engine.log either way)\nSounds=0\n"
                "; 1 = ON / OFF text on screen, top right of the game window, 0 = off\nHud=1\n"
-               "; font of the on-screen text (any font installed in Windows)\nHudFont=Times New Roman\n\n[Keys]\n");
+               "; font of the on-screen text (any font installed in Windows)\nHudFont=Segoe UI\n\n[Keys]\n");
     for (const Bind& b : g_bind) fprintf(f, "%s=%s\n", b.name, b.def);
     fclose(f);
 }
@@ -196,17 +196,19 @@ static void ConfigTick() {
     g_sounds = GetPrivateProfileIntA("Panel", "Sounds", 0, path) != 0;
     g_hudOn = GetPrivateProfileIntA("Panel", "Hud", 1, path) != 0;
     char font[64];
-    GetPrivateProfileStringA("Panel", "HudFont", "Times New Roman", font, sizeof(font), path);
+    GetPrivateProfileStringA("Panel", "HudFont", "Segoe UI", font, sizeof(font), path);
     MultiByteToWideChar(CP_ACP, 0, font, -1, g_hudFont, 64);
+    // The noclip speed keys were Home / End before the key menu took Home: moved once, when the ini has no MenuKey yet.
+    char menuText[64];
+    const bool preMenuIni = !GetPrivateProfileStringA("Keys", "MenuKey", "", menuText, sizeof(menuText), path);
     for (Bind& b : g_bind) {
         char text[64];
         if (!GetPrivateProfileStringA("Keys", b.name, "", text, sizeof(text), path)) {  // key added by a newer build
             WritePrivateProfileStringA("Keys", b.name, b.def, path);
             strncpy_s(text, b.def, _TRUNCATE);
         }
-        // the noclip speed keys were Home / End; Home is now the menu key, so they move to Num9 / Num3
-        if ((!_stricmp(b.name, "NoclipFaster") && !_stricmp(text, "Home")) ||
-            (!_stricmp(b.name, "NoclipSlower") && !_stricmp(text, "End"))) {
+        if (preMenuIni && ((!strcmp(b.name, "NoclipFaster") && !_stricmp(text, "Home")) ||
+                           (!strcmp(b.name, "NoclipSlower") && !_stricmp(text, "End")))) {
             strncpy_s(text, b.def, _TRUNCATE);
             WritePrivateProfileStringA("Keys", b.name, b.def, path);
         }
@@ -219,42 +221,32 @@ static void ConfigTick() {
     LogDump();
 }
 
-// Polish text on screen for a failed action, picked by a word of the English log message.
-static const wchar_t* FailTextPl(const char* msg) {
-    static const struct { const char* key; const wchar_t* pl; } table[] = {
-        {"no player", L"Brak postaci"},
-        {"physics hook", L"Lot niedostepny: brak haka fizyki"},
-        {"noclip: exception", L"Lot: blad zapisu"},
-        {"need the debug menu mod", L"Hitboxy wymagaja modu debug menu"},
-        {"game object not there", L"Hitboxy: obiekt gry jeszcze nie zaladowany"},
-        {"hitboxes: exception", L"Hitboxy: blad"},
-        {"ChrDbg.", L"Nie udalo sie zmienic opcji"},
-        {"save position: no player", L"Zapis pozycji: brak postaci"},
-        {"save position: exception", L"Zapis pozycji: blad"},
-        {"teleport: no player", L"Powrot: brak postaci"},
-        {"no saved position", L"Brak zapisanej pozycji (najpierw zapisz pozycje)"},
-        {"teleport: exception", L"Powrot: blad"},
-        {"arena reset: no event manager", L"Reset areny: brak menedzera zdarzen lub postaci"},
-        {"BonfireWarp", L"Reset areny: nie udalo sie przeniesc do ogniska"},
-    };
-    for (const auto& t : table)
-        if (strstr(msg, t.key)) return t.pl;
-    return L"Nie udalo sie";
-}
-
-// Feedback has no HUD: high beep = on / done, low beep = off, very low long beep = failed (er_panel.ini Sounds=0: none).
-// Always logged too.
-static void Report(bool ok, bool on, const char* fmt, ...) {
-    char msg[256];
-    va_list ap;
-    va_start(ap, fmt);
-    vsnprintf_s(msg, sizeof(msg), _TRUNCATE, fmt, ap);
-    va_end(ap);
+// Feedback of an action: always a log line; optionally a beep (high = on / done, low = off, very low and long = failed).
+// The badge on screen comes from the caller (FlashState / Flash) or, for a failure, from Fail.
+static void ReportText(const char* msg, DWORD freq, DWORD ms) {
     Log("[%7lu ms] PANEL: %s", GetTickCount() - g_t0, msg);
     LogDump();  // the ring buffer is only written on F8; panel events go straight to the file
-    if (!ok) dbghud::Flash(FailTextPl(msg), L"", dbghud::kToneBad);  // on screen in Polish; the log keeps the English text
-    if (!g_sounds) return;
-    if (!ok) BeepAsync(200, 300); else BeepAsync(on ? 1400 : 600, 90);
+    if (g_sounds) BeepAsync(freq, ms);
+}
+
+static void Report(bool on, const char* fmt, ...) {
+    char msg[512];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(msg, sizeof(msg), fmt, ap);
+    va_end(ap);
+    ReportText(msg, on ? 1400 : 600, 90);
+}
+
+// onScreen: the red badge, in Polish; fmt: the log line.
+static void Fail(const wchar_t* onScreen, const char* fmt, ...) {
+    char msg[512];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(msg, sizeof(msg), fmt, ap);
+    va_end(ap);
+    dbghud::Flash(onScreen, L"", dbghud::kToneBad);
+    ReportText(msg, 200, 300);
 }
 
 // Visit every EnemyIns of WorldChrMan (vtEnemy only; same walk as ScanEnemyAggro).
@@ -316,8 +308,8 @@ static void NoclipApply(bool on) {
     BYTE* pl = Player();
     BYTE* map = pl ? MapData(pl) : nullptr;
     BYTE* pos = pl ? PosData(pl) : nullptr;
-    if (!pl || !map || !pos) { Report(false, false, "noclip: no player"); g_noclip = false; return; }
-    if (on && !g_chrVelHooked) { Report(false, false, "noclip: physics hook not installed"); g_noclip = false; return; }
+    if (!pl || !map || !pos) { Fail(L"Latanie: brak postaci", "noclip: no player"); g_noclip = false; return; }
+    if (on && !g_chrVelHooked) { Fail(L"Latanie niedostępne (brak haka fizyki)", "noclip: physics hook not installed"); g_noclip = false; return; }
     __try {
         float* gs = reinterpret_cast<float*>(pos + kPhysGravityScale);
         float before = *gs;
@@ -333,10 +325,10 @@ static void NoclipApply(bool on) {
             if (BYTE* proxy = Proxy(pos))  // no leftover momentum
                 for (int off : {0x60, 0x64, 0x68}) *reinterpret_cast<float*>(proxy + off) = 0.f;
         }
-        Report(true, on, "noclip %s (gravity scale pos+0x%X %.3f -> %.3f, MapFlags map+0x%X = 0x%08X)", on ? "ON" : "OFF",
+        Report(on, "noclip %s (gravity scale pos+0x%X %.3f -> %.3f, MapFlags map+0x%X = 0x%08X)", on ? "ON" : "OFF",
                kPhysGravityScale, before, *gs, kMapFlags, *Dw(map, kMapFlags));
     } __except (EXCEPTION_EXECUTE_HANDLER) {
-        Report(false, false, "noclip: exception while writing");
+        Fail(L"Latanie: błąd zapisu", "noclip: exception while writing");
     }
 }
 
@@ -357,10 +349,10 @@ static void NoclipTick(float dt) {
         bool fast = BindDown(kActFaster, false), slow = BindDown(kActSlower, false);
         if ((fast && !fastPrev && g_noclipLevel < kNoclipLevelCount - 1) || (slow && !slowPrev && g_noclipLevel > 0)) {
             g_noclipLevel += (fast && !fastPrev) ? 1 : -1;
-            Report(true, fast, "noclip speed x%.0f", kNoclipLevels[g_noclipLevel]);
+            Report(fast, "noclip speed x%.0f", kNoclipLevels[g_noclipLevel]);
             wchar_t speed[24];
             swprintf_s(speed, L"x%.0f", kNoclipLevels[g_noclipLevel]);
-            dbghud::Flash(L"Predkosc lotu", speed, dbghud::kToneNeutral);
+            dbghud::Flash(L"Prędkość lotu", speed, dbghud::kToneNeutral);
         }
         fastPrev = fast;
         slowPrev = slow;
@@ -418,8 +410,6 @@ static void NoclipVelocity(BYTE* posData, float* out) {
 constexpr ULONG_PTR kDbgObjRva = 0x1C77E88, kDamageManRva = 0x1C7A050;
 constexpr ULONG_PTR kModPatchRva = 0x3CA864;  // one of the places the mod patches (its DamageMan menu init)
 
-static bool g_toggleOn = false;  // state after the last hitbox / ChrDbg toggle (for the on-screen badge)
-
 static bool DebugMenuModPresent() {
     static const BYTE kOriginal[] = {0x4C, 0x8D, 0x46, 0x30, 0x41, 0xB1, 0x01};
     __try {
@@ -431,20 +421,19 @@ static bool DebugMenuModPresent() {
 static int HitboxToggle(bool attack) {
     const char* what = attack ? "attack" : "body";
     if (!DebugMenuModPresent()) {
-        Report(false, false, "%s hitboxes: need the debug menu mod (game copy, GRACZ\\uruchom\\hitbox_2_z_naszym.bat)", what);
+        Fail(L"Hitboxy działają tylko z debug.bat", "%s hitboxes: need the debug menu mod (game copy, GRACZ\\uruchom\\hitbox_2_z_naszym.bat)", what);
         return -1;
     }
     __try {
         BYTE* obj = *reinterpret_cast<BYTE**>(Base() + (attack ? kDamageManRva : kDbgObjRva));
-        if (!Valid(obj)) { Report(false, false, "%s hitboxes: game object not there yet", what); return -1; }
+        if (!Valid(obj)) { Fail(L"Hitboxy: gra jeszcze się ładuje", "%s hitboxes: game object not there yet", what); return -1; }
         BYTE* flag = obj + (attack ? 0x30 : 0x39);
         const BYTE before = *flag;
         *flag = before ? 0 : 1;
-        Report(true, *flag != 0, "%s hitboxes %s (byte was %u)", what, *flag ? "ON" : "OFF", before);
-        g_toggleOn = *flag != 0;
+        Report(*flag != 0, "%s hitboxes %s (byte was %u)", what, *flag ? "ON" : "OFF", before);
         return *flag ? 1 : 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
-        Report(false, false, "%s hitboxes: exception", what);
+        Fail(L"Hitboxy: błąd", "%s hitboxes: exception", what);
         return -1;
     }
 }
@@ -469,12 +458,12 @@ static void WriteAnimSpeed(BYTE* chr, float s) {
 static void TimeSlower() {
     if (g_frozen) g_frozen = false;  // Insert always gets time moving again
     g_slowLevel = (g_slowLevel + 1) % 4;
-    Report(true, g_slowLevel != 0, "time speed x%.2f", kSlowLevels[g_slowLevel]);
+    Report(g_slowLevel != 0, "time speed x%.2f", kSlowLevels[g_slowLevel]);
 }
 
 static void TimeFreeze() {
     g_frozen = !g_frozen;
-    Report(true, g_frozen, "time %s", g_frozen ? "FROZEN" : "running");
+    Report(g_frozen, "time %s", g_frozen ? "FROZEN" : "running");
 }
 
 // Only while frozen: a press advances one frame; held longer than 0.4 s it keeps stepping. (It used to freeze running
@@ -511,14 +500,14 @@ static int DbgToggle(int idx, const char* name) {
     __try {
         BYTE* f = Base() + kChrDbgRva + idx;
         *f = *f ? 0 : 1;
-        Report(true, *f != 0, "ChrDbg.%s (+0x%X) = %u", name, idx, *f);
+        Report(*f != 0, "ChrDbg.%s (+0x%X) = %u", name, idx, *f);
         if (idx == kDbgPlayerNoDead) {  // test 2026-12-06: ChrDbg alone left a rare death animation; add NoDead + HP floor
             g_immortal = *f != 0;
             if (BYTE* pl = Player()) SetFlagBits(pl, kChrFlags2, kNoDead, g_immortal);
         }
         return *f ? 1 : 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
-        Report(false, false, "ChrDbg.%s: exception", name);
+        Fail(L"Nie udało się przełączyć", "ChrDbg.%s: exception", name);
         return -1;
     }
 }
@@ -580,7 +569,7 @@ static void PosFileLoad() {
 static void PosSave() {
     BYTE* pl = Player();
     BYTE* pos = pl ? PosData(pl) : nullptr;
-    if (!pos) { Report(false, false, "save position: no player"); return; }
+    if (!pos) { Fail(L"Zapis pozycji: brak postaci", "save position: no player"); return; }
     __try {
         g_savedPos[0] = *reinterpret_cast<float*>(pos + 0x10);
         g_savedPos[1] = *reinterpret_cast<float*>(pos + 0x14);
@@ -588,18 +577,18 @@ static void PosSave() {
         g_savedAngle = *reinterpret_cast<float*>(pos + 0x04);
         g_saved = true;
         PosFileWrite();
-        Report(true, true, "position saved: %.2f %.2f %.2f angle %.3f", g_savedPos[0], g_savedPos[1], g_savedPos[2], g_savedAngle);
+        Report(true, "position saved: %.2f %.2f %.2f angle %.3f", g_savedPos[0], g_savedPos[1], g_savedPos[2], g_savedAngle);
         dbghud::Flash(L"Pozycja zapisana", L"", dbghud::kToneNeutral);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
-        Report(false, false, "save position: exception");
+        Fail(L"Zapis pozycji: błąd", "save position: exception");
     }
 }
 
 static void PosTeleport() {
     BYTE* pl = Player();
     BYTE* map = pl ? MapData(pl) : nullptr;
-    if (!map) { Report(false, false, "teleport: no player"); return; }
-    if (!g_saved) { Report(false, false, "teleport: no saved position (SavePosition key first)"); return; }
+    if (!map) { Fail(L"Powrót: brak postaci", "teleport: no player"); return; }
+    if (!g_saved) { Fail(L"Najpierw zapisz pozycję", "teleport: no saved position (SavePosition key first)"); return; }
     if (g_noclip) { g_noclip = false; NoclipApply(false); }  // the noclip height lock would fight the warp
     __try {
         *reinterpret_cast<float*>(map + kMapWarpX) = g_savedPos[0];
@@ -607,10 +596,10 @@ static void PosTeleport() {
         *reinterpret_cast<float*>(map + kMapWarpZ) = g_savedPos[2];
         *reinterpret_cast<float*>(map + kMapWarpAngle) = g_savedAngle;
         *(map + kMapWarp) = 1;
-        Report(true, true, "teleport requested to %.2f %.2f %.2f", g_savedPos[0], g_savedPos[1], g_savedPos[2]);
-        dbghud::Flash(L"Powrot na pozycje", L"", dbghud::kToneNeutral);
+        Report(true, "teleport requested to %.2f %.2f %.2f", g_savedPos[0], g_savedPos[1], g_savedPos[2]);
+        dbghud::Flash(L"Powrót na zapisaną pozycję", L"", dbghud::kToneNeutral);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
-        Report(false, false, "teleport: exception");
+        Fail(L"Powrót: błąd", "teleport: exception");
     }
 }
 
@@ -675,7 +664,7 @@ static void ArenaReset() {
     BYTE* mgr = EventMgr();
     BYTE* pl = Player();
     BYTE* ctrl = pl;  // BonfireWarp only needs *(arg+8) != 0; PlayerIns+8 is the handle (PlayerIns+0x68+8 was 0, test 12-06)
-    if (!mgr || !ctrl) { Report(false, false, "arena reset: no event manager or player (mgr=%p player=%p)", mgr, pl); return; }
+    if (!mgr || !ctrl) { Fail(L"Reset areny: brak postaci", "arena reset: no event manager or player (mgr=%p player=%p)", mgr, pl); return; }
     LogBossFlags(mgr, "boss flags not 0 before clearing");
     for (int id : kBossFlags) EventFlagSet(mgr, id, false);
     LogBossFlags(mgr, "boss flags still not 0 after clearing");
@@ -686,11 +675,11 @@ static void ArenaReset() {
             using WarpFn = int(__fastcall*)(void*, int);
             int r = reinterpret_cast<WarpFn>(Base() + kBonfireWarpRva)(ctrl, 1);
             ok = true;
-            Report(true, true, "arena reset: boss flags cleared, BonfireWarp(action 1) returned %d", r);
+            Report(true, "arena reset: boss flags cleared, BonfireWarp(action 1) returned %d", r);
             dbghud::Flash(L"Reset areny", L"", dbghud::kToneNeutral);
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    if (!ok) Report(false, false, "arena reset: BonfireWarp not called or crashed (*(player+8) empty?)");
+    if (!ok) Fail(L"Reset areny: przeniesienie do ogniska nie zadziałało", "arena reset: BonfireWarp not called or crashed (*(player+8) empty?)");
 }
 
 // ---- 0: state ------------------------------------------------------------------------------------
@@ -709,7 +698,7 @@ static void StateDump() {
     if (pos) __try { x = *reinterpret_cast<float*>(pos + 0x10); y = *reinterpret_cast<float*>(pos + 0x14); z = *reinterpret_cast<float*>(pos + 0x18); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     if (pl) __try { f2 = *Dw(pl, kChrFlags2); hp = *reinterpret_cast<int*>(pl + kChrHealth); } __except (EXCEPTION_EXECUTE_HANDLER) {}
     if (pos) __try { gs = *reinterpret_cast<float*>(pos + kPhysGravityScale); } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    Report(pl != nullptr, true,
+    Report(true,
            "state: noclip=%d debugMenuMod=%d immortal=%d saved=%d ChrDbg[0..D]=%s player pos %.2f %.2f %.2f hp=%d flags2=0x%08X gravScale=%.3f",
            g_noclip, DebugMenuModPresent(), g_immortal, g_saved, dbg, x, y, z, hp, f2, gs);
     // Enemies within 40 m: think id (ai+0xB8, as FindEnemyByThinkId), hp, position. Tells "not loaded" from "dead / elsewhere".
@@ -736,10 +725,9 @@ static void StateDump() {
     LogDump();
 }
 
-// ---- keys ----------------------------------------------------------------------------------------
 // ---- on-screen state and the key menu (HOME) -----------------------------------------------------
 static void FlashState(int act, bool on) {
-    dbghud::Flash(kActLabel[act], on ? L"ON" : L"OFF", on ? dbghud::kToneOn : dbghud::kToneOff);
+    dbghud::Flash(kActLabel[act], on ? L"WŁ." : L"WYŁ.", on ? dbghud::kToneOn : dbghud::kToneOff);
 }
 
 // Key text as er_panel.ini writes it ("Ctrl+Alt+H", "Num9", "Off"). KeyName returns nullptr for keys that cannot be bound.
@@ -747,10 +735,7 @@ static const char* KeyName(int vk, char* buf) {
     if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) { buf[0] = static_cast<char>(vk); buf[1] = 0; return buf; }
     if (vk >= VK_F1 && vk <= VK_F12) { sprintf_s(buf, 8, "F%d", vk - VK_F1 + 1); return buf; }
     if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9) { sprintf_s(buf, 8, "Num%d", vk - VK_NUMPAD0); return buf; }
-    static const struct { const char* n; int vk; } named[] = {
-        {"PageUp", VK_PRIOR}, {"PageDown", VK_NEXT}, {"Home", VK_HOME}, {"End", VK_END},
-        {"Insert", VK_INSERT}, {"Delete", VK_DELETE}, {"Space", VK_SPACE}, {"Tab", VK_TAB}};
-    for (const auto& k : named)
+    for (const NamedKey& k : kNamedKeys)
         if (k.vk == vk) return k.n;
     return nullptr;
 }
@@ -769,6 +754,7 @@ static void BindText(BYTE vk, BYTE mods, char* out, size_t n) {
 static bool g_menuOpen = false;
 static int g_menuSel = 0;       // row under the cursor
 static int g_capAct = -1;       // action whose key is being chosen, -1 = none
+static bool g_menuKeyPrev = false;  // menu key held on the previous tick
 static bool g_capPrev[256];     // keys already held when the choice started (they do not count)
 
 static bool EdgeDown(int vk, bool& prev) {
@@ -776,6 +762,10 @@ static bool EdgeDown(int vk, bool& prev) {
     const bool e = d && !prev;
     prev = d;
     return e;
+}
+
+static void CopyLabel(wchar_t (&dst)[64], const wchar_t* prefix, int act) {
+    swprintf_s(dst, L"%ls%ls", prefix, kActLabel[act]);
 }
 
 static void SaveBind(int act, BYTE vk, BYTE mods) {
@@ -788,7 +778,7 @@ static void SaveBind(int act, BYTE vk, BYTE mods) {
     WritePrivateProfileStringA("Keys", g_bind[act].name, text, path);
     Log("[%7lu ms] PANEL: key %s = %s (menu)", GetTickCount() - g_t0, g_bind[act].name, text);
     wchar_t label[64], value[24];
-    swprintf_s(label, L"Zapisano: %s", kActLabel[act]);
+    CopyLabel(label, L"Zapisano: ", act);
     MultiByteToWideChar(CP_ACP, 0, text, -1, value, 24);
     dbghud::Flash(label, value, dbghud::kToneNeutral);
 }
@@ -806,6 +796,7 @@ static void MenuTick() {
         const bool b = EdgeDown(keys[k][1], nav[k][1]);
         e[k] = a || b;
     }
+    if (!g_menuOpen) return;  // the edges above are tracked all the time: a key held while the menu opens does nothing in it
     if (g_capAct < 0) {
         if (e[4]) { g_menuOpen = false; return; }
         if (e[0]) g_menuSel = (g_menuSel + kActCount - 1) % kActCount;
@@ -814,7 +805,10 @@ static void MenuTick() {
             g_capAct = g_menuSel;
             for (int v = 0; v < 256; v++) g_capPrev[v] = (GetAsyncKeyState(v) & 0x8000) != 0;
         }
-        if (e[3]) SaveBind(g_menuSel, 0, 0);
+        if (e[3]) {
+            if (g_menuSel == kActMenu) dbghud::Flash(L"Menu musi mieć klawisz", L"", dbghud::kToneBad);  // no way back in without the ini
+            else SaveBind(g_menuSel, 0, 0);
+        }
         return;
     }
     if (e[4]) { g_capAct = -1; return; }
@@ -831,12 +825,13 @@ static void MenuTick() {
         for (int i = 0; i < kActCount; i++) {
             if (i != g_capAct && g_bind[i].vk == v && g_bind[i].mods == mods) {  // taken: keep choosing
                 wchar_t msg[64];
-                swprintf_s(msg, L"Zajete przez: %s", kActLabel[i]);
+                CopyLabel(msg, L"Zajęte przez: ", i);
                 dbghud::Flash(msg, L"", dbghud::kToneBad);
                 return;
             }
         }
         SaveBind(g_capAct, static_cast<BYTE>(v), mods);
+        if (g_capAct == kActMenu) g_menuKeyPrev = true;  // the new menu key is still held: not a press that closes the menu
         g_capAct = -1;
         return;
     }
@@ -846,28 +841,29 @@ static void MenuTick() {
 static void HudSubmit() {
     dbghud::Pub p = {};
     p.enabled = g_hudOn;
-    wcscpy_s(p.font, 64, g_hudFont);
+    dbghud::CopyW(p.font, g_hudFont);
     p.menu = g_menuOpen;
     if (g_menuOpen) {
-        wcscpy_s(p.header, 64, L"USTAWIENIA KLAWISZY");
+        wcscpy_s(p.header, 64, L"Panel testowy: klawisze");
         p.nRows = kActCount;
+        p.sel = g_menuSel;
         for (int i = 0; i < kActCount; i++) {
             dbghud::Row& r = p.rows[i];
             const bool sel = i == g_menuSel;
-            swprintf_s(r.label, L"%s%s", sel ? L"> " : L"   ", kActLabel[i]);
-            r.tone = sel ? dbghud::kToneSel : dbghud::kToneNeutral;
+            dbghud::CopyW(r.label, kActLabel[i]);
             if (g_capAct == i) {
-                wcscpy_s(r.key, 40, L"Nacisnij klawisz...");
+                wcscpy_s(r.key, 40, L"naciśnij klawisz…");
                 r.keyTone = dbghud::kToneBad;
             } else {
                 char text[48];
                 BindText(g_bind[i].vk, g_bind[i].mods, text, sizeof(text));
-                MultiByteToWideChar(CP_ACP, 0, text, -1, r.key, 40);
-                r.keyTone = sel ? dbghud::kToneSel : (g_bind[i].vk ? dbghud::kToneNeutral : dbghud::kToneOff);
+                if (g_bind[i].vk) MultiByteToWideChar(CP_ACP, 0, text, -1, r.key, 40);
+                else dbghud::CopyW(r.key, L"brak");
+                r.keyTone = !g_bind[i].vk ? dbghud::kToneOff : (sel ? dbghud::kToneOn : dbghud::kToneNeutral);
             }
         }
-        wcscpy_s(p.foot1, 96, L"Strzalki: wybierz    Enter: zmien");
-        wcscpy_s(p.foot2, 96, L"Backspace: wylacz    Home / Esc: zamknij");
+        wcscpy_s(p.foot1, 96, g_capAct < 0 ? L"Strzałki: wybór    Enter: zmień klawisz" : L"Naciśnij nowy klawisz, także z Ctrl, Alt lub Shift");
+        wcscpy_s(p.foot2, 96, g_capAct < 0 ? L"Backspace: bez klawisza    Esc: zamknij" : L"Esc: zostaw stary");
     }
     dbghud::Submit(p);
 }
@@ -875,13 +871,19 @@ static void HudSubmit() {
 // One toggle / action of the panel, after its key was pressed (the menu is closed).
 static void Fire(int i) {
     switch (i) {
-        case kActNoclip: g_noclip = !g_noclip; NoclipApply(g_noclip); FlashState(kActNoclip, g_noclip); break;
+        case kActNoclip: {
+            const bool want = !g_noclip;
+            g_noclip = want;
+            NoclipApply(want);  // clears g_noclip when it failed (and shows why)
+            if (g_noclip == want) FlashState(kActNoclip, want);
+            break;
+        }
         case kActHitbox: { const int r = HitboxToggle(false); if (r >= 0) FlashState(kActHitbox, r != 0); break; }
         case kActAttackBox: { const int r = HitboxToggle(true); if (r >= 0) FlashState(kActAttackBox, r != 0); break; }
         case kActFreeze: TimeFreeze(); FlashState(kActFreeze, g_frozen); break;
         case kActSlow: {
             TimeSlower();
-            wchar_t v[24] = L"OFF";
+            wchar_t v[24] = L"WYŁ.";
             if (g_slowLevel) swprintf_s(v, L"x%.2f", kSlowLevels[g_slowLevel]);
             dbghud::Flash(kActLabel[kActSlow], v, g_slowLevel ? dbghud::kToneOn : dbghud::kToneOff);
             break;
@@ -909,14 +911,10 @@ static void Tick(float dt) {
     ImmortalTick();
     ArenaCheckTick();
     TimeTick(BindDown(kActStep, true));
-    static bool menuPrev = false;
     const bool menuKey = BindDown(kActMenu, true);
-    if (menuKey && !menuPrev) {
-        g_menuOpen = !g_menuOpen;
-        g_capAct = -1;
-    }
-    menuPrev = menuKey;
-    if (g_menuOpen) MenuTick();
+    if (menuKey && !g_menuKeyPrev && g_capAct < 0) g_menuOpen = !g_menuOpen;  // while a key is chosen, the press belongs to MenuTick
+    g_menuKeyPrev = menuKey;
+    MenuTick();
     // while the menu is open the keys are not fired (they are being chosen); the edges are still tracked
     static bool prev[kActToggleCount] = {};
     for (int i = 0; i < kActToggleCount; i++) {

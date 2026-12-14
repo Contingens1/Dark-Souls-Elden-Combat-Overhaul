@@ -11,6 +11,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 9 | **Paczka 0.5.9: Seamless Co-op we dwoje** | 30 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
+| 21 | **Panel testowy: napisy na ekranie i menu klawiszy** | 5 min | teraz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
@@ -81,15 +82,26 @@ Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną 
   skok”), naciskaj to, o co prosi. Gra może być włączona albo nie.
 - **Oddajesz:** „pad padł, sprawdzony”.
 
+### 21. Panel testowy: napisy na ekranie i menu klawiszy
+Pomysł i pierwsza wersja od kolegi (kiki). Panel pokazuje teraz w prawym górnym rogu, co włączyłeś, a **Home** otwiera menu klawiszy.
+- **Uruchom:** `GRACZ\uruchom\debug.bat`, postać wczytana.
+- **Napisy:** włącz i wyłącz nieśmiertelność (Ctrl+Alt+3) i latanie (Ctrl+Alt+1). Widać napis? Znika po 3 sekundach? Nie jest za duży, za mały albo w złym miejscu?
+- **Pełny ekran:** jeśli napisu nie widać wcale, napisz, jaki tryb obrazu masz w opcjach gry.
+- **Menu:** **Home**, strzałkami wybierz wiersz, Enter, naciśnij nowy klawisz, zamknij. Czy nowy skrót działa?
+- **Ważne:** czy przy otwartym menu strzałki, Enter albo Esc robią też coś w grze (np. zmieniają broń)?
+- **Płynność:** czy gra nie przycina, gdy napis albo menu jest na ekranie?
+- **Oddajesz:** „działa” albo co było inaczej.
+
 ## Później (bez pośpiechu)
 
 ### Panel debugowy i hitboxy: skróty
-Skróty domyślne (zmiana w `er_panel.ini`): **Ctrl+Alt+cyfra**, okno gry ma mieć fokus. Sygnał dźwiękowy (`Sounds=0` wyłącza): wysoki = włączone / zrobione, niski = wyłączone,
-długi bardzo niski = nie udało się lub niedostępne. Ekranu panel nie ma.
+Skróty domyślne (zmiana w `er_panel.ini`): **Ctrl+Alt+cyfra**, okno gry ma mieć fokus. Wynik widać w prawym górnym rogu ekranu (`Hud=0` wyłącza napisy).
+**Home** otwiera menu, w którym zmienisz każdy klawisz. Dźwięki są do wyboru (`Sounds=1`): wysoki = włączone / zrobione, niski = wyłączone,
+długi bardzo niski = nie udało się.
 
 | Skrót | Co robi |
 |---|---|
-| Ctrl+Alt+1 | noclip; `PageUp` w górę, `PageDown` w dół, `Home` szybciej, `End` wolniej (x1, x2, x4, x8, x16) |
+| Ctrl+Alt+1 | noclip; `PageUp` w górę, `PageDown` w dół, `Num9` szybciej, `Num3` wolniej (x1, x2, x4, x8, x16) |
 | Ctrl+Alt+3 / 4 | gracz nie umiera / każdy cios zabija |
 | Ctrl+Alt+5 / 6 | AI wrogów zamrożone / wrogowie nie atakują |
 | Ctrl+Alt+7 / 8 | zapisz pozycję / teleport na zapisaną pozycję (ta sama mapa) |
@@ -98,7 +110,7 @@ długi bardzo niski = nie udało się lub niedostępne. Ekranu panel nie ma.
 | F10 / F11 / Insert | zatrzymaj czas / jedna klatka / zwolnienie (animacje postaci; w zwolnieniu nasz skok może wyglądać dziwnie) |
 
 Hitboxy działają tylko w kopii gry z modem 266 (`GRACZ\uruchom\debug.bat`, `firesage_mag.bat`): Ctrl+Alt+2 kapsuły postaci,
-Ctrl+Alt+H bryły ataków. W zwykłej grze te skróty dają długi niski sygnał.
+Ctrl+Alt+H bryły ataków. W zwykłej grze te skróty pokazują czerwony napis.
 Dowolny inny config testowy z hitboxami: przeciągnij jego plik `.toml` na `GRACZ\uruchom\debug.bat` (bez pliku = normalny
 zestaw).
 
