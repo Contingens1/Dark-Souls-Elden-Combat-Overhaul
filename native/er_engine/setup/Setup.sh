@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
 # ER-Inspired DSR Remake - Linux setup (Steam + Proton). Counterpart of Setup.ps1 / Setup.bat.
 # Installs nothing. It locates Steam, Dark Souls Remastered (appid 570940) and Mod Engine 2, writes the Mod Engine 2
-# configs (.toml) and a launch script into the mod folder, and PRINTS what you must do next (Polish, then English).
+# configs (.toml) and a launch script into the mod folder, and PRINTS the line to paste into Steam.
 #
 # It never writes into the game folder, the Proton prefix or Steam's own config - only inside this package folder.
 # Needs only bash + coreutils + grep/sed/awk/find. No sudo.
 #
-# Usage:  bash setup/Setup.sh [--me2 DIR] [--steam DIR] [--coop DIR] [--help]
+# Usage:  bash setup/Setup.sh [--me2 DIR] [--steam DIR] [--coop DIR] [--verbose] [--help]
 #   --me2 DIR    folder with modengine2_launcher.exe (a Mod Engine 2 build with Dark Souls Remastered support)
 #   --steam DIR  Steam root to use instead of auto-detection
 #   --coop DIR   extracted Seamless Co-op (the folder with SeamlessCoop/ds1sc.dll); adds the co-op launch variant
+#   --verbose    also list the files written and the folders found
+#
+# Launch options in Steam (this script prints the line with the full path; run it again after a mod update):
+#   "<mod>/Launch_ER-Inspired_DSR_Remake.sh" %command%           the game with the mod
+#   "<mod>/Launch_ER-Inspired_DSR_Remake.sh" --logs %command%    bug reports: F8 in the game saves bin/er_engine.log
+#   "<mod>/Launch_ER-Inspired_DSR_Remake.sh" --coop %command%    Seamless Co-op (after Setup.sh --coop DIR)
+# The game does not start? Put PROTON_LOG=1 at the beginning of the line; Proton writes ~/steam-570940.log.
 #
 # Exit codes: 0 ok, 1 error (package / Mod Engine 2 not found), 2 ok but Mod Engine 2 has no Dark Souls Remastered support.
 set -euo pipefail
@@ -30,12 +37,14 @@ REMEMBER="$SETUP_DIR/modengine2_path_linux.txt"
 ME2_ARG=''
 STEAM_ARG=''
 COOP_ARG=''
+VERBOSE=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --me2)   [ $# -ge 2 ] || { echo "Brak wartosci dla --me2 / missing value for --me2"; exit 1; }; ME2_ARG="$2"; shift 2 ;;
         --steam) [ $# -ge 2 ] || { echo "Brak wartosci dla --steam / missing value for --steam"; exit 1; }; STEAM_ARG="$2"; shift 2 ;;
         --coop)  [ $# -ge 2 ] || { echo "Brak wartosci dla --coop / missing value for --coop"; exit 1; }; COOP_ARG="$2"; shift 2 ;;
-        -h|--help) sed -n '2,14p' "$SELF" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --verbose) VERBOSE=1; shift ;;
+        -h|--help) sed -n '2,/^set -e/p' "$SELF" | sed '$d;s/^# \{0,1\}//'; exit 0 ;;
         *) echo "Nieznana opcja / unknown option: $1 (try --help)"; exit 1 ;;
     esac
 done
@@ -44,6 +53,7 @@ HOME_DIR="${HOME:-}"
 [ -n "$HOME_DIR" ] || { echo "HOME nie jest ustawiony / HOME is not set"; exit 1; }
 
 say() { printf '%s\n' "$*"; }
+info() { [ "$VERBOSE" = 0 ] || say "$@"; }
 warn() { printf 'UWAGA / WARNING: %s\n' "$*"; }
 
 # --- Package check -----------------------------------------------------------------------------------
@@ -408,8 +418,8 @@ EOF
     exit 1
 fi
 if [ "$ME2_HAS_DSR" = 1 ]; then
-    say "Mod Engine 2 z obsluga Dark Souls Remastered: $ME2_DIR"
-    say "Mod Engine 2 with Dark Souls Remastered support: $ME2_DIR"
+    info "Mod Engine 2 z obsluga Dark Souls Remastered: $ME2_DIR"
+    info "Mod Engine 2 with Dark Souls Remastered support: $ME2_DIR"
 else
     warn "Znaleziono Mod Engine 2 ($ME2_DIR), ale wyglada na wydanie BEZ obslugi Dark Souls Remastered (brak config_darksoulsremastered.toml). Mod najpewniej sie nie uruchomi."
     warn "Mod Engine 2 found ($ME2_DIR) but it looks like a build WITHOUT Dark Souls Remastered support. The mod will most likely not start."
@@ -417,13 +427,13 @@ fi
 
 # Files (inside the mod folder only)
 write_toml "$TOML_MAIN" "bin/er_engine.dll"
-say "Zapisano / written: $TOML_MAIN"
+info "Zapisano / written: $TOML_MAIN"
 if [ "$HAVE_DIAG" = 1 ]; then
     write_toml "$TOML_LOGS" "bin/er_engine_diag.dll"
-    say "Zapisano / written: $TOML_LOGS"
+    info "Zapisano / written: $TOML_LOGS"
 else
     rm -f "$TOML_LOGS"
-    say "Brak bin/er_engine_diag.dll w tej paczce - pominieto wariant z logami / no bin/er_engine_diag.dll in this package - logs variant skipped."
+    info "Brak bin/er_engine_diag.dll w tej paczce - pominieto wariant z logami / no bin/er_engine_diag.dll in this package - logs variant skipped."
 fi
 # Seamless Co-op: same configs with ds1sc.dll first (as Setup-SeamlessCoop.ps1). Nothing of it is copied or changed.
 if [ -n "$COOP_ARG" ]; then
@@ -438,27 +448,26 @@ if [ -n "$COOP_ARG" ]; then
     fi
     write_toml "$PKG_DIR/${FILE_BASE}_coop.toml" "bin/er_engine.dll" "Z:$COOP_DLL"
     [ "$HAVE_DIAG" = 0 ] || write_toml "$PKG_DIR/${FILE_BASE}_coop_logs.toml" "bin/er_engine_diag.dll" "Z:$COOP_DLL"
-    say "Seamless Co-op: $COOP_DLL"
-    say "  Opcje uruchamiania / launch options:  \"$LAUNCH_SH\" --coop %command%"
+    info "Seamless Co-op: $COOP_DLL"
 fi
 write_launch_script "$ME2_DIR"
 printf '%s' "$ME2_DIR" > "$REMEMBER"
-say "Zapisano / written: $LAUNCH_SH"
+info "Zapisano / written: $LAUNCH_SH"
 
 # Steam / game / prefix (information only)
 STEAM_OK=0; GAME_OK=0
 if find_steam; then
     STEAM_OK=1
-    say "Steam: $STEAM_ROOT"
+    info "Steam: $STEAM_ROOT"
     if [ "$STEAM_FLATPAK" = 1 ]; then
         warn "Steam z Flatpaka: Steam widzi tylko wybrane foldery. Folder moda i Mod Engine 2 musza byc dla niego dostepne, np.:  flatpak override --user --filesystem=\"$PKG_DIR\" --filesystem=\"$ME2_DIR\" com.valvesoftware.Steam"
         warn "Flatpak Steam sees only selected folders. The mod folder and Mod Engine 2 must be reachable, e.g. the override command above."
     fi
     if find_game; then
         GAME_OK=1
-        say "Dark Souls Remastered: $GAME_EXE"
+        info "Dark Souls Remastered: $GAME_EXE"
         if [ -n "$GAME_PFX" ]; then
-            say "Prefiks Proton / Proton prefix: $GAME_PFX"
+            info "Prefiks Proton / Proton prefix: $GAME_PFX"
         else
             warn "Nie ma jeszcze prefiksu Proton (steamapps/compatdata/$APPID/pfx) - gra nigdy nie byla uruchomiona przez Proton. Wlacz Proton dla gry (Wlasciwosci -> Zgodnosc -> Wymus uzycie narzedzia, np. Proton Experimental / 9.x), uruchom ja raz do menu glownego, zamknij i wtedy uzyj trybu z modem."
             warn "No Proton prefix yet (steamapps/compatdata/$APPID/pfx): the game has never run under Proton. Force a Proton version for it (Properties -> Compatibility), start it once to the main menu, quit, then use the modded launch."
@@ -472,46 +481,20 @@ else
     warn "Steam not found (~/.steam/steam, ~/.local/share/Steam, Flatpak). You can pass --steam /path/to/Steam. The mod files were written anyway."
 fi
 
-LINE="\"$LAUNCH_SH\" %command%"
-LINE_LOGS="\"$LAUNCH_SH\" --logs %command%"
-PT_TOML="Z:$(printf '%s' "$TOML_MAIN" | tr / '\\')"
-
 cat <<EOF
 
-================ CO DALEJ (PL) ================
-1. W Steam: prawy klik na Dark Souls Remastered -> Wlasciwosci -> Ogolne -> Opcje uruchamiania. Wklej DOKLADNIE:
-       $LINE
-2. Wlasciwosci -> Zgodnosc: wymus Proton (np. Proton Experimental albo 9.x). Gra musi byc raz uruchomiona pod Protonem
-   (musi istniec prefiks), potem uruchamiaj ja zwykle przyciskiem Graj w Steam - z modem. Graj wylacznie offline.
-3. Sprawdzenie w grze: po zablokowaniu celu (lock-on) unik/turlanie dziala w 360 stopni (styl Elden Ring).
-4. Zglaszanie bledow (wariant z logami):
-       $LINE_LOGS
-   Po tej zmianie F8 w grze zapisuje log do bin/er_engine.log w folderze moda (zwykly wariant nie tworzy logu).
-   Wrocisz do zwyklego wariantu przywracajac linie z punktu 1. (wariant z logami istnieje tylko w paczkach z bin/er_engine_diag.dll).
-5. Test bez gry: w terminalu uruchom (z dowolnym poleceniem podobnym do Steama):
-       "$LAUNCH_SH" --dry-run <polecenie jak od Steama>
-6. Jesli to nie dziala: pokaz mi wynik w terminalu (uruchom Steam z terminala: steam) oraz plik bin/er_engine.log (wariant z logami).
-   Awaryjnie, tylko gdy masz protontricks (czesto konczy sie bledem 2e4):
-       protontricks-launch --appid $APPID "$ME2_DIR/$LAUNCHER_EXE" -t dsr -c "$PT_TOML"
-   Skrypt niczego nie zapisuje w folderze gry, prefiksie ani konfiguracji Steama.
+Mod Engine 2: $ME2_DIR
+Wklej w Steamie / paste in Steam:
+  Dark Souls Remastered -> Wlasciwosci / Properties -> Opcje uruchamiania / Launch Options
 
-================ NEXT STEPS (EN) ==============
-1. In Steam: right-click Dark Souls Remastered -> Properties -> General -> Launch Options. Paste EXACTLY:
-       $LINE
-2. Properties -> Compatibility: force a Proton version (e.g. Proton Experimental or 9.x). The game must have been started once
-   under Proton (the prefix must exist); after that launch it normally with Play in Steam - it starts with the mod.
-   Play offline only.
-3. In-game check: while locked on, the dodge/roll works in 360 degrees (Elden Ring style).
-4. Bug reports (logs variant):
-       $LINE_LOGS
-   With this line, F8 in game saves the log to bin/er_engine.log in the mod folder (the normal variant writes no log).
-   Switch back by restoring the line from step 1 (the logs variant exists only in packages that contain bin/er_engine_diag.dll).
-5. Test without the game: run "$LAUNCH_SH" --dry-run <a Steam-like command> in a terminal.
-6. If it does not work: send me the terminal output (start Steam from a terminal: steam) and bin/er_engine.log (logs variant).
-   Fallback, only if protontricks is installed (often fails with error 2e4):
-       protontricks-launch --appid $APPID "$ME2_DIR/$LAUNCHER_EXE" -t dsr -c "$PT_TOML"
-   This script never writes into the game folder, the Proton prefix or Steam's configuration.
+"$LAUNCH_SH" %command%
+
 EOF
+if [ -n "$COOP_ARG" ]; then
+    printf 'Seamless Co-op (Steam online):\n\n"%s" --coop %%command%%\n\n' "$LAUNCH_SH"
+fi
+say "Potem Graj w Steamie, offline. / Then press Play in Steam, offline."
+say "Logi, problemy / logs, troubleshooting: bash \"$SELF\" --help"
 
 [ "$ME2_HAS_DSR" = 1 ] || exit 2
 exit 0
