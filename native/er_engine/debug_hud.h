@@ -18,7 +18,7 @@ constexpr int kW = 560;           // canvas size at scale 1
 constexpr int kH = 960;
 constexpr int kMargin = 20;       // distance from the game window's edges
 constexpr int kMaxLines = 6;      // badges shown at once
-constexpr int kMaxRows = 20;      // menu rows
+constexpr int kMaxRows = 22;      // menu rows
 constexpr int kBadgeH = 38;
 constexpr int kBadgeGap = 6;
 constexpr int kRowH = 29;
@@ -235,7 +235,8 @@ static int DrawMenu(Canvas& c, const Pub& p) {
             c.Fill(RECT{c.S(10), y0, c.w - c.S(10), y1}, c.S(5), kColGold, 48);
             c.Fill(RECT{c.S(10), y0 + c.S(5), c.S(13), y1 - c.S(5)}, 0, kColGold, 255);
         }
-        c.Text(c.body, RECT{c.S(22), y0, c.S(330), y1}, p.rows[i].label, sel ? RGB(255, 255, 255) : kColText, 255, DT_LEFT);
+        const int labelRight = p.rows[i].key[0] ? c.S(330) : c.w - c.S(22);  // no key column: the label takes the row
+        c.Text(c.body, RECT{c.S(22), y0, labelRight, y1}, p.rows[i].label, sel ? RGB(255, 255, 255) : kColText, 255, DT_LEFT);
         c.Text(c.body, RECT{c.S(330), y0, c.w - c.S(22), y1}, p.rows[i].key, kToneColor[p.rows[i].keyTone], 255, DT_RIGHT);
     }
     c.Fill(RECT{c.S(22), c.S(footTop), c.w - c.S(22), c.S(footTop) + c.S(1)}, 0, kColGold, 70);

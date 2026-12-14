@@ -14,11 +14,14 @@
 //   HOME = key menu: Up / Down choose a row, Enter = press the new key, Backspace = no key, Esc = cancel / close, HOME = close.
 //   (Num8 / Num2 / Num5 / Num0 work too.)
 //   Changes are written to er_panel.ini at once. Sounds=0 (default) turns the beeps off, Hud=0 the on-screen text.
+//   F9 adds 1 000 000 souls, F4 adds 15 of every upgrade material.
+//   M = bonfire menu: Up / Down (Left / Right = a page) choose, Enter = warp there with a loading screen, M / Esc = close.
 // Offsets are DSR-Gadget's for 1.03 (+0x10 on character fields), checked on this exe in
 // docs\nieoficjalne\DZIENNIK_WNIOSKOW.md W-46; every toggle logs the raw flag words it wrote.
 #pragma once
 #include <tlhelp32.h>
 #include "debug_hud.h"
+#include "bonfire_table.h"
 
 namespace dbgpanel {
 
@@ -27,6 +30,19 @@ constexpr ULONG_PTR kEventFlagsRva = 0x1C7C5F0;  // global: event flag manager (
 constexpr ULONG_PTR kSetEventFlagRva = 0x4F22B0; // FUN_1404f22b0(mgr, int id, char on, char create)
 constexpr ULONG_PTR kFlagSlotRva = 0x4F39A0;     // FUN_1404f39a0(mgr, int id, char create) -> block holder (*holder = bit array)
 constexpr ULONG_PTR kBonfireWarpRva = 0x4867E0;  // BonfireWarp(obj with *(obj+8) != 0, int action); action 1 = last bonfire
+// ChrClassWarp of DSR-Gadget (global pointer, its AOB matched this exe here) and LastBonfire in it: 0xB24 + 0x10 on 1.03.
+constexpr ULONG_PTR kChrClassWarpRva = 0x1C74E08;
+constexpr int kLastBonfireOff = 0xB34;
+// ChrClassBase of DSR-Gadget (its AOB found in this exe at 0x758CF0) -> +0x10 = ChrData2: SoulLevel +0x90, Souls +0x94.
+constexpr ULONG_PTR kChrClassBaseRva = 0x1C8A530;
+constexpr int kChrData2Off = 0x10, kSoulLevelOff = 0x90, kSoulsOff = 0x94;
+constexpr int kSoulsGift = 1000000, kSoulsMax = 999999999;
+// The game's ItemGet (DSR-Gadget's AOB, found in this exe at 0x7479E0): inventory = ChrData2 + 0x280.
+constexpr ULONG_PTR kItemGetRva = 0x7479E0;
+constexpr int kInventoryOff = 0x280, kItemGoods = 0x40000000, kMaterialCount = 15;
+// Upgrade materials (DSR-Gadget UpgradeMaterials.txt): Titanite Shard 1000 ... Twinkling Titanite 1130. Embers are left
+// out: one-of-a-kind key items.
+constexpr int kMaterials[] = {1000, 1010, 1020, 1030, 1040, 1050, 1060, 1070, 1080, 1090, 1100, 1110, 1120, 1130};
 // chr+0x294 is NOT ChrFlags1 on this exe (test 2026-12-06: a changing float), so noclip uses the gravity scale of the
 // physics controller instead (PosData+0x1E4, see PLAN "Kontroler fizyki").
 constexpr int kChrFlags2 = 0x524;                // DrawHit 0x4, NoDead 0x20 (NoDead already used on bosses)
@@ -95,9 +111,9 @@ static void BeepAsync(DWORD freq, DWORD ms) {
 
 // ---- er_panel.ini: sounds and keys ---------------------------------------------------------------
 enum Action {
-    kActNoclip, kActHitbox, kActImmortal, kActOneShot, kActFreezeAI, kActNoAttack, kActPosSave, kActPosLoad, kActArena, kActState, kActAttackBox, kActFreeze, kActSlow,
+    kActNoclip, kActHitbox, kActImmortal, kActOneShot, kActFreezeAI, kActNoAttack, kActPosSave, kActPosLoad, kActArena, kActState, kActAttackBox, kActFreeze, kActSlow, kActSouls, kActMaterials,
     kActToggleCount,  // everything below is a noclip key
-    kActUp = kActToggleCount, kActDown, kActFaster, kActSlower, kActStep, kActMenu, kActCount
+    kActUp = kActToggleCount, kActDown, kActFaster, kActSlower, kActStep, kActMenu, kActBonfire, kActCount
 };
 constexpr BYTE kModCtrl = 1, kModAlt = 2, kModShift = 4;
 // old = the default before the key menu existed; an er_panel.ini from that time that still has it gets the new default.
@@ -107,16 +123,17 @@ static Bind g_bind[kActCount] = {
     {"OneShot", "4", "Ctrl+Alt+4"},       {"FreezeAI", "5", "Ctrl+Alt+5"},       {"NoAttack", "6", "Ctrl+Alt+6"},
     {"SavePosition", "7", "Ctrl+Alt+7"},  {"Teleport", "8", "Ctrl+Alt+8"},       {"ArenaReset", "9", "Ctrl+Alt+9"},
     {"LogState", "0", "Ctrl+Alt+0"},      {"AttackHitboxes", "H", "Ctrl+Alt+H"}, {"FreezeTime", "F10", "F10"},
-    {"SlowMotion", "Insert", "Insert"},   {"NoclipUp", "PageUp", "PageUp"},      {"NoclipDown", "PageDown", "PageDown"},
+    {"SlowMotion", "Insert", "Insert"},   {"AddSouls", "F9", "F9"},            {"AddMaterials", "F4", "F4"},
+    {"NoclipUp", "PageUp", "PageUp"},      {"NoclipDown", "PageDown", "PageDown"},
     {"NoclipFaster", "End", "Home"},      {"NoclipSlower", "Delete", "End"},     {"FrameStep", "F11", "F11"},
-    {"MenuKey", "Home", "Home"}};
+    {"MenuKey", "Home", "Home"},          {"BonfireMenu", "M", "M"}};
 // Labels of the actions, in the key menu and on the badges (the player reads Polish; the log stays English).
 static const wchar_t* const kActLabel[kActCount] = {
     L"Latanie (noclip)", L"Hitboxy postaci",       L"Nieśmiertelność",     L"Jeden cios zabija",
     L"Wrogowie stoją",   L"Wrogowie nie atakują",  L"Zapisz pozycję",      L"Wróć na zapisaną pozycję",
     L"Reset areny",      L"Zapisz stan do logu",   L"Hitboxy ataków",      L"Zatrzymanie czasu",
-    L"Zwolnienie czasu", L"Lot w górę",            L"Lot w dół",           L"Lot szybciej",
-    L"Lot wolniej",      L"Klatka po klatce",      L"Menu klawiszy"};
+    L"Zwolnienie czasu", L"Milion dusz", L"Materiały do ulepszeń",L"Lot w górę",            L"Lot w dół",           L"Lot szybciej",
+    L"Lot wolniej",      L"Klatka po klatce",      L"Menu klawiszy",       L"Menu ognisk"};
 static_assert(kActCount <= dbghud::kMaxRows, "the key menu has one row per action");
 static bool g_sounds = false;   // beeps (er_panel.ini [Panel] Sounds); the on-screen text is the default feedback
 static bool g_hudOn = true;     // on-screen text (er_panel.ini [Panel] Hud)
@@ -606,6 +623,52 @@ static void PosTeleport() {
     }
 }
 
+// ---- F9: souls -----------------------------------------------------------------------------------
+static void AddSouls() {
+    __try {
+        BYTE* base = *reinterpret_cast<BYTE**>(Base() + kChrClassBaseRva);
+        BYTE* data = Valid(base) ? *reinterpret_cast<BYTE**>(base + kChrData2Off) : nullptr;
+        if (!Valid(data) || !Player()) { Fail(L"Dusze: brak postaci", "souls: no player"); return; }
+        const int level = *reinterpret_cast<int*>(data + kSoulLevelOff);
+        int* souls = reinterpret_cast<int*>(data + kSoulsOff);
+        const int before = *souls;
+        // an impossible level or count means the address is wrong for this exe: write nothing
+        if (level < 1 || level > 999 || before < 0 || before > kSoulsMax) {
+            Fail(L"Dusze: zły adres, nic nie zmieniono", "souls: unexpected level %d souls %d", level, before);
+            return;
+        }
+        *souls = before > kSoulsMax - kSoulsGift ? kSoulsMax : before + kSoulsGift;
+        Report(true, "souls %d -> %d (level %d)", before, *souls, level);
+        wchar_t value[24];
+        swprintf_s(value, L"%d", *souls);
+        dbghud::Flash(L"Dusze", value, dbghud::kToneOn);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        Fail(L"Dusze: błąd", "souls: exception");
+    }
+}
+
+// ---- F4: upgrade materials -----------------------------------------------------------------------
+static void AddMaterials() {
+    __try {
+        BYTE* base = *reinterpret_cast<BYTE**>(Base() + kChrClassBaseRva);
+        BYTE* data = Valid(base) ? *reinterpret_cast<BYTE**>(base + kChrData2Off) : nullptr;
+        if (!Valid(data) || !Player()) { Fail(L"Materiały: brak postaci", "materials: no player"); return; }
+        const int level = *reinterpret_cast<int*>(data + kSoulLevelOff);
+        if (level < 1 || level > 999) {  // wrong address for this exe: call nothing
+            Fail(L"Materiały: zły adres, nic nie dodano", "materials: unexpected level %d", level);
+            return;
+        }
+        // the four flags are the ones the game passes at the call DSR-Gadget copied
+        using ItemGetFn = void(__fastcall*)(void*, int, int, int, char, char, char, char);
+        ItemGetFn get = reinterpret_cast<ItemGetFn>(Base() + kItemGetRva);
+        for (int id : kMaterials) get(data + kInventoryOff, kItemGoods, id, kMaterialCount, 1, 1, 0, 1);
+        Report(true, "materials: %d of each of %d upgrade materials", kMaterialCount, static_cast<int>(sizeof(kMaterials) / sizeof(kMaterials[0])));
+        dbghud::Flash(L"Materiały do ulepszeń", L"+15", dbghud::kToneOn);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        Fail(L"Materiały: błąd", "materials: exception");
+    }
+}
+
 // ---- 9: arena reset ------------------------------------------------------------------------------
 static BYTE* EventMgr() {
     __try {
@@ -728,6 +791,119 @@ static void StateDump() {
     LogDump();
 }
 
+// ---- M: warp to any bonfire ----------------------------------------------------------------------
+// As DSR-Gadget: write the target into LastBonfire and call the game's BonfireWarp (the call of the arena reset), so the
+// game loads the map with its own loading screen. The target stays the last bonfire (death and homeward lead there).
+static bool g_bonfireOpen = false;
+static int g_bonfireSel = 0;
+static bool g_bonfireKeyPrev = false;  // bonfire key held on the previous tick
+static bool EdgeDown(int vk, bool& prev);  // below, with the key menu
+
+// Up / Down in the menus: one step on the press, then steps while held, faster after 1.2 s. A key already held when the
+// menu opens does nothing until it is let go.
+struct Repeat { bool held, blocked; DWORD since, next; };
+static bool RepeatDown(int vkA, int vkB, bool open, Repeat& r) {
+    const bool down = ((GetAsyncKeyState(vkA) | GetAsyncKeyState(vkB)) & 0x8000) != 0;
+    if (!down) { r.held = r.blocked = false; return false; }
+    const DWORD now = GetTickCount();
+    const bool first = !r.held;
+    r.held = true;
+    if (!open) { r.blocked = true; return false; }
+    if (r.blocked) return false;
+    if (first) { r.since = now; r.next = now + 300; return true; }
+    if (static_cast<int>(now - r.next) < 0) return false;
+    r.next = now + (now - r.since > 1200 ? 30 : 70);
+    return true;
+}
+
+static int* LastBonfirePtr() {
+    __try {
+        BYTE* w = *reinterpret_cast<BYTE**>(Base() + kChrClassWarpRva);
+        return Valid(w) ? reinterpret_cast<int*>(w + kLastBonfireOff) : nullptr;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
+}
+
+static int LastBonfireId() {
+    int* p = LastBonfirePtr();
+    if (!p) return -1;
+    __try { return *p; } __except (EXCEPTION_EXECUTE_HANDLER) { return -1; }
+}
+
+static void BonfireTravel(const Bonfire& target) {
+    BYTE* pl = Player();
+    int* last = LastBonfirePtr();
+    if (!pl || !last) { Fail(L"Teleport: brak postaci", "bonfire warp: no player or warp class"); return; }
+    if (g_noclip) { g_noclip = false; NoclipApply(false); }  // the noclip height lock would fight the warp
+    bool ok = false;
+    __try {
+        const int before = *last;
+        // anything that is not a bonfire ID means the address is wrong for this exe: write nothing
+        if (before > 0 && (before < 1000000 || before > 1900000)) {
+            Fail(L"Teleport: zły adres, nic nie zmieniono", "bonfire warp: unexpected LastBonfire %d", before);
+            return;
+        }
+        if (*reinterpret_cast<ULONG_PTR*>(pl + 8)) {
+            *last = target.id;
+            using WarpFn = int(__fastcall*)(void*, int);
+            const int r = reinterpret_cast<WarpFn>(Base() + kBonfireWarpRva)(pl, 1);
+            ok = true;
+            Report(true, "bonfire warp: LastBonfire %d -> %d, BonfireWarp returned %d", before, target.id, r);
+            dbghud::Flash(target.name, L"", dbghud::kToneNeutral);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    if (!ok) Fail(L"Teleport nie zadziałał", "bonfire warp: not called or crashed (target %d)", target.id);
+}
+
+// Edges are tracked while the menu is closed too: a key held while it opens does nothing in it.
+static void BonfireMenuTick() {
+    static bool nav[6][2];
+    static const int keys[6][2] = {{VK_UP, VK_NUMPAD8},     {VK_DOWN, VK_NUMPAD2}, {VK_LEFT, VK_NUMPAD4},
+                                   {VK_RIGHT, VK_NUMPAD6},  {VK_RETURN, VK_NUMPAD5}, {VK_ESCAPE, VK_ESCAPE}};
+    bool e[6];
+    for (int k = 0; k < 6; k++) {
+        const bool a = EdgeDown(keys[k][0], nav[k][0]);
+        const bool b = EdgeDown(keys[k][1], nav[k][1]);
+        e[k] = a || b;
+    }
+    static Repeat up, down;
+    e[0] = RepeatDown(VK_UP, VK_NUMPAD8, g_bonfireOpen, up);
+    e[1] = RepeatDown(VK_DOWN, VK_NUMPAD2, g_bonfireOpen, down);
+    if (!g_bonfireOpen) return;
+    constexpr int kPage = 10;
+    if (e[0]) g_bonfireSel = (g_bonfireSel + kBonfireCount - 1) % kBonfireCount;
+    if (e[1]) g_bonfireSel = (g_bonfireSel + 1) % kBonfireCount;
+    if (e[2]) g_bonfireSel = g_bonfireSel > kPage ? g_bonfireSel - kPage : 0;
+    if (e[3]) g_bonfireSel = g_bonfireSel + kPage < kBonfireCount ? g_bonfireSel + kPage : kBonfireCount - 1;
+    if (e[5]) g_bonfireOpen = false;
+    else if (e[4]) {
+        g_bonfireOpen = false;
+        BonfireTravel(kBonfires[g_bonfireSel]);
+    }
+}
+
+// The visible part of the list, scrolled so that the cursor stays inside.
+static void BonfireMenuPicture(dbghud::Pub& p) {
+    constexpr int kShown = 18;
+    static_assert(kShown <= dbghud::kMaxRows, "more rows than the overlay draws");
+    int first = g_bonfireSel - kShown / 2;
+    if (first > kBonfireCount - kShown) first = kBonfireCount - kShown;
+    if (first < 0) first = 0;
+    swprintf_s(p.header, L"Ogniska  %d / %d", g_bonfireSel + 1, kBonfireCount);
+    p.nRows = kShown;
+    p.sel = g_bonfireSel - first;
+    const int last = LastBonfireId();
+    for (int i = 0; i < kShown; i++) {
+        const Bonfire& b = kBonfires[first + i];
+        dbghud::CopyW(p.rows[i].label, b.name);
+        if (b.id == last) {
+            dbghud::CopyW(p.rows[i].key, L"ostatnie");
+            p.rows[i].keyTone = dbghud::kToneOn;
+        }
+    }
+    wcscpy_s(p.foot1, 96, L"Strzałki: wybór (boki: co 10)    Enter: teleport");
+    wcscpy_s(p.foot2, 96, L"M / Esc: zamknij");
+}
+
 // ---- on-screen state and the key menu (HOME) -----------------------------------------------------
 static void FlashState(int act, bool on) {
     dbghud::Flash(kActLabel[act], on ? L"WŁ." : L"WYŁ.", on ? dbghud::kToneOn : dbghud::kToneOff);
@@ -799,6 +975,9 @@ static void MenuTick() {
         const bool b = EdgeDown(keys[k][1], nav[k][1]);
         e[k] = a || b;
     }
+    static Repeat up, down;
+    e[0] = RepeatDown(VK_UP, VK_NUMPAD8, g_menuOpen && g_capAct < 0, up);
+    e[1] = RepeatDown(VK_DOWN, VK_NUMPAD2, g_menuOpen && g_capAct < 0, down);
     if (!g_menuOpen) return;  // the edges above are tracked all the time: a key held while the menu opens does nothing in it
     if (g_capAct < 0) {
         if (e[4]) { g_menuOpen = false; return; }
@@ -835,6 +1014,7 @@ static void MenuTick() {
         }
         SaveBind(g_capAct, static_cast<BYTE>(v), mods);
         if (g_capAct == kActMenu) g_menuKeyPrev = true;  // the new menu key is still held: not a press that closes the menu
+        if (g_capAct == kActBonfire) g_bonfireKeyPrev = true;
         g_capAct = -1;
         return;
     }
@@ -845,8 +1025,9 @@ static void HudSubmit() {
     dbghud::Pub p = {};
     p.enabled = g_hudOn;
     dbghud::CopyW(p.font, g_hudFont);
-    p.menu = g_menuOpen;
-    if (g_menuOpen) {
+    p.menu = g_menuOpen || g_bonfireOpen;
+    if (g_bonfireOpen) BonfireMenuPicture(p);
+    else if (g_menuOpen) {
         wcscpy_s(p.header, 64, L"Panel testowy: klawisze");
         p.nRows = kActCount;
         p.sel = g_menuSel;
@@ -895,6 +1076,8 @@ static void Fire(int i) {
         case kActOneShot: { const int r = DbgToggle(kDbgPlayerExterminate, "PlayerExterminate"); if (r >= 0) FlashState(kActOneShot, r != 0); break; }
         case kActFreezeAI: { const int r = DbgToggle(kDbgAllNoUpdateAI, "AllNoUpdateAI"); if (r >= 0) FlashState(kActFreezeAI, r != 0); break; }
         case kActNoAttack: { const int r = DbgToggle(kDbgAllNoAttack, "AllNoAttack"); if (r >= 0) FlashState(kActNoAttack, r != 0); break; }
+        case kActSouls: AddSouls(); break;
+        case kActMaterials: AddMaterials(); break;
         case kActPosSave: PosSave(); break;   // these flash their own result
         case kActPosLoad: PosTeleport(); break;
         case kActArena: ArenaReset(); break;
@@ -915,14 +1098,27 @@ static void Tick(float dt) {
     ArenaCheckTick();
     TimeTick(BindDown(kActStep, true));
     const bool menuKey = BindDown(kActMenu, true);
-    if (menuKey && !g_menuKeyPrev && g_capAct < 0) g_menuOpen = !g_menuOpen;  // while a key is chosen, the press belongs to MenuTick
+    if (menuKey && !g_menuKeyPrev && g_capAct < 0) {  // while a key is chosen, the press belongs to MenuTick
+        g_menuOpen = !g_menuOpen;
+        g_bonfireOpen = false;
+    }
     g_menuKeyPrev = menuKey;
+    const bool bonfireKey = BindDown(kActBonfire, true);
+    if (bonfireKey && !g_bonfireKeyPrev && g_capAct < 0) {
+        g_bonfireOpen = !g_bonfireOpen;
+        g_menuOpen = false;
+        const int last = LastBonfireId();  // the cursor starts on the last bonfire
+        for (int i = 0; i < kBonfireCount; i++)
+            if (kBonfires[i].id == last) g_bonfireSel = i;
+    }
+    g_bonfireKeyPrev = bonfireKey;
     MenuTick();
+    BonfireMenuTick();
     // while the menu is open the keys are not fired (they are being chosen); the edges are still tracked
     static bool prev[kActToggleCount] = {};
     for (int i = 0; i < kActToggleCount; i++) {
         const bool down = BindDown(i, true);
-        if (down && !prev[i] && !g_menuOpen) Fire(i);
+        if (down && !prev[i] && !g_menuOpen && !g_bonfireOpen) Fire(i);
         prev[i] = down;
     }
     HudSubmit();
