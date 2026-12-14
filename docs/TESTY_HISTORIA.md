@@ -6,6 +6,17 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 - 14.12, **21 (panel testowy: napisy i menu klawiszy):** działa; gracz przestawił klawisze w menu na same cyfry i przyjął je jako domyślne, dźwięk domyślnie wyłączony.
   Bez oceny: czy przy otwartym menu klawisze sterują też postacią.
+- 14.12, **20 (Demon Prince, pierwsza faza z efektami Neona):** działa (gracz). Żar po właściwej stronie, crash się nie powtórzył. Dalsze efekty gracz prowadzi z Neonem, druga faza w teście 21.
+- 14.12, **19 (Demon Prince, żar, podłoga, krawędź):** przerwany crashem. Żar widać, ale odwrotnie: świecił demon plujący, a gasł nacierający; u jaśniejszego demona słabiej widać różnicę (gracz).
+  Przyczyna: odwrócone włącz / wyłącz w skrypcie. Crash: nasz `er_engine.dll` sięgał po demona sprzed śmierci gracza. Obie poprawki w teście 20; podłoga, odstępy i krawędź bez oceny.
+- 14.12, **18 (Demon Prince, trucizna, mgła, krawędź):** mgła dobra, wschodnia krawędź naprawiona, role się wymieniają (gracz). Trucizna widoczna, ale zbyt skromna. Nie widać, który demon
+  się pali, a który gaśnie. Demony spadły w przepaść po zachodniej stronie, na arenie stoi Capra, demony wchodzą jeden w drugiego. Poprawki w teście 19, trucizna u Gemini.
+- 14.12, **17 (Demon Prince, dwa demony, trucizna, dźwięk):** walka działa, demony wymieniają się rolami, dźwięk się zgrywa (gracz). Trucizna w większości
+  niewidoczna, mgła to trzy sztywne prostokąty z przerwami, w jednym miejscu krawędzi można wypaść z areny. Poprawki w teście 18.
+- 14.12, **16 (Demon Prince, dwa demony):** nie zaliczony. Demon from Below w kółko się zapalał (ryk), Demon in Pain tylko pluł, nikt nie nacierał, także
+  po śmierci drugiego. Przyczyna: sygnał ze skryptu animacji działał tylko na gracza. Poprawka w teście 17.
+- 14.12, **15 (Demon Prince, ogień przy bossie i chmura trucizny):** płaty ognia wiszące na bossie zniknęły. Trucizna nadal zasłania wszystko,
+  efektów jest za dużo, a lawa zostaje i bywa w powietrzu (gracz). Cały zestaw efektów powstaje od nowa.
 - 13.12, **1fs (Firesage, zestaw maga z kosturem, 4 rundy):** hitboxy się pokazują, wybuch wokół bossa jest dobry (gracz).
   Dalej według uwag testerów. Boss jest w osobnej paczce testowej, nie w zwykłym zestawie ani w wydaniu.
 - 13.12, **13 (cutscenka na moście, Drake Sword):** miecz przychodzi. Puści stoją na moście, ale prawie nie widać, jak padają;

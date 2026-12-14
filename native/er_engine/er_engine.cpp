@@ -1513,6 +1513,28 @@ static bool EnemyPos(BYTE* chr, float& x, float& z, int& hp) {
     }
 }
 
+// True while chr is still in the character list. A remembered pointer outlives its enemy when the map reloads (death);
+// reading it is caught by SEH here, but the crash handler of the hitbox build ends the game on it (2026-12-14).
+static bool EnemyListed(const BYTE* chr) {
+    __try {
+        BYTE* w = *reinterpret_cast<BYTE**>(reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x1C77E50);
+        if (!w) return false;
+        int blocks = *reinterpret_cast<int*>(w + 0x28);
+        BYTE* arr = *reinterpret_cast<BYTE**>(w + 0x30);
+        if (blocks <= 0 || blocks > 64 || reinterpret_cast<ULONG_PTR>(arr) < 0x10000) return false;
+        for (int b = 0; b < blocks; b++) {
+            BYTE* blk = arr + b * 0xE8;
+            int n = *reinterpret_cast<int*>(blk + 0x48);
+            BYTE* ent = *reinterpret_cast<BYTE**>(blk + 0x50);
+            if (n <= 0 || n > 2048 || reinterpret_cast<ULONG_PTR>(ent) < 0x10000) continue;
+            for (int i = 0; i < n; i++)
+                if (*reinterpret_cast<BYTE**>(ent + i * 0x38) == chr) return true;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+    return false;
+}
+
 // Enemy (any character with an AI) closest to the facing yaw from (px, pz), within kFacePickMaxDeg / kFaceMaxDist.
 static BYTE* PickEnemyAhead(float px, float pz, float yaw, float& outDeg, float& outDist) {
     BYTE* best = nullptr;
@@ -1586,7 +1608,7 @@ static void AttackFaceOnMainAnim(int prev, int anim) {
     if (!afterRoll) return;
     BYTE* pos = ChrPosData();
     float tx, tz; int hp;
-    if (!pos || !EnemyPos(target, tx, tz, hp) || hp <= 0) return;
+    if (!pos || !EnemyListed(target) || !EnemyPos(target, tx, tz, hp) || hp <= 0) return;
     float px, pz, yaw;
     __try {
         yaw = *reinterpret_cast<float*>(pos + 0x04);
