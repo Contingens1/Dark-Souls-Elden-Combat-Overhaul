@@ -14,7 +14,7 @@
 //   HOME = key menu: Up / Down choose a row, Enter = press the new key, Backspace = no key, Esc = cancel / close, HOME = close.
 //   (Num8 / Num2 / Num5 / Num0 work too.)
 //   Changes are written to er_panel.ini at once. Sounds=0 (default) turns the beeps off, Hud=0 the on-screen text.
-//   F9 adds 1 000 000 souls, F4 adds 15 of every upgrade material.
+//   F3 adds 1 000 000 souls, F4 adds 15 of every upgrade material.
 //   M = bonfire menu: Up / Down (Left / Right = a page) choose, Enter = warp there with a loading screen, M / Esc = close.
 // Offsets are DSR-Gadget's for 1.03 (+0x10 on character fields), checked on this exe in
 // docs\nieoficjalne\DZIENNIK_WNIOSKOW.md W-46; every toggle logs the raw flag words it wrote.
@@ -123,7 +123,7 @@ static Bind g_bind[kActCount] = {
     {"OneShot", "4", "Ctrl+Alt+4"},       {"FreezeAI", "5", "Ctrl+Alt+5"},       {"NoAttack", "6", "Ctrl+Alt+6"},
     {"SavePosition", "7", "Ctrl+Alt+7"},  {"Teleport", "8", "Ctrl+Alt+8"},       {"ArenaReset", "9", "Ctrl+Alt+9"},
     {"LogState", "0", "Ctrl+Alt+0"},      {"AttackHitboxes", "H", "Ctrl+Alt+H"}, {"FreezeTime", "F10", "F10"},
-    {"SlowMotion", "Insert", "Insert"},   {"AddSouls", "F9", "F9"},            {"AddMaterials", "F4", "F4"},
+    {"SlowMotion", "Insert", "Insert"},   {"AddSouls", "F3", "F3"},            {"AddMaterials", "F4", "F4"},  // not F5-F9: developer keys in er_engine.cpp
     {"NoclipUp", "PageUp", "PageUp"},      {"NoclipDown", "PageDown", "PageDown"},
     {"NoclipFaster", "End", "Home"},      {"NoclipSlower", "Delete", "End"},     {"FrameStep", "F11", "F11"},
     {"MenuKey", "Home", "Home"},          {"BonfireMenu", "M", "M"}};
@@ -132,8 +132,9 @@ static const wchar_t* const kActLabel[kActCount] = {
     L"Latanie (noclip)", L"Hitboxy postaci",       L"Nieśmiertelność",     L"Jeden cios zabija",
     L"Wrogowie stoją",   L"Wrogowie nie atakują",  L"Zapisz pozycję",      L"Wróć na zapisaną pozycję",
     L"Reset areny",      L"Zapisz stan do logu",   L"Hitboxy ataków",      L"Zatrzymanie czasu",
-    L"Zwolnienie czasu", L"Milion dusz", L"Materiały do ulepszeń",L"Lot w górę",            L"Lot w dół",           L"Lot szybciej",
-    L"Lot wolniej",      L"Klatka po klatce",      L"Menu klawiszy",       L"Menu ognisk"};
+    L"Zwolnienie czasu", L"Milion dusz",           L"Materiały do ulepszeń", L"Lot w górę",
+    L"Lot w dół",        L"Lot szybciej",          L"Lot wolniej",         L"Klatka po klatce",
+    L"Menu klawiszy",    L"Menu ognisk"};
 static_assert(kActCount <= dbghud::kMaxRows, "the key menu has one row per action");
 static bool g_sounds = false;   // beeps (er_panel.ini [Panel] Sounds); the on-screen text is the default feedback
 static bool g_hudOn = true;     // on-screen text (er_panel.ini [Panel] Hud)
@@ -623,7 +624,7 @@ static void PosTeleport() {
     }
 }
 
-// ---- F9: souls -----------------------------------------------------------------------------------
+// ---- F3: souls -----------------------------------------------------------------------------------
 static void AddSouls() {
     __try {
         BYTE* base = *reinterpret_cast<BYTE**>(Base() + kChrClassBaseRva);
@@ -658,12 +659,20 @@ static void AddMaterials() {
             Fail(L"Materiały: zły adres, nic nie dodano", "materials: unexpected level %d", level);
             return;
         }
-        // the four flags are the ones the game passes at the call DSR-Gadget copied
-        using ItemGetFn = void(__fastcall*)(void*, int, int, int, char, char, char, char);
+        // The four flags are the ones the game's own calls pass (e.g. 0x3F8859). Returns the inventory slot, or -1 when the
+        // stack reached its limit (the count is cut to it) or nothing could be added.
+        using ItemGetFn = int(__fastcall*)(void*, int, int, int, char, char, char, char);
         ItemGetFn get = reinterpret_cast<ItemGetFn>(Base() + kItemGetRva);
-        for (int id : kMaterials) get(data + kInventoryOff, kItemGoods, id, kMaterialCount, 1, 1, 0, 1);
-        Report(true, "materials: %d of each of %d upgrade materials", kMaterialCount, static_cast<int>(sizeof(kMaterials) / sizeof(kMaterials[0])));
-        dbghud::Flash(L"Materiały do ulepszeń", L"+15", dbghud::kToneOn);
+        constexpr int kKinds = static_cast<int>(sizeof(kMaterials) / sizeof(kMaterials[0]));
+        int full = 0;
+        for (int id : kMaterials)
+            if (get(data + kInventoryOff, kItemGoods, id, kMaterialCount, 1, 1, 0, 1) < 0) full++;
+        Report(true, "materials: +%d of each of %d upgrade materials, %d at the limit", kMaterialCount, kKinds, full);
+        wchar_t value[24];
+        if (!full) swprintf_s(value, L"+%d", kMaterialCount);
+        else if (full == kKinds) wcscpy_s(value, L"pełny stos");
+        else swprintf_s(value, L"+%d (pełne: %d)", kMaterialCount, full);
+        dbghud::Flash(L"Materiały do ulepszeń", value, full == kKinds ? dbghud::kToneNeutral : dbghud::kToneOn);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         Fail(L"Materiały: błąd", "materials: exception");
     }

@@ -1,6 +1,7 @@
 // Bonfires of the bonfire menu (debug_panel.h): warp ID and English name. IDs from DSR-Gadget (JKAnderson),
 // Resources/Bonfires.txt, cut to the ones the game's map scripts register as a bonfire (instruction 2009[3], object ID =
-// warp ID - 1000). The map is in the ID (1012962 = m10_01). Some appear only after their boss (Nito, Seath ...).
+// warp ID - 1000). The map is in the ID (1012962 = m10_01). Those of a boss arena (Nito, Seath ...)
+// work before the boss is dead too; the boss then appears as soon as the player enters its trigger area.
 #pragma once
 
 namespace dbgpanel {

@@ -135,7 +135,7 @@ The log holds only game events (animations, buttons, character positions), no pe
 
 ### Test panel *(since 0.5.8, only with `Launch_with_logs.bat`)*
 
-Shortcuts for quick checks in the game. Off by default: turn it on in `bin\er_engine.ini`, section `[Debug]`, `Panel=1`. **Warning:** no-death, one-hit kills and the arena reset change your save (e.g. a defeated boss comes back). Best use the panel on a separate character.
+Shortcuts for quick checks in the game. Off by default: turn it on in `bin\er_engine.ini`, section `[Debug]`, `Panel=1`. **Warning:** no-death, one-hit kills, the arena reset, souls, materials and the bonfire warp change your save (e.g. a defeated boss comes back). Best use the panel on a separate character.
 
 It works with the game window active and shows the result in the top right corner of the screen (the text is in Polish for now). **`Home`** opens a menu where you can change every key (saved in `bin\er_panel.ini`; with a file from an older version, unchanged Ctrl+Alt shortcuts move to the new ones). Sounds are off by default (`Sounds=1` in the same file turns them on).
 
@@ -147,7 +147,12 @@ It works with the game window active and shows the result in the top right corne
 | 7 / 8 | save the position / return to the saved position (same map) |
 | 9 | arena reset: a defeated boss comes back, warp to the last bonfire |
 | 0 | write the panel state to the log |
+| M | bonfire menu: Up / Down choose, Left / Right jump by 10, `Enter` warps, `M` or `Esc` closes |
+| F3 | +1,000,000 souls |
+| F4 | +15 of every upgrade material |
 | Home | key menu |
+
+**Bonfire menu:** the chosen bonfire becomes your last one, so death and the arena reset bring you back there too. You can also choose a bonfire that normally appears only after a boss is defeated (e.g. Nito's). If that boss is still alive, it appears when you step into the spot that starts the fight.
 
 ## Linux *(experimental, since 0.5.5)*
 

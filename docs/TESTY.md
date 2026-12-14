@@ -110,6 +110,8 @@ długi bardzo niski = nie udało się.
 | 7 / 8 | zapisz pozycję / teleport na zapisaną pozycję (ta sama mapa) |
 | 9 | reset areny: **wszyscy** bossowie wracają, warp do ostatniego ogniska |
 | 0 | zapisz stan panelu w logu |
+| M | menu ognisk: strzałki (boki co 10), `Enter` teleport. Ognisko zostaje ostatnim; żywy boss pojawia się po wejściu w trigger |
+| F3 / F4 | +1 000 000 dusz / +15 każdego materiału do ulepszeń |
 | F10 / F11 / Insert | zatrzymaj czas / jedna klatka / zwolnienie (animacje postaci; w zwolnieniu nasz skok może wyglądać dziwnie) |
 
 Hitboxy działają tylko w kopii gry z modem 266 (`GRACZ\uruchom\debug.bat`, `firesage_mag.bat`): 2 kapsuły postaci,
