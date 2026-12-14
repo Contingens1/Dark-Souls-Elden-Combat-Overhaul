@@ -6,7 +6,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
-| 21 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | teraz |
+| 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | teraz |
 | 14 | **Firesage z cutscenką w zwykłej paczce** | 15 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
 | 9 | **Seamless Co-op we dwoje, wydanie 0.5.10** | 30 min | teraz |
@@ -27,13 +27,14 @@ pobiegnie (w ER tak nie jest).
 - **Oddajesz:** „zrobione” i czy Estus albo namierzanie działały inaczej niż zwykle; resztę biorę z logu. F8 nie jest
   potrzebne.
 
-### 21. Demon Prince: druga faza, Książę demonów
+### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
 - **Uruchom:** `GRACZ\uruchom\demon_prince_para.bat`. Pierwszą fazę skróci zabijanie jednym ciosem (**Ctrl+Alt+4**, potem wyłącz tym samym).
 - **Wariant z laserem:** zabij najpierw Cierpiącego demona (czarny), potem Demona z czeluści (czerwonobrązowy).
 - **Wariant z meteorami:** odwrotnie. Walka wraca po każdym wczytaniu gry, także po wygranej, więc możesz powtarzać do woli.
-- **Przemiana (ok. 22 s):** ostatni demon pada zgaszony i nie da się go ranić, pasek znika po 6 s, po ok. 18 s jest wybuch, skrzydła i żar, pasek „Książę demonów” pełny. Czy
-  coś się zacina, przeskakuje albo demon od razu ginie?
+- **Przemiana (ok. 22 s):** ostatni demon kończy zaczęty ruch (zwykle 2-5 s, nie da się go już ranić), pada zgaszony, potem wstaje ze skrzydłami i żarem, pasek „Książę demonów”
+  pełny. Ma być duży słup ognia z całego ciała, **bez kręgu w brzuchu**.
+- **Najważniejsze: po przemianie Książę ma od razu walczyć** (zaczyna odskokiem w tył z falą ognia).
 - **Walka:** doskoki, loty, serie pazurami; pierwszy atak specjalny najwcześniej po 20 s, potem co ok. 75-90 s. Czy Książę nie stoi bezczynnie, nie wylatuje poza arenę i nie bije za mocno?
 - **Koniec:** po śmierci Księcia napis zwycięstwa, 40 000 dusz i znika mgła.
 - **Śmierć gracza:** zgiń raz w drugiej fazie. Po powrocie mają być znowu dwa demony z pełnymi paskami.

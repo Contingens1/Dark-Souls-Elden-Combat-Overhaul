@@ -6,6 +6,8 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 - 14.12, **21 (panel testowy: napisy i menu klawiszy):** działa; gracz przestawił klawisze w menu na same cyfry i przyjął je jako domyślne, dźwięk domyślnie wyłączony.
   Bez oceny: czy przy otwartym menu klawisze sterują też postacią.
+- 14.12, **21 (Demon Prince, druga faza):** przemiana, pasek, zwycięstwo i dusze działają, ale Książę po przemianie stoi i nie walczy. Płaski krąg w brzuchu przy wybuchu nie podoba się graczowi,
+  sama zmiana modelu jest efektowna. Poprawki w teście 22.
 - 14.12, **20 (Demon Prince, pierwsza faza z efektami Neona):** działa (gracz). Żar po właściwej stronie, crash się nie powtórzył. Dalsze efekty gracz prowadzi z Neonem, druga faza w teście 21.
 - 14.12, **19 (Demon Prince, żar, podłoga, krawędź):** przerwany crashem. Żar widać, ale odwrotnie: świecił demon plujący, a gasł nacierający; u jaśniejszego demona słabiej widać różnicę (gracz).
   Przyczyna: odwrócone włącz / wyłącz w skrypcie. Crash: nasz `er_engine.dll` sięgał po demona sprzed śmierci gracza. Obie poprawki w teście 20; podłoga, odstępy i krawędź bez oceny.
