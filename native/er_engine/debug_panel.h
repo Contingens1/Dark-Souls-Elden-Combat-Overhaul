@@ -10,10 +10,15 @@
 //   9 arena reset: clear the boss-defeated event flags + warp to the last bonfire
 //   0 write the panel state to the log
 //   F10 freeze time, F11 one frame (hold = keep stepping), Insert slow motion x0.5 / x0.25 / x0.1 / off
+//   On screen (debug_hud.h, top right): "NAME   ON/OFF" after each key for 3 s; failures in red.
+//   HOME = key menu: Up / Down choose a row, Enter = press the new key, Backspace = no key, Esc = cancel / close, HOME = close.
+//   (Num8 / Num2 / Num5 / Num0 work too.)
+//   Changes are written to er_panel.ini at once. Sounds=0 (default) turns the beeps off, Hud=0 the on-screen text.
 // Offsets are DSR-Gadget's for 1.03 (+0x10 on character fields), checked on this exe in
 // docs\nieoficjalne\DZIENNIK_WNIOSKOW.md W-46; every toggle logs the raw flag words it wrote.
 #pragma once
 #include <tlhelp32.h>
+#include "debug_hud.h"
 
 namespace dbgpanel {
 
@@ -92,7 +97,7 @@ static void BeepAsync(DWORD freq, DWORD ms) {
 enum Action {
     kActNoclip, kActHitbox, kActImmortal, kActOneShot, kActFreezeAI, kActNoAttack, kActPosSave, kActPosLoad, kActArena, kActState, kActAttackBox, kActFreeze, kActSlow,
     kActToggleCount,  // everything below is a noclip key
-    kActUp = kActToggleCount, kActDown, kActFaster, kActSlower, kActStep, kActCount
+    kActUp = kActToggleCount, kActDown, kActFaster, kActSlower, kActStep, kActMenu, kActCount
 };
 constexpr BYTE kModCtrl = 1, kModAlt = 2, kModShift = 4;
 struct Bind { const char* name; const char* def; BYTE vk; BYTE mods; };
@@ -100,15 +105,27 @@ static Bind g_bind[kActCount] = {
     {"Noclip", "Ctrl+Alt+1"},      {"Hitboxes", "Ctrl+Alt+2"},  {"PlayerNoDeath", "Ctrl+Alt+3"}, {"OneShot", "Ctrl+Alt+4"},
     {"FreezeAI", "Ctrl+Alt+5"},    {"NoAttack", "Ctrl+Alt+6"},  {"SavePosition", "Ctrl+Alt+7"},  {"Teleport", "Ctrl+Alt+8"},
     {"ArenaReset", "Ctrl+Alt+9"},  {"LogState", "Ctrl+Alt+0"},  {"AttackHitboxes", "Ctrl+Alt+H"}, {"FreezeTime", "F10"}, {"SlowMotion", "Insert"},
-    {"NoclipUp", "PageUp"},        {"NoclipDown", "PageDown"},  {"NoclipFaster", "Home"},        {"NoclipSlower", "End"},
-    {"FrameStep", "F11"}};
-static bool g_sounds = true;
+    {"NoclipUp", "PageUp"},        {"NoclipDown", "PageDown"},  {"NoclipFaster", "Num9"},        {"NoclipSlower", "Num3"},
+    {"FrameStep", "F11"},          {"MenuKey", "Home"}};
+// Labels of the actions: the key menu and the on-screen flashes (Polish, without diacritics: the game font and the compiler do not handle them).
+static const wchar_t* const kActLabel[kActCount] = {
+    L"Latanie (noclip)",          L"Hitboxy ciala",        L"Niesmiertelnosc", L"Jeden cios zabija",
+    L"Wrogowie stoja",       L"Wrogowie nie atakuja", L"Zapisz pozycje",            L"Wroc na pozycje",
+    L"Reset areny",               L"Zapisz stan do logu",       L"Hitboxy atakow",            L"Zatrzymaj czas",
+    L"Zwolnij czas",              L"Lot w gore",      L"Lot w dol",            L"Lot szybciej",
+    L"Lot wolniej",               L"Klatka po klatce",          L"Otworz menu"};
+static_assert(kActCount <= dbghud::kMaxRows, "the key menu has one row per action");
+static bool g_sounds = false;   // beeps (er_panel.ini [Panel] Sounds); the on-screen text is the default feedback
+static bool g_hudOn = true;     // on-screen text (er_panel.ini [Panel] Hud)
+static wchar_t g_hudFont[64] = L"Times New Roman";  // [Panel] HudFont: any installed font
+
+struct NamedKey { const char* n; BYTE vk; };
+static const NamedKey kNamedKeys[] = {
+    {"PageUp", VK_PRIOR}, {"PageDown", VK_NEXT}, {"Home", VK_HOME}, {"End", VK_END}, {"Insert", VK_INSERT},
+    {"Delete", VK_DELETE}, {"Space", VK_SPACE}, {"Tab", VK_TAB}};
 
 // "Ctrl+Alt+1", "F10", "Shift+Num5", "Off". False = not understood.
 static bool ParseBind(const char* text, BYTE& vk, BYTE& mods) {
-    static const struct { const char* n; BYTE vk; } named[] = {
-        {"PageUp", VK_PRIOR}, {"PageDown", VK_NEXT}, {"Home", VK_HOME}, {"End", VK_END}, {"Insert", VK_INSERT},
-        {"Delete", VK_DELETE}, {"Space", VK_SPACE}, {"Tab", VK_TAB}};
     char buf[64];
     strncpy_s(buf, text, _TRUNCATE);
     vk = 0;
@@ -125,7 +142,7 @@ static bool ParseBind(const char* text, BYTE& vk, BYTE& mods) {
         else if ((t[0] == 'F' || t[0] == 'f') && atoi(t + 1) >= 1 && atoi(t + 1) <= 12) vk = static_cast<BYTE>(VK_F1 + atoi(t + 1) - 1);
         else if (len == 4 && !_strnicmp(t, "Num", 3) && isdigit(static_cast<unsigned char>(t[3]))) vk = static_cast<BYTE>(VK_NUMPAD0 + t[3] - '0');
         else {
-            for (const auto& k : named)
+            for (const NamedKey& k : kNamedKeys)
                 if (!_stricmp(t, k.n)) vk = k.vk;
             if (!vk) return false;
         }
@@ -149,8 +166,11 @@ static void ConfigWriteDefault(const char* path) {
     if (fopen_s(&f, path, "w") != 0 || !f) return;
     fprintf(f, "; Debug panel. Saved changes apply within a second, also while the game runs.\n"
                "; Keys: Ctrl / Alt / Shift + one of 0-9, A-Z, F1-F12, Num0-Num9, PageUp, PageDown, Home, End, Insert,\n"
-               "; Delete, Space, Tab. Off = no key.\n"
-               "[Panel]\n; 1 = beep on every action, 0 = silent (actions are logged in er_engine.log either way)\nSounds=1\n\n[Keys]\n");
+               "; Delete, Space, Tab. Off = no key. MenuKey (Home) opens the key menu in the game; there Up / Down choose a row,\n"
+               "; Enter changes its key, Backspace sets Off, Home or Esc closes (Num8 / Num2 / Num5 / Num0 work too).\n"
+               "[Panel]\n; 1 = beep on every action, 0 = silent (actions are logged in er_engine.log either way)\nSounds=0\n"
+               "; 1 = ON / OFF text on screen, top right of the game window, 0 = off\nHud=1\n"
+               "; font of the on-screen text (any font installed in Windows)\nHudFont=Times New Roman\n\n[Keys]\n");
     for (const Bind& b : g_bind) fprintf(f, "%s=%s\n", b.name, b.def);
     fclose(f);
 }
@@ -173,12 +193,22 @@ static void ConfigTick() {
     if (loaded && !CompareFileTime(&fa.ftLastWriteTime, &seen)) return;
     loaded = true;
     seen = fa.ftLastWriteTime;
-    g_sounds = GetPrivateProfileIntA("Panel", "Sounds", 1, path) != 0;
+    g_sounds = GetPrivateProfileIntA("Panel", "Sounds", 0, path) != 0;
+    g_hudOn = GetPrivateProfileIntA("Panel", "Hud", 1, path) != 0;
+    char font[64];
+    GetPrivateProfileStringA("Panel", "HudFont", "Times New Roman", font, sizeof(font), path);
+    MultiByteToWideChar(CP_ACP, 0, font, -1, g_hudFont, 64);
     for (Bind& b : g_bind) {
         char text[64];
         if (!GetPrivateProfileStringA("Keys", b.name, "", text, sizeof(text), path)) {  // key added by a newer build
             WritePrivateProfileStringA("Keys", b.name, b.def, path);
             strncpy_s(text, b.def, _TRUNCATE);
+        }
+        // the noclip speed keys were Home / End; Home is now the menu key, so they move to Num9 / Num3
+        if ((!_stricmp(b.name, "NoclipFaster") && !_stricmp(text, "Home")) ||
+            (!_stricmp(b.name, "NoclipSlower") && !_stricmp(text, "End"))) {
+            strncpy_s(text, b.def, _TRUNCATE);
+            WritePrivateProfileStringA("Keys", b.name, b.def, path);
         }
         if (!ParseBind(text, b.vk, b.mods)) {
             Log("[%7lu ms] PANEL: er_panel.ini: %s=%s not understood, using %s", GetTickCount() - g_t0, b.name, text, b.def);
@@ -187,6 +217,29 @@ static void ConfigTick() {
     }
     Log("[%7lu ms] PANEL: er_panel.ini loaded (sounds=%d)", GetTickCount() - g_t0, g_sounds ? 1 : 0);
     LogDump();
+}
+
+// Polish text on screen for a failed action, picked by a word of the English log message.
+static const wchar_t* FailTextPl(const char* msg) {
+    static const struct { const char* key; const wchar_t* pl; } table[] = {
+        {"no player", L"Brak postaci"},
+        {"physics hook", L"Lot niedostepny: brak haka fizyki"},
+        {"noclip: exception", L"Lot: blad zapisu"},
+        {"need the debug menu mod", L"Hitboxy wymagaja modu debug menu"},
+        {"game object not there", L"Hitboxy: obiekt gry jeszcze nie zaladowany"},
+        {"hitboxes: exception", L"Hitboxy: blad"},
+        {"ChrDbg.", L"Nie udalo sie zmienic opcji"},
+        {"save position: no player", L"Zapis pozycji: brak postaci"},
+        {"save position: exception", L"Zapis pozycji: blad"},
+        {"teleport: no player", L"Powrot: brak postaci"},
+        {"no saved position", L"Brak zapisanej pozycji (najpierw zapisz pozycje)"},
+        {"teleport: exception", L"Powrot: blad"},
+        {"arena reset: no event manager", L"Reset areny: brak menedzera zdarzen lub postaci"},
+        {"BonfireWarp", L"Reset areny: nie udalo sie przeniesc do ogniska"},
+    };
+    for (const auto& t : table)
+        if (strstr(msg, t.key)) return t.pl;
+    return L"Nie udalo sie";
 }
 
 // Feedback has no HUD: high beep = on / done, low beep = off, very low long beep = failed (er_panel.ini Sounds=0: none).
@@ -199,6 +252,7 @@ static void Report(bool ok, bool on, const char* fmt, ...) {
     va_end(ap);
     Log("[%7lu ms] PANEL: %s", GetTickCount() - g_t0, msg);
     LogDump();  // the ring buffer is only written on F8; panel events go straight to the file
+    if (!ok) dbghud::Flash(FailTextPl(msg), L"", dbghud::kToneBad);  // on screen in Polish; the log keeps the English text
     if (!g_sounds) return;
     if (!ok) BeepAsync(200, 300); else BeepAsync(on ? 1400 : 600, 90);
 }
@@ -304,6 +358,9 @@ static void NoclipTick(float dt) {
         if ((fast && !fastPrev && g_noclipLevel < kNoclipLevelCount - 1) || (slow && !slowPrev && g_noclipLevel > 0)) {
             g_noclipLevel += (fast && !fastPrev) ? 1 : -1;
             Report(true, fast, "noclip speed x%.0f", kNoclipLevels[g_noclipLevel]);
+            wchar_t speed[24];
+            swprintf_s(speed, L"x%.0f", kNoclipLevels[g_noclipLevel]);
+            dbghud::Flash(L"Predkosc lotu", speed, dbghud::kToneNeutral);
         }
         fastPrev = fast;
         slowPrev = slow;
@@ -361,6 +418,8 @@ static void NoclipVelocity(BYTE* posData, float* out) {
 constexpr ULONG_PTR kDbgObjRva = 0x1C77E88, kDamageManRva = 0x1C7A050;
 constexpr ULONG_PTR kModPatchRva = 0x3CA864;  // one of the places the mod patches (its DamageMan menu init)
 
+static bool g_toggleOn = false;  // state after the last hitbox / ChrDbg toggle (for the on-screen badge)
+
 static bool DebugMenuModPresent() {
     static const BYTE kOriginal[] = {0x4C, 0x8D, 0x46, 0x30, 0x41, 0xB1, 0x01};
     __try {
@@ -368,21 +427,25 @@ static bool DebugMenuModPresent() {
     } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 
-static void HitboxToggle(bool attack) {
+// Returns the new state (1 / 0), or -1 when nothing was toggled.
+static int HitboxToggle(bool attack) {
     const char* what = attack ? "attack" : "body";
     if (!DebugMenuModPresent()) {
         Report(false, false, "%s hitboxes: need the debug menu mod (game copy, GRACZ\\uruchom\\hitbox_2_z_naszym.bat)", what);
-        return;
+        return -1;
     }
     __try {
         BYTE* obj = *reinterpret_cast<BYTE**>(Base() + (attack ? kDamageManRva : kDbgObjRva));
-        if (!Valid(obj)) { Report(false, false, "%s hitboxes: game object not there yet", what); return; }
+        if (!Valid(obj)) { Report(false, false, "%s hitboxes: game object not there yet", what); return -1; }
         BYTE* flag = obj + (attack ? 0x30 : 0x39);
         const BYTE before = *flag;
         *flag = before ? 0 : 1;
         Report(true, *flag != 0, "%s hitboxes %s (byte was %u)", what, *flag ? "ON" : "OFF", before);
+        g_toggleOn = *flag != 0;
+        return *flag ? 1 : 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         Report(false, false, "%s hitboxes: exception", what);
+        return -1;
     }
 }
 
@@ -443,7 +506,8 @@ static void TimeTick(bool stepDown) {
 // ---- 3-6: ChrDbg flags ---------------------------------------------------------------------------
 static bool g_immortal = false;
 
-static void DbgToggle(int idx, const char* name) {
+// Returns the new state (1 / 0), or -1 on an exception.
+static int DbgToggle(int idx, const char* name) {
     __try {
         BYTE* f = Base() + kChrDbgRva + idx;
         *f = *f ? 0 : 1;
@@ -452,8 +516,10 @@ static void DbgToggle(int idx, const char* name) {
             g_immortal = *f != 0;
             if (BYTE* pl = Player()) SetFlagBits(pl, kChrFlags2, kNoDead, g_immortal);
         }
+        return *f ? 1 : 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         Report(false, false, "ChrDbg.%s: exception", name);
+        return -1;
     }
 }
 
@@ -523,6 +589,7 @@ static void PosSave() {
         g_saved = true;
         PosFileWrite();
         Report(true, true, "position saved: %.2f %.2f %.2f angle %.3f", g_savedPos[0], g_savedPos[1], g_savedPos[2], g_savedAngle);
+        dbghud::Flash(L"Pozycja zapisana", L"", dbghud::kToneNeutral);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         Report(false, false, "save position: exception");
     }
@@ -541,6 +608,7 @@ static void PosTeleport() {
         *reinterpret_cast<float*>(map + kMapWarpAngle) = g_savedAngle;
         *(map + kMapWarp) = 1;
         Report(true, true, "teleport requested to %.2f %.2f %.2f", g_savedPos[0], g_savedPos[1], g_savedPos[2]);
+        dbghud::Flash(L"Powrot na pozycje", L"", dbghud::kToneNeutral);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         Report(false, false, "teleport: exception");
     }
@@ -619,6 +687,7 @@ static void ArenaReset() {
             int r = reinterpret_cast<WarpFn>(Base() + kBonfireWarpRva)(ctrl, 1);
             ok = true;
             Report(true, true, "arena reset: boss flags cleared, BonfireWarp(action 1) returned %d", r);
+            dbghud::Flash(L"Reset areny", L"", dbghud::kToneNeutral);
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
     if (!ok) Report(false, false, "arena reset: BonfireWarp not called or crashed (*(player+8) empty?)");
@@ -668,6 +737,166 @@ static void StateDump() {
 }
 
 // ---- keys ----------------------------------------------------------------------------------------
+// ---- on-screen state and the key menu (HOME) -----------------------------------------------------
+static void FlashState(int act, bool on) {
+    dbghud::Flash(kActLabel[act], on ? L"ON" : L"OFF", on ? dbghud::kToneOn : dbghud::kToneOff);
+}
+
+// Key text as er_panel.ini writes it ("Ctrl+Alt+H", "Num9", "Off"). KeyName returns nullptr for keys that cannot be bound.
+static const char* KeyName(int vk, char* buf) {
+    if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) { buf[0] = static_cast<char>(vk); buf[1] = 0; return buf; }
+    if (vk >= VK_F1 && vk <= VK_F12) { sprintf_s(buf, 8, "F%d", vk - VK_F1 + 1); return buf; }
+    if (vk >= VK_NUMPAD0 && vk <= VK_NUMPAD9) { sprintf_s(buf, 8, "Num%d", vk - VK_NUMPAD0); return buf; }
+    static const struct { const char* n; int vk; } named[] = {
+        {"PageUp", VK_PRIOR}, {"PageDown", VK_NEXT}, {"Home", VK_HOME}, {"End", VK_END},
+        {"Insert", VK_INSERT}, {"Delete", VK_DELETE}, {"Space", VK_SPACE}, {"Tab", VK_TAB}};
+    for (const auto& k : named)
+        if (k.vk == vk) return k.n;
+    return nullptr;
+}
+
+static void BindText(BYTE vk, BYTE mods, char* out, size_t n) {
+    if (!vk) { strcpy_s(out, n, "Off"); return; }
+    out[0] = 0;
+    if (mods & kModCtrl) strcat_s(out, n, "Ctrl+");
+    if (mods & kModAlt) strcat_s(out, n, "Alt+");
+    if (mods & kModShift) strcat_s(out, n, "Shift+");
+    char b[8];
+    const char* k = KeyName(vk, b);
+    strcat_s(out, n, k ? k : "?");
+}
+
+static bool g_menuOpen = false;
+static int g_menuSel = 0;       // row under the cursor
+static int g_capAct = -1;       // action whose key is being chosen, -1 = none
+static bool g_capPrev[256];     // keys already held when the choice started (they do not count)
+
+static bool EdgeDown(int vk, bool& prev) {
+    const bool d = (GetAsyncKeyState(vk) & 0x8000) != 0;
+    const bool e = d && !prev;
+    prev = d;
+    return e;
+}
+
+static void SaveBind(int act, BYTE vk, BYTE mods) {
+    g_bind[act].vk = vk;
+    g_bind[act].mods = mods;
+    char text[48];
+    BindText(vk, mods, text, sizeof(text));
+    char path[MAX_PATH];
+    sprintf_s(path, "%ser_panel.ini", g_dir);
+    WritePrivateProfileStringA("Keys", g_bind[act].name, text, path);
+    Log("[%7lu ms] PANEL: key %s = %s (menu)", GetTickCount() - g_t0, g_bind[act].name, text);
+    wchar_t label[64], value[24];
+    swprintf_s(label, L"Zapisano: %s", kActLabel[act]);
+    MultiByteToWideChar(CP_ACP, 0, text, -1, value, 24);
+    dbghud::Flash(label, value, dbghud::kToneNeutral);
+}
+
+// Menu controls: Up / Down (or Num8 / Num2) choose a row, Enter (or Num5) starts changing its key, Backspace (or Num0)
+// sets Off, Esc closes the menu (while a key is being chosen, Esc only cancels that). Home closes it too.
+// Note: the arrow keys and Enter also reach the game while the menu is open.
+static void MenuTick() {
+    static bool nav[5][2];
+    static const int keys[5][2] = {{VK_UP, VK_NUMPAD8}, {VK_DOWN, VK_NUMPAD2}, {VK_RETURN, VK_NUMPAD5},
+                                   {VK_BACK, VK_NUMPAD0}, {VK_ESCAPE, VK_ESCAPE}};
+    bool e[5];
+    for (int k = 0; k < 5; k++) {
+        const bool a = EdgeDown(keys[k][0], nav[k][0]);
+        const bool b = EdgeDown(keys[k][1], nav[k][1]);
+        e[k] = a || b;
+    }
+    if (g_capAct < 0) {
+        if (e[4]) { g_menuOpen = false; return; }
+        if (e[0]) g_menuSel = (g_menuSel + kActCount - 1) % kActCount;
+        if (e[1]) g_menuSel = (g_menuSel + 1) % kActCount;
+        if (e[2]) {
+            g_capAct = g_menuSel;
+            for (int v = 0; v < 256; v++) g_capPrev[v] = (GetAsyncKeyState(v) & 0x8000) != 0;
+        }
+        if (e[3]) SaveBind(g_menuSel, 0, 0);
+        return;
+    }
+    if (e[4]) { g_capAct = -1; return; }
+    for (int v = 0x08; v < 0x100; v++) {
+        const bool d = (GetAsyncKeyState(v) & 0x8000) != 0;
+        const bool edge = d && !g_capPrev[v];
+        g_capPrev[v] = d;
+        char b[8];
+        if (!edge || !KeyName(v, b)) continue;
+        BYTE mods = 0;
+        if (GetAsyncKeyState(VK_CONTROL) & 0x8000) mods |= kModCtrl;
+        if (GetAsyncKeyState(VK_MENU) & 0x8000) mods |= kModAlt;
+        if (GetAsyncKeyState(VK_SHIFT) & 0x8000) mods |= kModShift;
+        for (int i = 0; i < kActCount; i++) {
+            if (i != g_capAct && g_bind[i].vk == v && g_bind[i].mods == mods) {  // taken: keep choosing
+                wchar_t msg[64];
+                swprintf_s(msg, L"Zajete przez: %s", kActLabel[i]);
+                dbghud::Flash(msg, L"", dbghud::kToneBad);
+                return;
+            }
+        }
+        SaveBind(g_capAct, static_cast<BYTE>(v), mods);
+        g_capAct = -1;
+        return;
+    }
+}
+
+// Pushes the on-screen picture (flash lines and, while open, the key menu) to the overlay.
+static void HudSubmit() {
+    dbghud::Pub p = {};
+    p.enabled = g_hudOn;
+    wcscpy_s(p.font, 64, g_hudFont);
+    p.menu = g_menuOpen;
+    if (g_menuOpen) {
+        wcscpy_s(p.header, 64, L"USTAWIENIA KLAWISZY");
+        p.nRows = kActCount;
+        for (int i = 0; i < kActCount; i++) {
+            dbghud::Row& r = p.rows[i];
+            const bool sel = i == g_menuSel;
+            swprintf_s(r.label, L"%s%s", sel ? L"> " : L"   ", kActLabel[i]);
+            r.tone = sel ? dbghud::kToneSel : dbghud::kToneNeutral;
+            if (g_capAct == i) {
+                wcscpy_s(r.key, 40, L"Nacisnij klawisz...");
+                r.keyTone = dbghud::kToneBad;
+            } else {
+                char text[48];
+                BindText(g_bind[i].vk, g_bind[i].mods, text, sizeof(text));
+                MultiByteToWideChar(CP_ACP, 0, text, -1, r.key, 40);
+                r.keyTone = sel ? dbghud::kToneSel : (g_bind[i].vk ? dbghud::kToneNeutral : dbghud::kToneOff);
+            }
+        }
+        wcscpy_s(p.foot1, 96, L"Strzalki: wybierz    Enter: zmien");
+        wcscpy_s(p.foot2, 96, L"Backspace: wylacz    Home / Esc: zamknij");
+    }
+    dbghud::Submit(p);
+}
+
+// One toggle / action of the panel, after its key was pressed (the menu is closed).
+static void Fire(int i) {
+    switch (i) {
+        case kActNoclip: g_noclip = !g_noclip; NoclipApply(g_noclip); FlashState(kActNoclip, g_noclip); break;
+        case kActHitbox: { const int r = HitboxToggle(false); if (r >= 0) FlashState(kActHitbox, r != 0); break; }
+        case kActAttackBox: { const int r = HitboxToggle(true); if (r >= 0) FlashState(kActAttackBox, r != 0); break; }
+        case kActFreeze: TimeFreeze(); FlashState(kActFreeze, g_frozen); break;
+        case kActSlow: {
+            TimeSlower();
+            wchar_t v[24] = L"OFF";
+            if (g_slowLevel) swprintf_s(v, L"x%.2f", kSlowLevels[g_slowLevel]);
+            dbghud::Flash(kActLabel[kActSlow], v, g_slowLevel ? dbghud::kToneOn : dbghud::kToneOff);
+            break;
+        }
+        case kActImmortal: { const int r = DbgToggle(kDbgPlayerNoDead, "PlayerNoDead"); if (r >= 0) FlashState(kActImmortal, r != 0); break; }
+        case kActOneShot: { const int r = DbgToggle(kDbgPlayerExterminate, "PlayerExterminate"); if (r >= 0) FlashState(kActOneShot, r != 0); break; }
+        case kActFreezeAI: { const int r = DbgToggle(kDbgAllNoUpdateAI, "AllNoUpdateAI"); if (r >= 0) FlashState(kActFreezeAI, r != 0); break; }
+        case kActNoAttack: { const int r = DbgToggle(kDbgAllNoAttack, "AllNoAttack"); if (r >= 0) FlashState(kActNoAttack, r != 0); break; }
+        case kActPosSave: PosSave(); break;   // these flash their own result
+        case kActPosLoad: PosTeleport(); break;
+        case kActArena: ArenaReset(); break;
+        case kActState: StateDump(); dbghud::Flash(L"Stan zapisany w logu", L"", dbghud::kToneNeutral); break;
+    }
+}
+
 static void Tick(float dt) {
     DWORD pid = 0;
     HWND fg = GetForegroundWindow();
@@ -680,28 +909,22 @@ static void Tick(float dt) {
     ImmortalTick();
     ArenaCheckTick();
     TimeTick(BindDown(kActStep, true));
+    static bool menuPrev = false;
+    const bool menuKey = BindDown(kActMenu, true);
+    if (menuKey && !menuPrev) {
+        g_menuOpen = !g_menuOpen;
+        g_capAct = -1;
+    }
+    menuPrev = menuKey;
+    if (g_menuOpen) MenuTick();
+    // while the menu is open the keys are not fired (they are being chosen); the edges are still tracked
     static bool prev[kActToggleCount] = {};
     for (int i = 0; i < kActToggleCount; i++) {
-        bool down = BindDown(i, true);
-        if (down && !prev[i]) {
-            switch (i) {
-                case kActNoclip: g_noclip = !g_noclip; NoclipApply(g_noclip); break;
-                case kActHitbox: HitboxToggle(false); break;
-                case kActAttackBox: HitboxToggle(true); break;
-                case kActFreeze: TimeFreeze(); break;
-                case kActSlow: TimeSlower(); break;
-                case kActImmortal: DbgToggle(kDbgPlayerNoDead, "PlayerNoDead"); break;
-                case kActOneShot: DbgToggle(kDbgPlayerExterminate, "PlayerExterminate"); break;
-                case kActFreezeAI: DbgToggle(kDbgAllNoUpdateAI, "AllNoUpdateAI"); break;
-                case kActNoAttack: DbgToggle(kDbgAllNoAttack, "AllNoAttack"); break;
-                case kActPosSave: PosSave(); break;
-                case kActPosLoad: PosTeleport(); break;
-                case kActArena: ArenaReset(); break;
-                case kActState: StateDump(); break;
-            }
-        }
+        const bool down = BindDown(i, true);
+        if (down && !prev[i] && !g_menuOpen) Fire(i);
         prev[i] = down;
     }
+    HudSubmit();
 }
 
 }  // namespace dbgpanel
