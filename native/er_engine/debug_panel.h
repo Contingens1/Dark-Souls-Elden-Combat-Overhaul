@@ -756,16 +756,20 @@ static void ChangeWeaponLevel(int step) {
         BYTE* list = *reinterpret_cast<BYTE**>(eq + kItemListOff);
         int* item = Valid(list) && index >= 0 && index < count && count < 10000
                         ? reinterpret_cast<int*>(list + index * kItemStride) : nullptr;
-        // write only when the inventory entry is exactly the equipped weapon (category 0)
-        if (!item || item[0] != 0 || item[1] != id) {
+        // Write only when the inventory entry is the equipped weapon (category 0, same upgrade path). The level may differ:
+        // after quick presses the game put the previous ID back into the slot while the entry kept the new one (player
+        // log 2026-12-15: slot 310004, entry +5), so the entry decides and both are written again.
+        if (!item || item[0] != 0 || item[1] < 0 || item[1] / 100 != id / 100) {
             Fail(L"Broń: nie znalazłem w ekwipunku, nic nie zmieniono",
-                 "weapon level: slot %d id %d index %d count %d does not match", slot, id, index, count);
+                 "weapon level: slot %d id %d index %d count %d does not match (entry %d / %d)", slot, id, index, count,
+                 item ? item[0] : -1, item ? item[1] : -1);
             return;
         }
-        const int now = id % 100;
-        const Upgrade* u = FindUpgrade(id - now);
+        const int held = item[1];
+        const int now = held % 100;
+        const Upgrade* u = FindUpgrade(held - now);
         if (!u) {
-            Report(false, "weapon level: %d cannot be upgraded", id);
+            Report(false, "weapon level: %d cannot be upgraded", held);
             dbghud::Flash(L"Broń", L"bez ulepszeń", dbghud::kToneNeutral);
             return;
         }
@@ -776,13 +780,13 @@ static void ChangeWeaponLevel(int step) {
             dbghud::Flash(u->name, value, dbghud::kToneNeutral);
             return;
         }
-        item[1] = *equipped = id + step;
+        item[1] = *equipped = held + step;
         BYTE* alt = *reinterpret_cast<BYTE**>(eq + kChrAsmAltOff);
         if (Valid(alt)) {
             int* other = reinterpret_cast<int*>(alt + kChrAsmItemsOff) + slot;
-            if (*other == id) *other = id + step;
+            if (*other / 100 == id / 100) *other = held + step;
         }
-        Report(true, "weapon level: slot %d id %d -> %d (inventory %d)", slot, id, id + step, index);
+        Report(true, "weapon level: slot %d id %d -> %d (inventory %d, slot had %d)", slot, held, held + step, index, id);
         swprintf_s(value, L"+%d", next);
         dbghud::Flash(u->name, value, dbghud::kToneOn);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
