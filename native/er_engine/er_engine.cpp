@@ -294,6 +294,8 @@ static void AirControlTick(float dt);   // nizej, sterowanie w locie
 static void AirControlOnPlayAnim(int anim, int layer);
 static void PhysProbeTick();            // nizej, sonda fizyki skoku (tylko odczyt)
 static void EnemyProbeTick();           // below: enemy attack probe (read-only, ER_DIAG)
+static void AirProbeOnPlayAnim(void* ctx, int anim, int layer, bool me);  // air_probe.h (read-only, ER_DIAG)
+static void AirProbeTick();
 #if ER_DIAG == 1
 static void FallProbeTick();            // below: fall damage probe (read-only, dev builds)
 #endif
@@ -2527,7 +2529,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
         AirMomentumTick(dt);
         LandRunTick(p3);
     }
-    if (kDiag) { PhysProbeTick(); EnemyProbeTick(); HangProbeTick(static_cast<const BYTE*>(ctx), p3); }
+    if (kDiag) { PhysProbeTick(); EnemyProbeTick(); AirProbeTick(); HangProbeTick(static_cast<const BYTE*>(ctx), p3); }
 #if ER_DIAG == 1
     FallProbeTick();
 #endif
@@ -3025,7 +3027,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     if (isPlayer) HangRepairOnPlayAnim(a3, a4);
     bool keepLanding = JumpCodeOn(2) && isPlayer && LandRunOnPlayAnim(ctx, a3, a4);
     if (kDiag && a3 >= 0) LogFirstUse(a3, a4);
-    if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); }
+    if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); AirProbeOnPlayAnim(ctx, a3, a4, isPlayer); }
     BossPhasesOnPlayAnim(ctx, a3, a4);
     if (!g_origEstus) ItemUpperOnPlayAnim(ctx, out, a3, a4, a5, a6);
     // Diagnostyka: kazde zlecenie na warstwie glownej (takze koniec animacji, a3 = -1), z ctx - gracz ma ten sam ctx co skok.
@@ -4966,6 +4968,8 @@ static bool PlayerRegions(MemRegion out[3]) {
         return false;
     }
 }
+
+#include "air_probe.h"
 
 // --- Hang probe (ER_DIAG only, read-only) -------------------------------------------------------
 // The "hang": the player stands frozen with no full-body animation while a direction is held, until a hit
