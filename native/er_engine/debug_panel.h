@@ -15,6 +15,8 @@
 //   (Num8 / Num2 / Num5 / Num0 work too.)
 //   Changes are written to er_panel.ini at once. Sounds=0 (default) turns the beeps off, Hud=0 the on-screen text.
 //   F3 adds 1 000 000 souls, F4 adds 15 of every upgrade material.
+//   F2 adds every weapon, shield and spell tool (a few per frame).
+//   Num9 / Num5 = the right hand weapon +1 / -1 (same upgrade path, within its limit).
 //   M = bonfire menu: Up / Down (Left / Right = a page) choose, Enter = warp there with a loading screen, M / Esc = close.
 // Offsets are DSR-Gadget's for 1.03 (+0x10 on character fields), checked on this exe in
 // docs\nieoficjalne\DZIENNIK_WNIOSKOW.md W-46; every toggle logs the raw flag words it wrote.
@@ -22,6 +24,8 @@
 #include <tlhelp32.h>
 #include "debug_hud.h"
 #include "bonfire_table.h"
+#include "weapon_table.h"
+#include "upgrade_table.h"
 
 namespace dbgpanel {
 
@@ -111,7 +115,7 @@ static void BeepAsync(DWORD freq, DWORD ms) {
 
 // ---- er_panel.ini: sounds and keys ---------------------------------------------------------------
 enum Action {
-    kActNoclip, kActHitbox, kActImmortal, kActOneShot, kActFreezeAI, kActNoAttack, kActPosSave, kActPosLoad, kActArena, kActState, kActAttackBox, kActFreeze, kActSlow, kActSouls, kActMaterials,
+    kActNoclip, kActHitbox, kActImmortal, kActOneShot, kActFreezeAI, kActNoAttack, kActPosSave, kActPosLoad, kActArena, kActState, kActAttackBox, kActFreeze, kActSlow, kActSouls, kActMaterials, kActWeapons, kActWeaponUp, kActWeaponDown,
     kActToggleCount,  // everything below is a noclip key
     kActUp = kActToggleCount, kActDown, kActFaster, kActSlower, kActStep, kActMenu, kActBonfire, kActCount
 };
@@ -123,7 +127,8 @@ static Bind g_bind[kActCount] = {
     {"OneShot", "4", "Ctrl+Alt+4"},       {"FreezeAI", "5", "Ctrl+Alt+5"},       {"NoAttack", "6", "Ctrl+Alt+6"},
     {"SavePosition", "7", "Ctrl+Alt+7"},  {"Teleport", "8", "Ctrl+Alt+8"},       {"ArenaReset", "9", "Ctrl+Alt+9"},
     {"LogState", "0", "Ctrl+Alt+0"},      {"AttackHitboxes", "H", "Ctrl+Alt+H"}, {"FreezeTime", "F10", "F10"},
-    {"SlowMotion", "Insert", "Insert"},   {"AddSouls", "F3", "F3"},            {"AddMaterials", "F4", "F4"},  // not F5-F9: developer keys in er_engine.cpp
+    {"SlowMotion", "Insert", "Insert"},   {"AddSouls", "F3", "F3"},            {"AddMaterials", "F4", "F4"}, {"AddWeapons", "F2", "F2"},
+    {"WeaponUp", "Num9", "Num9"},         {"WeaponDown", "Num5", "Num5"},  // not F5-F9: developer keys in er_engine.cpp
     {"NoclipUp", "PageUp", "PageUp"},      {"NoclipDown", "PageDown", "PageDown"},
     {"NoclipFaster", "End", "Home"},      {"NoclipSlower", "Delete", "End"},     {"FrameStep", "F11", "F11"},
     {"MenuKey", "Home", "Home"},          {"BonfireMenu", "M", "M"}};
@@ -132,7 +137,7 @@ static const wchar_t* const kActLabel[kActCount] = {
     L"Latanie (noclip)", L"Hitboxy postaci",       L"Nieśmiertelność",     L"Jeden cios zabija",
     L"Wrogowie stoją",   L"Wrogowie nie atakują",  L"Zapisz pozycję",      L"Wróć na zapisaną pozycję",
     L"Reset areny",      L"Zapisz stan do logu",   L"Hitboxy ataków",      L"Zatrzymanie czasu",
-    L"Zwolnienie czasu", L"Milion dusz",           L"Materiały do ulepszeń", L"Lot w górę",
+    L"Zwolnienie czasu", L"Milion dusz",           L"Materiały do ulepszeń", L"Wszystkie bronie", L"Broń +1", L"Broń -1", L"Lot w górę",
     L"Lot w dół",        L"Lot szybciej",          L"Lot wolniej",         L"Klatka po klatce",
     L"Menu klawiszy",    L"Menu ognisk"};
 static_assert(kActCount <= dbghud::kMaxRows, "the key menu has one row per action");
@@ -678,6 +683,117 @@ static void AddMaterials() {
     }
 }
 
+// ---- F2: every weapon ----------------------------------------------------------------------------
+static int g_weaponNext = -1;  // index of the next weapon to give, -1 = not giving
+
+// A few per tick, so one press does not stall the game with ~200 pickups in a single frame.
+static void WeaponsTick() {
+    if (g_weaponNext < 0) return;
+    __try {
+        BYTE* base = *reinterpret_cast<BYTE**>(Base() + kChrClassBaseRva);
+        BYTE* data = Valid(base) ? *reinterpret_cast<BYTE**>(base + kChrData2Off) : nullptr;
+        const int level = Valid(data) && Player() ? *reinterpret_cast<int*>(data + kSoulLevelOff) : 0;
+        if (level < 1 || level > 999) {
+            g_weaponNext = -1;
+            Fail(L"Bronie: brak postaci", "weapons: no player, level %d", level);
+            return;
+        }
+        using ItemGetFn = int(__fastcall*)(void*, int, int, int, char, char, char, char);
+        ItemGetFn get = reinterpret_cast<ItemGetFn>(Base() + kItemGetRva);
+        for (int n = 0; n < 4 && g_weaponNext < kWeaponCount; n++)
+            get(data + kInventoryOff, 0, kWeapons[g_weaponNext++], 1, 1, 1, 0, 1);
+        if (g_weaponNext >= kWeaponCount) {
+            g_weaponNext = -1;
+            Report(true, "weapons: gave %d", kWeaponCount);
+            wchar_t value[16];
+            swprintf_s(value, L"+%d", kWeaponCount);
+            dbghud::Flash(L"Wszystkie bronie", value, dbghud::kToneOn);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        g_weaponNext = -1;
+        Fail(L"Bronie: błąd", "weapons: exception");
+    }
+}
+
+static void AddWeapons() {
+    if (g_weaponNext < 0) g_weaponNext = 0;
+}
+
+// ---- Num9 / Num5: upgrade level of the right hand weapon -------------------------------------------
+// EquipGameData starts where the inventory does (data + kInventoryOff). Layout from metal-crow's Dark-Souls-1-Overhaul
+// (PlayerInsStruct.h): inventory index and item ID per equipment slot, and the inventory entries (category, ID, ...).
+constexpr int kEquipIndexOff = 0x24, kChrAsmOff = 0x80, kChrAsmAltOff = 0x100, kChrAsmRightOff = 0x10, kChrAsmItemsOff = 0x24;
+constexpr int kItemCountOff = 0x130, kItemListOff = 0x158, kItemStride = 0x1C;
+
+static const Upgrade* FindUpgrade(int baseId) {
+    int lo = 0, hi = kUpgradeCount - 1;
+    while (lo <= hi) {
+        const int mid = (lo + hi) / 2;
+        if (kUpgrades[mid].id == baseId) return &kUpgrades[mid];
+        if (kUpgrades[mid].id < baseId) lo = mid + 1; else hi = mid - 1;
+    }
+    return nullptr;
+}
+
+static void ChangeWeaponLevel(int step) {
+    __try {
+        BYTE* base = *reinterpret_cast<BYTE**>(Base() + kChrClassBaseRva);
+        BYTE* data = Valid(base) ? *reinterpret_cast<BYTE**>(base + kChrData2Off) : nullptr;
+        if (!Valid(data) || !Player()) { Fail(L"Broń: brak postaci", "weapon level: no player"); return; }
+        const int level = *reinterpret_cast<int*>(data + kSoulLevelOff);
+        BYTE* eq = data + kInventoryOff;
+        BYTE* chrAsm = eq + kChrAsmOff;
+        const DWORD hand = *Dw(chrAsm, kChrAsmRightOff);  // which of the two right hand weapons is out
+        if (level < 1 || level > 999 || hand > 1) {
+            Fail(L"Broń: zły adres, nic nie zmieniono", "weapon level: unexpected level %d hand %u", level, hand);
+            return;
+        }
+        const int slot = static_cast<int>(hand) * 2 + 1;
+        int* equipped = reinterpret_cast<int*>(chrAsm + kChrAsmItemsOff) + slot;
+        const int id = *equipped;
+        const int index = reinterpret_cast<int*>(eq + kEquipIndexOff)[slot];
+        const int count = *reinterpret_cast<int*>(eq + kItemCountOff);
+        BYTE* list = *reinterpret_cast<BYTE**>(eq + kItemListOff);
+        int* item = Valid(list) && index >= 0 && index < count && count < 10000
+                        ? reinterpret_cast<int*>(list + index * kItemStride) : nullptr;
+        // Write only when the inventory entry is the equipped weapon (category 0, same upgrade path). The level may differ:
+        // after quick presses the game put the previous ID back into the slot while the entry kept the new one (player
+        // log 2026-12-15: slot 310004, entry +5), so the entry decides and both are written again.
+        if (!item || item[0] != 0 || item[1] < 0 || item[1] / 100 != id / 100) {
+            Fail(L"Broń: nie znalazłem w ekwipunku, nic nie zmieniono",
+                 "weapon level: slot %d id %d index %d count %d does not match (entry %d / %d)", slot, id, index, count,
+                 item ? item[0] : -1, item ? item[1] : -1);
+            return;
+        }
+        const int held = item[1];
+        const int now = held % 100;
+        const Upgrade* u = FindUpgrade(held - now);
+        if (!u) {
+            Report(false, "weapon level: %d cannot be upgraded", held);
+            dbghud::Flash(L"Broń", L"bez ulepszeń", dbghud::kToneNeutral);
+            return;
+        }
+        const int next = now + step;
+        wchar_t value[16];
+        if (next < 0 || next > u->max) {
+            swprintf_s(value, L"+%d (%s)", now, step > 0 ? L"max" : L"min");
+            dbghud::Flash(u->name, value, dbghud::kToneNeutral);
+            return;
+        }
+        item[1] = *equipped = held + step;
+        BYTE* alt = *reinterpret_cast<BYTE**>(eq + kChrAsmAltOff);
+        if (Valid(alt)) {
+            int* other = reinterpret_cast<int*>(alt + kChrAsmItemsOff) + slot;
+            if (*other / 100 == id / 100) *other = held + step;
+        }
+        Report(true, "weapon level: slot %d id %d -> %d (inventory %d, slot had %d)", slot, held, held + step, index, id);
+        swprintf_s(value, L"+%d", next);
+        dbghud::Flash(u->name, value, dbghud::kToneOn);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        Fail(L"Broń: błąd", "weapon level: exception");
+    }
+}
+
 // ---- 9: arena reset ------------------------------------------------------------------------------
 static BYTE* EventMgr() {
     __try {
@@ -1087,6 +1203,9 @@ static void Fire(int i) {
         case kActNoAttack: { const int r = DbgToggle(kDbgAllNoAttack, "AllNoAttack"); if (r >= 0) FlashState(kActNoAttack, r != 0); break; }
         case kActSouls: AddSouls(); break;
         case kActMaterials: AddMaterials(); break;
+        case kActWeapons: AddWeapons(); break;
+        case kActWeaponUp: ChangeWeaponLevel(1); break;
+        case kActWeaponDown: ChangeWeaponLevel(-1); break;
         case kActPosSave: PosSave(); break;   // these flash their own result
         case kActPosLoad: PosTeleport(); break;
         case kActArena: ArenaReset(); break;
@@ -1104,6 +1223,7 @@ static void Tick(float dt) {
     ConfigTick();
     NoclipTick(dt);
     ImmortalTick();
+    WeaponsTick();
     ArenaCheckTick();
     TimeTick(BindDown(kActStep, true));
     const bool menuKey = BindDown(kActMenu, true);
