@@ -1,6 +1,7 @@
 // Upgradeable weapons and shields: base ID of each upgrade path, highest level, English name.
 // Generated from the game's param\GameParam (EquipParamWeapon.originEquipWepN and ReinforceParamWeapon) and
-// msg\ENGLISH\item.msgbnd. The level is the last two digits of the item ID (202000 = Longsword, 202005 = Longsword+5).
+// msg\ENGLISH\item.msgbnd. The level is the last two digits of the item ID (202000 = Broadsword, 202005 = Broadsword+5); the Pyromancy Flame
+// has its own upgrade items and is not here.
 #pragma once
 struct Upgrade { int id; unsigned char max; const wchar_t* name; };
 static const Upgrade kUpgrades[] = {  // sorted by id

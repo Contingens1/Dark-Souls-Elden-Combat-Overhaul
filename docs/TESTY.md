@@ -112,6 +112,7 @@ długi bardzo niski = nie udało się.
 | 0 | zapisz stan panelu w logu |
 | M | menu ognisk: strzałki (boki co 10), `Enter` teleport. Ognisko zostaje ostatnim; żywy boss pojawia się po wejściu w trigger |
 | F3 / F4 | +1 000 000 dusz / +15 każdego materiału do ulepszeń |
+| F2 / Num9 / Num5 | wszystkie bronie, tarcze i katalizatory / broń w prawej ręce +1 / −1 |
 | F10 / F11 / Insert | zatrzymaj czas / jedna klatka / zwolnienie (animacje postaci; w zwolnieniu nasz skok może wyglądać dziwnie) |
 
 Hitboxy działają tylko w kopii gry z modem 266 (`GRACZ\uruchom\debug.bat`, `firesage_mag.bat`): 2 kapsuły postaci,

@@ -133,7 +133,7 @@ Log zawiera tylko zdarzenia z gry (animacje, przyciski, pozycje postaci), bez da
 
 ### Panel testowy *(od 0.5.8, tylko z `Launch_with_logs.bat`)*
 
-Skróty do szybkiego sprawdzania rzeczy w grze. Domyślnie wyłączony: włącz go w `bin\er_engine.ini`, sekcja `[Debug]`, `Panel=1`. **Uwaga:** nieśmiertelność, zabijanie jednym ciosem, reset areny, dusze, materiały i teleport do ognisk zmieniają Twój zapis gry (np. pokonany boss wraca). Najlepiej używaj panelu na osobnej postaci.
+Skróty do szybkiego sprawdzania rzeczy w grze. Domyślnie wyłączony: włącz go w `bin\er_engine.ini`, sekcja `[Debug]`, `Panel=1`. **Uwaga:** nieśmiertelność, zabijanie jednym ciosem, reset areny, dusze, materiały, bronie, poziom broni i teleport do ognisk zmieniają Twój zapis gry (np. pokonany boss wraca). Najlepiej używaj panelu na osobnej postaci.
 
 Działa przy aktywnym oknie gry. Wynik pokazuje się w prawym górnym rogu ekranu. **`Home`** otwiera menu, w którym zmienisz każdy klawisz (zapis w `bin\er_panel.ini`; jeśli masz plik ze starszej wersji, niezmienione skróty Ctrl+Alt przejdą na nowe). Dźwięki są domyślnie wyłączone (`Sounds=1` w tym samym pliku je włącza).
 
@@ -148,6 +148,8 @@ Działa przy aktywnym oknie gry. Wynik pokazuje się w prawym górnym rogu ekran
 | M | menu ognisk: strzałki w górę / w dół wybierają, w lewo / w prawo przeskakują o 10, `Enter` przenosi, `M` lub `Esc` zamyka |
 | F3 | +1 000 000 dusz |
 | F4 | +15 każdego materiału do ulepszeń |
+| F2 | wszystkie bronie, tarcze i katalizatory (po jednej sztuce) |
+| Num9 / Num5 | broń w prawej ręce +1 / −1 (w granicach jej ścieżki ulepszeń; Pyromancy Flame się nie zmienia) |
 | Home | menu klawiszy |
 
 **Menu ognisk:** wybrane ognisko staje się ostatnim, więc wrócisz do niego także po śmierci i po resecie areny. Możesz też wybrać ognisko, które normalnie pojawia się dopiero po pokonaniu bossa (np. u Nito). Jeśli ten boss jeszcze żyje, pojawi się, gdy wejdziesz w miejsce, które uruchamia walkę.
