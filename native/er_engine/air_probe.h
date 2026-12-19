@@ -31,9 +31,77 @@ static bool AirProbeBegin(void* ctx, BYTE* chr, bool me, int upper, int lower, c
     return true;
 }
 
+// Other player characters (co-op partner, phantoms): they are not in the character list EnemyListed() scans, so their
+// position is copied inside their own PlayAnim call (ctx live there) and only the copy is used later; the pointer is a key,
+// never dereferenced outside that call. Test 9 (W-109): the hang = standing 2-3 m above a floor with no map surface; one
+// hypothesis is another character's capsule. kNearM is a search radius picked for the log, not a game value.
+struct RemoteChr { BYTE* key; float x, y, z; DWORD at; };
+static RemoteChr g_remoteChr[4] = {};
+constexpr float kNearM = 6.f;
+
+static void RemoteChrOnPlayAnim(void* ctx) {
+    BYTE* chr = OwnerOfAnimCtx(ctx);
+    MemRegion r[3];
+    if (reinterpret_cast<ULONG_PTR>(chr) < 0x10000 || !PlayerRegions(r) || chr == r[0].ptr) return;
+    float x, y, z;
+    __try {
+        if (*reinterpret_cast<ULONG_PTR*>(chr) != *reinterpret_cast<ULONG_PTR*>(r[0].ptr)) return;  // not a PlayerIns
+        BYTE* ph = PosDataOfChr(chr);
+        if (!ph) return;
+        x = *reinterpret_cast<float*>(ph + 0x10); y = *reinterpret_cast<float*>(ph + 0x14); z = *reinterpret_cast<float*>(ph + 0x18);
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return; }
+    RemoteChr* s = nullptr;
+    for (auto& c : g_remoteChr) if (c.key == chr) s = &c;
+    if (!s) { s = &g_remoteChr[0]; for (auto& c : g_remoteChr) if (c.at < s->at) s = &c; }  // free or oldest slot
+    const DWORD now = GetTickCount();
+    *s = {chr, x, y, z, now ? now : 1};
+}
+
+// One line when the local player's character touches the ground during a probe run: every listed character and every
+// remote player copy within kNearM of (x, y, z), as offsets. Read-only; the list is scanned fresh here.
+static void AirProbeLogNear(float x, float y, float z, DWORD now) {
+    char buf[512];
+    int n = 0, found = 0;
+    __try {
+        auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
+        BYTE* w = *reinterpret_cast<BYTE**>(base + 0x1C77E50);
+        int blocks = w ? *reinterpret_cast<int*>(w + 0x28) : 0;
+        BYTE* arr = w ? *reinterpret_cast<BYTE**>(w + 0x30) : nullptr;
+        if (blocks > 0 && blocks <= 64 && reinterpret_cast<ULONG_PTR>(arr) >= 0x10000) {
+            for (int b = 0; b < blocks; b++) {
+                BYTE* blk = arr + b * 0xE8;
+                int cnt = *reinterpret_cast<int*>(blk + 0x48);
+                BYTE* ent = *reinterpret_cast<BYTE**>(blk + 0x50);
+                if (cnt <= 0 || cnt > 2048 || reinterpret_cast<ULONG_PTR>(ent) < 0x10000) continue;
+                for (int i = 0; i < cnt && n < 400; i++) {
+                    BYTE* chr = *reinterpret_cast<BYTE**>(ent + i * 0x38);
+                    BYTE* ph = PosDataOfChr(chr);
+                    if (!ph) continue;
+                    float dx = *reinterpret_cast<float*>(ph + 0x10) - x, dy = *reinterpret_cast<float*>(ph + 0x14) - y,
+                          dz = *reinterpret_cast<float*>(ph + 0x18) - z;
+                    if (dx * dx + dy * dy + dz * dz > kNearM * kNearM) continue;
+                    found++;
+                    n += sprintf_s(buf + n, sizeof(buf) - n, " list %p %+.2f %+.2f %+.2f;", chr, dx, dy, dz);
+                }
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    for (auto& c : g_remoteChr) {
+        if (!c.key || n >= 400) continue;
+        float dx = c.x - x, dy = c.y - y, dz = c.z - z;
+        if (dx * dx + dy * dy + dz * dz > kNearM * kNearM) continue;
+        found++;
+        n += sprintf_s(buf + n, sizeof(buf) - n, " player %p %+.2f %+.2f %+.2f age %lu;", c.key, dx, dy, dz, now - c.at);
+    }
+    if (!n) buf[0] = 0;
+    Log("[%7lu ms] air own near: %d within %.0f m at %.2f %.3f %.2f:%s", now - g_t0, found, kNearM, x, y, z, buf);
+}
+
 // From PlayAnimDetour, before the jump code changes the animation: the co-op partner's jump always arrives as 900.
 static void AirProbeOnPlayAnim(void* ctx, int anim, int layer, bool me) {
-    if (!ctx || (layer != 7 && layer != 8)) return;
+    if (!ctx) return;
+    if (!me) RemoteChrOnPlayAnim(ctx);
+    if (layer != 7 && layer != 8) return;
     for (auto& p : g_airProbe)
         if (p.chr && p.ctx == ctx) (layer == 7 ? p.upper : p.lower) = anim;
     if (layer == 7 && anim == 900) AirProbeBegin(ctx, OwnerOfAnimCtx(ctx), me, anim, -2, "jump");
@@ -66,7 +134,10 @@ static bool AirProbeSample(AirProbe& p, DWORD now) {
         yChr - y, yAct - y, yAct2 - y, p.upper, p.lower);
     p.lastY = y;
     if (!ground) p.groundAt = 0;
-    else if (!p.groundAt) p.groundAt = now ? now : 1;
+    else if (!p.groundAt) {
+        p.groundAt = now ? now : 1;
+        if (p.me) AirProbeLogNear(x, y, z, now);
+    }
     return !(p.groundAt && now - p.startAt > kAirMinMs && now - p.groundAt > kAirTailMs);
 }
 

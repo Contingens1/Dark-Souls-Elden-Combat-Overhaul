@@ -1389,6 +1389,17 @@ static bool PlayerBodyAnimOn() { return g_mainAnim >= 0; }
 static DWORD g_lastAttackAnimAt = 0;
 static BYTE* g_freeStamChr = nullptr;    // character whose flag this DLL set
 
+// Current local PlayerIns ([WorldChrMan]+0x68), read fresh; nullptr while loading.
+static BYTE* LocalPlayerIns() {
+    __try {
+        auto worldChr = *reinterpret_cast<BYTE**>(reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x1C77E50);
+        auto player = worldChr ? *reinterpret_cast<BYTE**>(worldChr + 0x68) : nullptr;
+        return reinterpret_cast<ULONG_PTR>(player) < 0x10000 ? nullptr : player;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return nullptr;
+    }
+}
+
 // 2026-11-13 (player's decision after the first test): only sprinting is free. Rolls, backstep, jumps and
 // attacks always cost stamina, so the flag is up only while no full-body animation plays.
 static bool IsFreeStaminaAnim(int a) { return a == -1; }
@@ -1402,6 +1413,8 @@ static void TrackPlayerMainAnim(int animId, int layer) {
     g_mainAnim = animId;
     if (!IsFreeStaminaAnim(animId)) {
         // Drop the flag right away: the cost of this action may be charged before the next input tick.
+        // Only through the current player object: after a load the remembered one may be freed (audit 2026-12-19).
+        if (g_freeStamChr && LocalPlayerIns() != g_freeStamChr) g_freeStamChr = nullptr;
         if (g_freeStamChr) __try {
             *reinterpret_cast<DWORD*>(g_freeStamChr + 0x524) &= ~0x400u;
             g_freeStamChr = nullptr;
@@ -1974,7 +1987,9 @@ static void BossPhaseTick(BossPhase& b, DWORD now) {
                 sc.sample[2][0], sc.sample[2][1], sc.sample[3][0], sc.sample[3][1]);
         }
     }
-    if (!b.chr || b.phase >= 2) return;
+    // Between scans the boss is read only while the character list still holds him (W-107: a warp frees the map;
+    // the hitbox build's crash handler ends the game on a read through a stale pointer even inside __try).
+    if (!b.chr || b.phase >= 2 || !(fresh || EnemyListed(b.chr))) return;
     __try {
         DWORD* flags = reinterpret_cast<DWORD*>(b.chr + 0x524);
         int hp = *reinterpret_cast<int*>(b.chr + 0x3E8), maxHp = *reinterpret_cast<int*>(b.chr + 0x3EC);
@@ -2108,6 +2123,7 @@ static void FreeStaminaTick(const BYTE* ctx, void* p3) {
     __try {
         chr = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(p3) + 0x10);
         if (reinterpret_cast<ULONG_PTR>(chr) < 0x10000) return;
+        if (ours && ours != chr) ours = nullptr;  // another player object (load): never written through again
         DWORD now = GetTickCount();
         int hp = *reinterpret_cast<int*>(chr + 0x3E8);
         if (lastHp >= 0 && hp < lastHp) lastHpDropAt = now ? now : 1;
@@ -2636,7 +2652,7 @@ static bool g_atkSpeedSet = false;
 
 // Offset PlayerIns -> ChrMapData: DSR-Gadget podaje 0x48 (w tej wersji exe daje smieci), OmniRoll
 // uzywa 0x68. Sprawdzamy kandydatow i bierzemy pierwszego z wiarygodna predkoscia (0.05..5).
-static float* AnimSpeedPtrVia(int mapOff) {
+static float* AnimSpeedPtrVia(int mapOff, bool checkValue = true) {
     __try {
         auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
         auto worldChr = *reinterpret_cast<BYTE**>(base + 0x1C77E50);
@@ -2646,15 +2662,16 @@ static float* AnimSpeedPtrVia(int mapOff) {
         auto anim = *reinterpret_cast<BYTE**>(map + 0x18);
         if (reinterpret_cast<ULONG_PTR>(anim) < 0x10000) return nullptr;
         float v = *reinterpret_cast<float*>(anim + 0xA8);
-        if (!(v > 0.05f && v < 5.f)) return nullptr;
+        if (checkValue && !(v > 0.05f && v < 5.f)) return nullptr;
         return reinterpret_cast<float*>(anim + 0xA8);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return nullptr;
     }
 }
 
+static int g_animSpeedOff = 0;  // PlayerIns offset AnimSpeedPtr settled on
 static float* AnimSpeedPtr() {
-    static int chosen = 0;
+    int& chosen = g_animSpeedOff;
     if (chosen) return AnimSpeedPtrVia(chosen);
     for (int off : {0x68, 0x48, 0x28, 0x30, 0x38, 0x40, 0x50, 0x58, 0x60, 0x70}) {
         if (float* p = AnimSpeedPtrVia(off)) {
@@ -3333,6 +3350,10 @@ static float g_airAtkDt = 1.f / 60.f;     // last frame time seen by AirAttackTi
 static int g_airAtkSpikeTicks = 1;        // ticks until the time-jump speed is restored
 static void AirAttackSpeed(float s) {
     if (float* p = AnimSpeedPtr()) g_airAtkSpeedPtr = p;  // only resolvable while the current value is sane
+    // The kept pointer is used while the value is off-range (our own write), but only if the chain from the current
+    // player still leads to it: after a load it may point into a freed object (audit 2026-12-19).
+    if (g_airAtkSpeedPtr && (!g_animSpeedOff || AnimSpeedPtrVia(g_animSpeedOff, false) != g_airAtkSpeedPtr))
+        g_airAtkSpeedPtr = nullptr;
     if (!g_airAtkSpeedPtr) return;
     __try { *g_airAtkSpeedPtr = s; } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
@@ -6180,7 +6201,10 @@ static unsigned long long* CamFilterMatrix(void* wrap) {
     int where = -1;
     __try {
         BYTE* world = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(wrap) + 8);
-        if (world == g_camWorld) return g_camMatrix;  // searched once per world (nullptr = not found)
+        // Searched once per world (nullptr = not found). A new world can reuse the old one's address after a map change
+        // (audit 2026-12-19, not seen in a log): the cached filter must still be a filter before it is written to.
+        if (world == g_camWorld && (!g_camMatrix || CamIsFrpgFilter(reinterpret_cast<BYTE*>(g_camMatrix) - 0x48)))
+            return g_camMatrix;
         g_camWorld = world;
         g_camMatrix = nullptr;
         if (reinterpret_cast<ULONG_PTR>(world) < 0x10000) return nullptr;

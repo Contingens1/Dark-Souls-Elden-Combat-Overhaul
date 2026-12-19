@@ -3,6 +3,14 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 9. Zawis w co-opie: sonda lotu (2026-12-19)
+- Plik testera `GRACZ\coop_sonda\er_engine_diag.dll` (DIAG=2) = paczka 0.5.10 + sonda lotu (`native\er_engine\air_probe.h`).
+- Linie logu: `air own|other: start (jump|left the ground)`, potem `air own|other +ms: gnd ... | pos ...` co klatkę do 0,7 s na ziemi;
+  przy pierwszej klatce na ziemi `air own near: N within 6 m at x y z: list <chr> dx dy dz; player <chr> dx dy dz age ms;`.
+  `list` = postacie z listy wrogów i NPC (świeży odczyt), `player` = kopia pozycji innego gracza z jego ostatniego `PlayAnim` (`age` = jej wiek).
+- Analiza: `work\log_tools\phantom_floor.py m15_01_00_00 <log>` (gdzie stał bez podłogi), `air_probe_sum.py <log>`, potem linie `near` z tych chwil.
+  Zawis z `player` w ok. 1 m w poziomie i ok. 1,8 m niżej = kapsuła drugiego gracza; pusto = ciało spoza postaci (W-109).
+
 ## 14. Firesage w łańcuchu portów (wgrane 2026-12-13)
 - `tools\porty\c3910\apply_c3910.py`; wejścia: eksport `gemini\firesage-remo-v5` (wariant `bogaty`) i baza S27. `files_porty` = 66 plików.
 - Zdarzenie 11415342: scena 140199, flaga 11410099 (obejrzana albo pominięta), obiekty 1411420-1411471 wyłączane zaraz po scenie i przy każdym wczytaniu. NPC 391010, encja 1410400.
