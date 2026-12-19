@@ -3,7 +3,10 @@ add_land_anims.py - Elden Ring landings after a jump as new DSR animations, and 
 
   904 <- a000_202115 Jump_Land_To_Run          (landing into a run)
   905 <- a000_202125 Jump_Land_To_Dash_Light   (landing into a sprint)
-  a00_1550.hkx <- a000_202040 Jump_Loop       (--fall-loop, default on: the game's "fall after a jump" pose, shown
+  909 <- a000_202100 Jump_Land_N_NormalHeight  (standing landing, since 2026-12-19)
+  a00_1550.hkx <- a000_202040 Jump_Loop       (--fall-loop, OFF since 2026-12-19: tools/split_fall_loop.py puts the
+                                                loop under 1551 and the DLL plays it only after its own jump; old note:
+                                                the game's "fall after a jump" pose, shown
                                                 after the DLL ends the jump clip; DSR's own pose made the arms and
                                                 legs jump at longer falls, player test 2026-11-15)
 
@@ -57,7 +60,13 @@ NIGHT_CHR = ROOT / "dist/mods/c0000_er_engine/files/chr"
 REPO = Path(r"C:\Users\nemos\workspace\toolsy\Player Animations Repository"
             r"\(ER) c0000 Tarnished_c0000 Chosen Undead-748-ER-1-001-1723291686"
             r"\Base Game\2016 (DSR)\a000 - Base Movement")
-NEW = {904: "a000_202115.hkx", 905: "a000_202125.hkx"}
+NEW = {904: "a000_202115.hkx", 905: "a000_202125.hkx", 909: "a000_202100.hkx"}
+# 909 = Jump_Land_N_NormalHeight (2026-12-19, W-111): the standing landing after a jump. Without it a standing jump
+# (901, or a run jump whose stick was let go) touched down with no landing clip at all - the ER jump clip ends in the
+# air, the game plays nothing under its 3.5 m light-landing height, so the legs went from the flight pose to the idle
+# stance in two frames (frame-stepped in game). ER's own cancel windows: movement 0.167 s, dodge 0.133 s, RH 0.033 s
+# (c0000 TAE 202100, work/insepulti/out/c0000_tae.json) = ER_CANCEL below. Not trimmed: it starts at the touchdown.
+TRIM = {904, 905}
 FALL_LOOP = ("a00_1550.hkx", "a000_202040.hkx")
 SOURCE = 1790
 ER_CANCEL = {4: 0.03, 16: 0.13, 22: 0.13, 26: 0.13, 29: 0.13, 31: 0.13, 11: 0.17, 32: 0.03}
@@ -160,7 +169,9 @@ def write_binder(binder, path: Path):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--chr", type=Path, default=NIGHT_CHR, help="target chr folder (mod files)")
-    ap.add_argument("--no-fall-loop", action="store_true", help="keep the game's a00_1550 fall pose")
+    # 2026-12-19 (W-111): the ER loop lives under its own ID 1551 (tools/split_fall_loop.py); 1550 stays the game's.
+    ap.add_argument("--fall-loop", action="store_true", help="old behaviour: ER loop into a00_1550 (foot pop at drops)")
+    ap.add_argument("--no-fall-loop", action="store_true", help="ignored, the default since 2026-12-19")
     ap.add_argument("--no-trim", action="store_true", help="keep the whole 904 / 905 clips (DLL start 0.35 s)")
     args = ap.parse_args(argv)
     chr_dir: Path = args.chr
@@ -175,7 +186,7 @@ def main(argv=None) -> int:
     for new_id, hkx in NEW.items():
         data = (REPO / hkx).read_bytes()
         cut[new_id] = 0.0
-        if not args.no_trim:
+        if not args.no_trim and new_id in TRIM:
             data, cut[new_id] = trim_hkx(data, LAND_TRIM_S)
         hkx_data[new_id] = data
 
@@ -220,7 +231,7 @@ def main(argv=None) -> int:
         name = ntpath.join(ntpath.dirname(ref.Name), f"a00_{new_id:04d}.hkx")
         lo.Files.Add(BinderFile(ref.Flags, id_base + new_id, name, to_memory(Array[Byte](list(data)))))
         print(f"  {new_id} <- {hkx} ({len(data)} B" + (f", cut at {cut[new_id]:.3f} s)" if cut[new_id] else ")"))
-    if not args.no_fall_loop:
+    if args.fall_loop:
         target, hkx = FALL_LOOP
         f = next(f for f in lo.Files if ntpath.basename(f.Name).lower() == target)
         data = (REPO / hkx).read_bytes()

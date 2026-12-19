@@ -243,6 +243,18 @@ static bool MovementHeld() {
 // Warianty skoku (animacje dodane przez tools/add_jump_anims.py): 901 z postoju, 902 w ruchu.
 // Skok ze sprintu (vanilla) zostaje 900.
 constexpr int kJumpAnimVanilla = 900;
+constexpr int kFallAnimGame = 1550, kFallAnimAfterJump = 1551;  // W-111: game's fall loop / ER flight loop
+// A long flight after the jump (off a ledge) goes back from the ER loop to the game's 1550 before the game's own landing:
+// the ER loop's tucked left leg is 40-57 cm from every landing start (DSR 1750 / 2020 and ER 1755 / 1760 alike), DSR
+// 1550 is 17-28 cm (work/analizy/przeskok_nog/pose_gap_high.py), and a ledge drop with DSR 1550 lands clean (frame-
+// stepped 19.12). On flat ground the game asks for 1550 47-141 ms before the touchdown (W-111 log, 92 jumps), so the
+// switch waits kFallLoopBackMs; the blend length is a guess (no ER source), long enough to hide the leg change in the air.
+constexpr DWORD kFallLoopBackMs = 200;
+constexpr float kFallLoopBackBlendSec = 0.4f;
+static void* g_fallLoopCtx = nullptr;
+static int g_fallLoopA6 = 0;
+static DWORD g_fallLoopAt = 0;  // 1551 started on layer 8 (0 = not playing)
+static bool g_fallLoopBack = false;  // this flight already went back to 1550 (no second swap); reset by AirMomentumStart
 constexpr int kJumpAnimStanding = 901;
 constexpr int kJumpAnimMoving = 902;
 // Run jumps while locked on, numbered by ER's JumpDirection (c0000.hks ExecJump): 1 back, 2 left, 3 right
@@ -311,9 +323,12 @@ static void HangRepairTick(void* p3);                    // below: move-flag wat
 static DWORD g_rollEndAt = 0;  // end of the player's last roll / backstep (L7 700-799 -> -1); 0 = another anim since
 static void AirMomentumTick(float dt);  // nizej, rozped w spadaniu po skoku
 static void AirMomentumStart(int anim);
+static bool InDllJumpFlight();  // below AirMomentumStart: a jump this DLL started is still in the air
 static void AirMomentumOnOtherAnim();
 static void LandRunOnTouchdown(const char* how);              // below: ER landing into a run ([Jump] LandToRun)
 static bool LandRunOnPlayAnim(void* ctx, int anim, int layer);  // below: the game's requests while it plays
+static void LandStandOnTouchdown(const char* how);              // below: ER standing landing 909 (W-111)
+static bool LandStandOnPlayAnim(void* ctx, int anim, int layer);
 static void LandRunTick(void* p3);
 #if ER_DIAG == 1
 static void LocoProbeTick(void* p3);                            // below: locomotion controller around a touchdown
@@ -683,6 +698,7 @@ static float g_landEndBlendSec = 0.20f;  // [Jump] LandEndBlend (ms): blend when
 // (904 / 905, tools/add_land_anims.py) instead of letting the game restart the locomotion from a standstill.
 static bool g_landRunOn = true;
 static float g_landRunStartSec = 0.f, g_landDashStartSec = 0.f;      // clip time to start from (run / sprint speed)
+static int g_landStandAnim = 909;  // [Jump] LandStandAnim: standing landing clip (W-111; 0 = none)
 static DWORD g_landRunHoldMs = 450, g_landDashHoldMs = 500;          // hand-over to the game's locomotion
 static float g_landRunBlendInSec = 0.35f, g_landRunBlendOutSec = -1.f;
 static DWORD g_landRunRootHoldMs = 0;    // [Jump] LandRunRootHold: velocity set by the DLL while the landing blends in
@@ -1131,6 +1147,7 @@ static void LoadConfigIni() {
         g_landBlendSec * 1000.f, g_landSpeedCap);
     g_landRunOn = GetPrivateProfileIntA("Jump", "LandToRun", 1, iniPath) != 0;
     g_landRunStartSec = GetPrivateProfileIntA("Jump", "LandRunStart", 0, iniPath) / 1000.f;
+    g_landStandAnim = static_cast<int>(GetPrivateProfileIntA("Jump", "LandStandAnim", 909, iniPath));
     g_landDashStartSec = GetPrivateProfileIntA("Jump", "LandDashStart", 0, iniPath) / 1000.f;
     g_landRunHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunHold", 450, iniPath));
     g_landDashHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandDashHold", 500, iniPath));
@@ -3042,7 +3059,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     // 1286 attack speed-ups in the dev logs).
     const bool isPlayer = ctx && (ctx == g_playerAnimCtx || ctx == g_rollCtx);
     if (isPlayer) HangRepairOnPlayAnim(a3, a4);
-    bool keepLanding = JumpCodeOn(2) && isPlayer && LandRunOnPlayAnim(ctx, a3, a4);
+    bool keepLanding = JumpCodeOn(2) && isPlayer && (LandRunOnPlayAnim(ctx, a3, a4) | LandStandOnPlayAnim(ctx, a3, a4));
     if (kDiag && a3 >= 0) LogFirstUse(a3, a4);
     if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); AirProbeOnPlayAnim(ctx, a3, a4, isPlayer); }
     BossPhasesOnPlayAnim(ctx, a3, a4);
@@ -3057,6 +3074,17 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     if (kDiag && g_lockSprintFreeOn && a4 == 8 && (g_lsState != kLsIdle || (g_lsIdleAt && GetTickCount() - g_lsIdleAt < 1500)))
         Log("[%7lu ms] lock-on sprint: locomotion clip %d (%s)", GetTickCount() - g_t0, a3, LsName(g_lsState));
     LsLogTurnClip(ctx, a3, a4);
+    // W-111 (2026-12-19): the game's fall loop 1550 (layers 8 / 24) is DSR's own clip again, because it matches the
+    // landings after a ledge drop; after this DLL's jump the ER flight loop under 1551 (tools/split_fall_loop.py) plays
+    // instead, because only it matches the end of the ER jump clips. The game asks for 1550 ~50-140 ms before every
+    // touchdown of a jump and when a long flight outlasts the jump clip.
+    if (JumpCodeOn(2) && isPlayer && a3 == kFallAnimGame && (a4 == 8 || a4 == 24) && InDllJumpFlight() && !g_fallLoopBack) {
+        if (kDiag && a4 == 8) Log("[%7lu ms] fall: %d -> %d after the jump", GetTickCount() - g_t0, a3, kFallAnimAfterJump);
+        a3 = kFallAnimAfterJump;
+        if (a4 == 8) { g_fallLoopCtx = ctx; g_fallLoopA6 = a6; DWORD t = GetTickCount(); g_fallLoopAt = t ? t : 1; }
+    } else if (isPlayer && a4 == 8) {
+        g_fallLoopAt = 0;  // the game moved layer 8 on (touchdown -1, its landing, locomotion)
+    }
     // Pomiar spadania/ladowania: skok 900-999 i podejrzane spadanie/ladowanie DSR 1500-1699, kazda warstwa.
     if (kDiag && ((a3 >= 900 && a3 < 1000) || (a3 >= 1500 && a3 < 1700)))
         Log("[%7lu ms] SPADEK anim %d warstwa %d", GetTickCount() - g_t0, a3, a4);
@@ -4196,7 +4224,7 @@ static void AirMomentumEnd(const char* why) {
         Log("[%7lu ms] rozped: koniec animacji skoku %d przy ladowaniu po %lu ms", GetTickCount() - g_t0, g_momAnim,
             GetTickCount() - g_momJumpAt);
     }
-    if (landed) { LandRunOnTouchdown(why); JumpDirLanded(); }
+    if (landed) { LandRunOnTouchdown(why); LandStandOnTouchdown(why); JumpDirLanded(); }
     if (g_momClampRaised) SetFallClamp(false);
     g_momActive = false;
     g_momJumpAt = 0;
@@ -4205,6 +4233,8 @@ static void AirMomentumEnd(const char* why) {
 static void AirMomentumStart(int anim) {
     if (g_momJumpAt) AirMomentumEnd("nowy skok");
     g_momJumpAt = GetTickCount();
+    g_fallLoopBack = false;
+    g_fallLoopAt = 0;
     g_momAnim = anim;
     JumpFallBegin();
     g_momAnimOn = true;
@@ -4217,6 +4247,8 @@ static void AirMomentumStart(int anim) {
 }
 
 static void AirMomentumOnOtherAnim() { g_momAnimOn = false; }
+
+static bool InDllJumpFlight() { return g_momJumpAt != 0; }
 
 // [Jump] AirTurnSpeed: one step of the in-air turn toward the stick (yaw at ChrPosData +0x4, written as OmniApplyYawNow
 // does; forward = (-sin, -cos), so the stick's world vector (wx, wz) at input ctx +0x10 / +0x18 is yaw atan2(-wx, -wz)).
@@ -4842,7 +4874,96 @@ static bool LandRunOnPlayAnim(void* ctx, int anim, int layer) {
     return false;
 }
 
+// --- Standing landing after a jump (W-111, 2026-12-19) ------------------------------------------------------------
+// A jump that does not hand over to a run landing (standing jump 901, or a run jump whose stick was let go / a walking
+// jump) touched down with no landing clip at all: the ER jump clip ends in the air (901 at ~0.84 s), the game plays no
+// landing under its 3.5 m light-landing height, so the legs went from the flight pose to the idle stance in two frames
+// (frame-stepped in game, 19.12). ER plays Jump_Land_N_NormalHeight (a000_202100) there = our 909
+// (tools/add_land_anims.py). Its ER windows: movement from 0.167 s, so the stick ends it from then on (the game's
+// locomotion takes over with the default blend), the game's own request on layer 7 (attack, roll, item) ends it, and
+// standing still it plays to its end (0.80 s; the TAE runs to 1.733 s).
+// [Jump] LandStandAnim (g_landStandAnim, default 909)
+constexpr DWORD kLandStandMoveMs = 167, kLandStandClipMs = 800;  // ER TAE 202100: Cancel - LS Movement 0.167 s; clip 0.80 s
+static void* g_lstdCtx = nullptr;
+static int g_lstdA6 = 0;
+static DWORD g_lstdAt = 0;  // 0 = not playing
+
+static void LandStandEnd(const char* why, bool endAnim, float blend) {
+    if (!g_lstdAt) return;
+    if (endAnim && g_lstdCtx && g_origPlayAnim) {
+        unsigned long long out[2] = {};
+        for (int layer : {7, 23}) g_origPlayAnim(g_lstdCtx, out, -1, layer, 0, FloatBits(blend), 0);
+    }
+    Log("[%7lu ms] standing landing: %d ended after %lu ms (%s)", GetTickCount() - g_t0, g_landStandAnim,
+        GetTickCount() - g_lstdAt, why);
+    g_lstdAt = 0;
+}
+
+static void LandStandOnTouchdown(const char* how) {
+    if (!g_landRunOn || g_landStandAnim <= 0 || !g_origPlayAnim || !g_momCtx || g_momAtk || g_airAtkState != kAtkNone || g_lrAnim) return;
+    if (!IsJumpAnim(g_momAnim)) return;
+    DWORD now = GetTickCount();
+    if (g_lrGameLandAt && now - g_lrGameLandAt < kLandRunGameLandMs) {
+        Log("[%7lu ms] standing landing: skipped (the game's own landing %d)", now - g_t0, g_lrGameLandAnim);
+        return;
+    }
+    g_lstdCtx = g_momCtx;
+    g_lstdA6 = g_momA6;
+    unsigned long long out[2] = {};
+    for (int layer : {7, 23}) g_origPlayAnim(g_lstdCtx, out, g_landStandAnim, layer, 0, FloatBits(g_landRunBlendInSec), 0);
+    g_lstdAt = now ? now : 1;
+    g_jumpEnded = true;  // CancelLandingRollIfIdle must not end it
+    g_airJumpAt = 0;     // air control off
+    Log("[%7lu ms] standing landing: %d (%s; jump %d, stick %.2f)", now - g_t0, g_landStandAnim, how, g_momAnim, StickMag());
+}
+
+// Game requests (PlayAnimDetour, before the call); true = keep it from the game's PlayAnim.
+static bool LandStandOnPlayAnim(void* ctx, int anim, int layer) {
+    if (!g_lstdAt || !ctx || ctx != g_lstdCtx) return false;
+    DWORD now = GetTickCount();
+    if (layer == 8 && anim >= 0 && anim % 10000 >= 1600 && anim % 10000 < 1800 && now - g_lstdAt < kLandRunGameLandMs) {
+        LandStandEnd("the game started its own landing", true, 0.1f);
+        return false;
+    }
+    if (layer != 7 && layer != 23) return false;
+    // the game ends the jump clip on 7/23 in the touchdown frame when it lands while that clip still plays (a jump
+    // onto higher ground); as with 904 ([Jump] LandKeepOnGameEnd) that end must not take the landing down
+    if (anim == -1 && now - g_lstdAt < kLandRunReplayMs) return true;
+    if (layer == 7) {
+        char why[48];
+        sprintf_s(why, "the game took layer 7: %d", anim);
+        LandStandEnd(why, false, 0.f);
+    }
+    return false;
+}
+
+static void LandStandTick() {
+    if (!g_lstdAt) return;
+    DWORD t = GetTickCount() - g_lstdAt;
+    if (t >= kLandStandMoveMs && StickMag() >= 0.3f) LandStandEnd("stick", true, g_landRunBlendOutSec);
+    else if (t >= kLandStandClipMs) LandStandEnd("clip over", true, g_landRunBlendOutSec);
+}
+
+// See kFallLoopBackMs: the ER loop 1551 still playing this long after the game asked for its fall loop = a real fall.
+static void FallLoopBackTick() {
+    if (!g_fallLoopAt || !g_origPlayAnim || !g_fallLoopCtx) return;
+    DWORD now = GetTickCount();
+    if (now - g_fallLoopAt < kFallLoopBackMs) return;
+    g_fallLoopAt = 0;
+    BYTE* ph = ChrPosData();
+    bool ground = false;
+    if (ph) __try { ground = ph[0x32] != 0; } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    if (ground || g_fallLoopCtx != g_playerAnimCtx) return;
+    unsigned long long out[2] = {};
+    g_fallLoopBack = true;
+    for (int layer : {8, 24}) g_origPlayAnim(g_fallLoopCtx, out, kFallAnimGame, layer, 0, FloatBits(kFallLoopBackBlendSec), 0);
+    Log("[%7lu ms] fall: long flight - %d -> %d (blend %.2f s)", now - g_t0, kFallAnimAfterJump, kFallAnimGame,
+        kFallLoopBackBlendSec);
+}
+
 static void LandRunTick(void* p3) {
+    LandStandTick();
+    FallLoopBackTick();
     DWORD now = GetTickCount();
     g_lrP3 = static_cast<BYTE*>(p3);
     if (g_lrBridge) {
