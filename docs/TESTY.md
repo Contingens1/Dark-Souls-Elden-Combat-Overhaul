@@ -5,16 +5,25 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
+| 24 | **Teleport w trakcie walki: czy nic się nie psuje** | 4 min | teraz |
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | teraz |
 | 14 | **Firesage z cutscenką w zwykłej paczce** | 15 min | teraz |
 | 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
-| 9 | **Seamless Co-op we dwoje, wydanie 0.5.10** | 30 min | teraz |
+| 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
+
+### 24. Teleport w trakcie walki: czy nic się nie psuje
+Poprawki z 19.12: po teleporcie albo wczytaniu mod nie sięga już do pamięci starej mapy. Zwykła gra ma działać jak dotąd.
+- **Uruchom:** `GRACZ\uruchom\debug.bat`.
+- Poza walką: sprint 10 s (ma nie kosztować staminy), potem 2 skoki z atakiem.
+- Podejdź do wroga, a gdy zacznie atak, wciśnij **9** (reset areny, teleport do ogniska). Po wczytaniu powtórz sprint i 2 skoki z atakiem.
+- Jeszcze raz: menu ognisk (**M**), teleport do innego ogniska w trakcie walki, potem sprint i skok z atakiem.
+- **Oddajesz:** „działa” albo co było inaczej (gra się zamknęła, sprint zabiera staminę, skok z atakiem dziwnie szybki lub wolny).
 
 ### 1zk. Lądowanie: pomiar startu biegu po przyziemieniu
 Sam pomiar, w grze nic się nie zmienia. Sprawdzamy, czy po lądowaniu gra każe postaci zacząć od marszu, zanim
@@ -63,20 +72,13 @@ sprawdzić same skoki z tą samą rundą, żeby wybrać naprawę.
 - **Oddajesz:** przy których skokach był przeskok stóp przy lądowaniu; czy ręce albo nogi szarpały w locie, gdy skok
   przechodził w spadanie; czy coś wyglądało gorzej niż zwykle.
 
-### 9. Seamless Co-op we dwoje, wydanie 0.5.10
-Sprawdzamy, czy po poprawkach z 10.12 skok i ataki działają w duecie. Oboje macie **0.5.10** i tę samą wersję Seamless Co-op (SC).
-- **Przygotowanie (każde z was):** rozpakuj 0.5.10 z GitHuba do nowego folderu poza folderem gry, `Setup.bat`, wariant **Normal**,
-  te same ustawienia. Dalej według `Seamless_Coop.md` z paczki: SC w osobnym folderze, to samo hasło, `allow_invaders = 0`,
-  `serverless_features = 0`. Steam online.
-- **Uruchom (oboje):** `Launch_SeamlessCoop_with_logs.bat`. Panelu testowego nie włączajcie.
-- **A. Ruch, 5 min, płaskie miejsce:** stańcie obok siebie. Każde robi 5 skoków i 5 ataków z wyskoku, najpierw osobno, potem
-  oboje naraz. Czy własny skok albo atak się urywa? Czy druga osoba dalej skacze za wysoko i szarpie?
-- **B. Schody i drabina:** każde zeskakuje ze schodów i wchodzi po drabinie na górę. Czy ktoś zawisa w powietrzu?
-- **C. Zamiana:** zamieńcie hosta z gościem i powtórzcie B. Czy zawis przeszedł na nowego gościa?
-- **D. Gwynfrey (Anor Londo):** najpierw gość czeka przed mgłą, potem wchodzi. Czy boss dalej się cofa i staje?
-- **E. Artorias albo Gwyn, jeśli macie zapis:** czy druga faza zaczyna się u obojga i czy boss ginie u obojga?
-- **Gdy coś jest nie tak:** oboje od razu **F8** i zapiszcie godzinę oraz kto był hostem.
-- **Oddajesz:** odpowiedzi A–E i `bin\er_engine.log` od obojga, zanim znowu uruchomicie grę; najlepiej też nagranie z obu ekranów.
+### 9. Zawis przy skoku ze schodów i skoki drugiej osoby (wstrzymany, czeka na drugą osobę)
+Sam i bez sesji nie zawisa (sprawdzone 15.12), więc potrzebna jest druga osoba. Plik jest gotowy (19.12): zapisuje, na czym postać stoi i kto jest obok.
+- **Przygotowanie:** skopiuj `GRACZ\coop_sonda\er_engine_diag.dll` do folderu `bin` w swojej paczce 0.5.10 (zastąp stary). Druga osoba nic nie zmienia.
+- **Uruchom (oboje):** `Launch_SeamlessCoop_with_logs.bat`, Anor Londo, bez noclipu.
+- **Schody:** skaczcie w dół z tych schodów, na których zawisało, osobno, po 5 razy. Gdy zawiśniesz, od razu **F8**.
+- **Płasko:** po 5 skoków każde, druga osoba patrzy. Czy skoki drugiej osoby dalej szarpią?
+- **Oddajesz:** gdzie zawisało i `bin\er_engine.log` z paczki, najlepiej z krótkim nagraniem jednego zawisu.
 
 ### 1k. Kamera: nagrania
 Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.

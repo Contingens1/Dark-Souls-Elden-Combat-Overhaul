@@ -4,7 +4,7 @@ Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
 ## 9. Zawis w co-opie: sonda lotu (2026-12-19)
-- Plik testera `GRACZ\coop_sonda\er_engine_diag.dll` (DIAG=2) = paczka 0.5.10 + sonda lotu (`native\er_engine\air_probe.h`).
+- Plik testera `GRACZ\coop_sonda\er_engine_diag.dll` (DIAG=2) = kod z main po 0.5.10 (19.12) + sonda lotu (`native\er_engine\air_probe.h`).
 - Linie logu: `air own|other: start (jump|left the ground)`, potem `air own|other +ms: gnd ... | pos ...` co klatkę do 0,7 s na ziemi;
   przy pierwszej klatce na ziemi `air own near: N within 6 m at x y z: list <chr> dx dy dz; player <chr> dx dy dz age ms;`.
   `list` = postacie z listy wrogów i NPC (świeży odczyt), `players N:` = lista graczy `WorldChrMan+0x38/+0x40` (świeży odczyt,
