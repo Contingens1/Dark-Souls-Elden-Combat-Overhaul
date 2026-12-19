@@ -693,7 +693,6 @@ constexpr DWORD kTcStickKeepMs = 150, kTcDllRecentMs = 200;
 static int g_tcUturnsOff = 0;                 // diag: large-turn answers turned off since the last log line
 static bool g_landStartTimeOn = true;    // er_engine.ini [Jump] LandStartTime (jump attack section)
 static float g_landBlendSec = 0.30f;     // [Jump] LandBlend (ms): swing -> landing pose blend, 0 = the game's 0.03 s
-static float g_landSpeedCap = 5.f;       // [Jump] LandSpeedCap (m/s): horizontal speed cap after touchdown, 0 = off
 static bool g_fallSpeedFromGround = true;   // [Jump] FallSpeedFromGround: fall momentum <= speed before the jump
 static float g_landEndBlendSec = 0.20f;  // [Jump] LandEndBlend (ms): blend when the landing ends (-1 = the game's)
 // [Jump] LandToRun (test 2026-11-15): after a run / sprint jump the DLL plays the ER landing into a run / sprint
@@ -1137,7 +1136,6 @@ static void LoadConfigIni() {
         g_lockTurnClipWindowMs);
     g_landStartTimeOn = GetPrivateProfileIntA("Jump", "LandStartTime", 0, iniPath) != 0;
     g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 300, iniPath) / 1000.f;
-    g_landSpeedCap = static_cast<float>(GetPrivateProfileIntA("Jump", "LandSpeedCap", 5, iniPath));
     g_fallSpeedFromGround = GetPrivateProfileIntA("Jump", "FallSpeedFromGround", 1, iniPath) != 0;
     Log("config: FallSpeedFromGround=%d", g_fallSpeedFromGround ? 1 : 0);
     {
@@ -1145,8 +1143,7 @@ static void LoadConfigIni() {
         g_landEndBlendSec = ms < 0 ? -1.f : ms / 1000.f;
         Log("config: LandEndBlend=%d ms", ms);
     }
-    Log("config: LandStartTime=%d LandBlend=%.0f ms LandSpeedCap=%.0f m/s", g_landStartTimeOn ? 1 : 0,
-        g_landBlendSec * 1000.f, g_landSpeedCap);
+    Log("config: LandStartTime=%d LandBlend=%.0f ms", g_landStartTimeOn ? 1 : 0, g_landBlendSec * 1000.f);
     g_landRunOn = GetPrivateProfileIntA("Jump", "LandToRun", 1, iniPath) != 0;
     g_landRunStartSec = GetPrivateProfileIntA("Jump", "LandRunStart", 0, iniPath) / 1000.f;
     g_landStandAnim = static_cast<int>(GetPrivateProfileIntA("Jump", "LandStandAnim", 909, iniPath));
@@ -1205,7 +1202,7 @@ static void LoadConfigIni() {
         if (g_origJump) {
             g_landStartTimeOn = g_fallSpeedFromGround = g_landRunOn = g_landDropBridge = g_landKeepOnGameEnd = false;
             g_jumpClipToEnd = false;
-            g_landBlendSec = g_landSpeedCap = g_landSmoothStep = g_airTurnSpeed = 0.f;
+            g_landBlendSec = g_landSmoothStep = g_airTurnSpeed = 0.f;
             g_landEndBlendSec = -1.f;
             g_jumpWallClip = false;
             g_jumpFallG = 0.f;
@@ -3366,12 +3363,6 @@ static int g_airAtkLandAnim = 0;
 static bool g_airAtkReplay = false;
 static int g_airAtkReplays = 0;           // how many times the landing animation was (re)started
 static DWORD g_airAtkTouchAt = 0;         // touchdown time (does not move on replays)
-static float g_airAtkLastPos[3] = {};     // X/Z/Y from the previous tick while landing
-static bool g_airAtkLastPosOk = false;
-// Log 2026-11-12 (v2.4): one frame after the landing animation started the character moved ~0.9 m in a
-// single frame (52 m/s). Any per-frame step above this during the first kLandJumpGuardMs is undone.
-constexpr float kLandJumpMaxStep = 0.25f;
-constexpr DWORD kLandJumpGuardMs = 400;
 static DWORD g_airAtkReplayAt = 0;
 static int g_lastBaseGroup = 0;           // ostatnia zwykla grupa broni gracza (20-49) widziana na warstwie 7
 
@@ -3464,7 +3455,6 @@ static void AirAttackBeginLand(DWORD t, bool playNow) {
     g_airAtkMoveLock = true;
     g_airAtkReplays = 0;
     g_airAtkTouchAt = now;
-    g_airAtkLastPosOk = false;
     g_airAtkReplay = !playNow;  // game -1 already seen on layer 7: start after its -1 on layer 23
     g_airAtkReplayAt = now;
     if (playNow) AirAttackReplayNow();  // the game answers with -1 on 7/23, then the landing restarts once
@@ -3576,46 +3566,9 @@ static void AirAttackTick(float dt) {
     DWORD now = GetTickCount();
     if (g_airAtkState == kAtkLand) {
         if (g_airAtkReplay && now - g_airAtkReplayAt > 60) AirAttackReplayNow();  // -1 na warstwie 23 nie przyszlo
-        // Speed cap (test 2026-11-14, sprint jump attacks): after touchdown the horizontal proxy velocity grows
-        // 2.6 -> 4 -> 6.5 -> 13 -> 39 m/s within ~90 ms (feeding on the previous frame's +0xD0); the guard below
-        // only undid the last 0.5-0.65 m step, after a ~0.4 m slide. Capping proxy +0x60/+0x68 and +0xD0/+0xD8
-        // stops the growth at its start.
-        if (g_landSpeedCap > 0.f && now - g_airAtkTouchAt < kLandJumpGuardMs)
-            if (BYTE* pos = ChrPosData()) __try {
-                auto proxy = *reinterpret_cast<BYTE**>(pos + 0x38);
-                for (int pass = 0; pass < 2; ++pass) {
-                    BYTE* base = pass == 0 ? pos + 0xD0 : (reinterpret_cast<ULONG_PTR>(proxy) >= 0x10000 ? proxy + 0x60 : nullptr);
-                    if (!base) continue;
-                    float* vx = reinterpret_cast<float*>(base);
-                    float* vz = reinterpret_cast<float*>(base + 8);
-                    float m = sqrtf(*vx * *vx + *vz * *vz);
-                    if (m > g_landSpeedCap) {
-                        if (pass == 1)
-                            Log("[%7lu ms] jump attack: landing speed %.1f m/s capped to %.0f (%lu ms after touchdown)", now - g_t0, m,
-                                g_landSpeedCap, now - g_airAtkTouchAt);
-                        *vx *= g_landSpeedCap / m;
-                        *vz *= g_landSpeedCap / m;
-                    }
-                }
-            } __except (EXCEPTION_EXECUTE_HANDLER) {}
-        if (BYTE* pos = ChrPosData()) __try {  // undo a one-frame forward jump right after touchdown
-            float* x = reinterpret_cast<float*>(pos + 0x10);
-            float* z = reinterpret_cast<float*>(pos + 0x18);
-            if (g_airAtkLastPosOk && now - g_airAtkTouchAt < kLandJumpGuardMs) {
-                float dx = *x - g_airAtkLastPos[0], dz = *z - g_airAtkLastPos[1];
-                if (dx * dx + dz * dz > kLandJumpMaxStep * kLandJumpMaxStep) {
-                    Log("[%7lu ms] jump attack: undone a %.2f m one-frame step %lu ms after touchdown", now - g_t0,
-                        sqrtf(dx * dx + dz * dz), now - g_airAtkTouchAt);
-                    *x = g_airAtkLastPos[0];
-                    *z = g_airAtkLastPos[1];
-                    *reinterpret_cast<float*>(pos + 0x14) = g_airAtkLastPos[2];
-                }
-            }
-            g_airAtkLastPos[0] = *x;
-            g_airAtkLastPos[1] = *z;
-            g_airAtkLastPos[2] = *reinterpret_cast<float*>(pos + 0x14);
-            g_airAtkLastPosOk = true;
-        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        // The landing speed cap and the one-frame step guard (11-12 / 11-14) are gone (2026-12-19, W-115): the velocity
+        // growth they covered came from starting the landing through the layer record +0x5C (W-114); with the
+        // speed-up start neither fired in 13 landings (sword, katana, great club, sprint jump attacks).
         if (g_airAtkReplay) return;  // landing animation not started yet (waiting for the game's own -1)
         if (g_airAtkSpeedSet && --g_airAtkSpikeTicks > 0) {
             AirAttackRootHold(true);  // keep ignoring root motion until the jump has been applied
