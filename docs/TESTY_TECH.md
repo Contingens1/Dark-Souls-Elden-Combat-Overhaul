@@ -7,7 +7,11 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 - Plik testera `GRACZ\coop_sonda\er_engine_diag.dll` (DIAG=2) = paczka 0.5.10 + sonda lotu (`native\er_engine\air_probe.h`).
 - Linie logu: `air own|other: start (jump|left the ground)`, potem `air own|other +ms: gnd ... | pos ...` co klatkę do 0,7 s na ziemi;
   przy pierwszej klatce na ziemi `air own near: N within 6 m at x y z: list <chr> dx dy dz; player <chr> dx dy dz age ms;`.
-  `list` = postacie z listy wrogów i NPC (świeży odczyt), `player` = kopia pozycji innego gracza z jego ostatniego `PlayAnim` (`age` = jej wiek).
+  `list` = postacie z listy wrogów i NPC (świeży odczyt), `players N:` = lista graczy `WorldChrMan+0x38/+0x40` (świeży odczyt,
+  w grze jeszcze nie oglądana), `player` = kopia pozycji innego gracza z jego ostatniego `PlayAnim` (`age` = jej wiek).
+- Koniec każdej linii klatki: `on <wsk> <tag> p<n>` = `PosData+0x1E8` (właściciel ciała pod stopami, tylko mapa / obiekt; postać
+  zostawia 0), `+0x1D8`, `+0x6D` (0 = test podłoża promieniem, inaczej kontakty kapsuły). Zawis z `gnd 1` i `on 0000000000000000`
+  przy `p` ≠ 0 wskazuje na postać pod stopami; `on` taki sam jak na zwykłych schodach = ciało mapy (kolizja, której nie ma w plikach).
 - Analiza: `work\log_tools\phantom_floor.py m15_01_00_00 <log>` (gdzie stał bez podłogi), `air_probe_sum.py <log>`, potem linie `near` z tych chwil.
   Zawis z `player` w ok. 1 m w poziomie i ok. 1,8 m niżej = kapsuła drugiego gracza; pusto = ciało spoza postaci (W-109).
 

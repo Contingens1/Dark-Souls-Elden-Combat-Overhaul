@@ -60,7 +60,7 @@ static void RemoteChrOnPlayAnim(void* ctx) {
 // One line when the local player's character touches the ground during a probe run: every listed character and every
 // remote player copy within kNearM of (x, y, z), as offsets. Read-only; the list is scanned fresh here.
 static void AirProbeLogNear(float x, float y, float z, DWORD now) {
-    char buf[512];
+    char buf[1024];
     int n = 0, found = 0;
     __try {
         auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
@@ -83,6 +83,20 @@ static void AirProbeLogNear(float x, float y, float z, DWORD now) {
                     found++;
                     n += sprintf_s(buf + n, sizeof(buf) - n, " list %p %+.2f %+.2f %+.2f;", chr, dx, dy, dz);
                 }
+            }
+        }
+        // Player list (RE 2026-12-19, FUN_140371770 counts its entries other than WorldChrMan+0x68): count +0x38, array
+        // +0x40, stride 0x38, first qword = ChrIns. Not yet read in a game: the local player is expected among them.
+        int pc = w ? *reinterpret_cast<int*>(w + 0x38) : 0;
+        BYTE* pa = w ? *reinterpret_cast<BYTE**>(w + 0x40) : nullptr;
+        if (pc > 0 && pc <= 16 && reinterpret_cast<ULONG_PTR>(pa) >= 0x10000) {
+            n += sprintf_s(buf + n, sizeof(buf) - n, " players %d:", pc);
+            for (int i = 0; i < pc && n < 400; i++) {
+                BYTE* chr = *reinterpret_cast<BYTE**>(pa + i * 0x38);
+                BYTE* ph = PosDataOfChr(chr);
+                if (!ph) { n += sprintf_s(buf + n, sizeof(buf) - n, " %p -;", chr); continue; }
+                n += sprintf_s(buf + n, sizeof(buf) - n, " %p %+.2f %+.2f %+.2f;", chr, *reinterpret_cast<float*>(ph + 0x10) - x,
+                               *reinterpret_cast<float*>(ph + 0x14) - y, *reinterpret_cast<float*>(ph + 0x18) - z);
             }
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
@@ -114,10 +128,15 @@ static bool AirProbeSample(AirProbe& p, DWORD now) {
     BYTE* ph = PosDataOfChr(p.chr);
     if (!ph) return false;
     float x, y, z, yChr, yAct = 0.f, yAct2 = 0.f, vy = 0.f;
-    BYTE ground, fall, off;
+    BYTE ground, fall, off, path;
+    void* onBody;   // PosData+0x1E8: owner of the body stood on, written only for descriptor type 0 / 1 (object / map,
+    DWORD onTag;    // FUN_1402bbda0); a character body (type 2) leaves 0. +0x1D8 = its tag (FUN_1402a9d60). +0x6D selects
+                    // the ground test: 0 = ray cast (FUN_1402bcb00), else proxy manifold (FUN_1402bd040). Values only, the
+                    // owner is never dereferenced (RE 2026-12-19, work\analizy\coop_2026-12-14\reports\re_contact_body.md).
     __try {
         x = *reinterpret_cast<float*>(ph + 0x10); y = *reinterpret_cast<float*>(ph + 0x14); z = *reinterpret_cast<float*>(ph + 0x18);
-        ground = ph[0x32]; fall = ph[0x1F0]; off = ph[0x1F2];
+        ground = ph[0x32]; fall = ph[0x1F0]; off = ph[0x1F2]; path = ph[0x6D];
+        onBody = *reinterpret_cast<void**>(ph + 0x1E8); onTag = *reinterpret_cast<DWORD*>(ph + 0x1D8);
         yChr = *reinterpret_cast<float*>(p.chr + 0x2C4);
         auto proxy = *reinterpret_cast<BYTE**>(ph + 0x38);
         if (reinterpret_cast<ULONG_PTR>(proxy) >= 0x10000) vy = *reinterpret_cast<float*>(proxy + 0x64);
@@ -129,9 +148,9 @@ static bool AirProbeSample(AirProbe& p, DWORD now) {
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     if (!_finite(x) || !_finite(y) || !_finite(z)) return false;
-    Log("[%7lu ms] air %s +%4lu: gnd %u fall %u noG %u | pos %.2f %.3f %.2f dy %+.3f vy %+.2f | chr %+.3f act %+.3f %+.3f | L7 %d L8 %d",
+    Log("[%7lu ms] air %s +%4lu: gnd %u fall %u noG %u | pos %.2f %.3f %.2f dy %+.3f vy %+.2f | chr %+.3f act %+.3f %+.3f | L7 %d L8 %d | on %p %08X p%u",
         now - g_t0, p.me ? "own" : "other", now - p.startAt, ground, fall, off, x, y, z, p.lastY != 0.f ? y - p.lastY : 0.f, vy,
-        yChr - y, yAct - y, yAct2 - y, p.upper, p.lower);
+        yChr - y, yAct - y, yAct2 - y, p.upper, p.lower, onBody, onTag, path);
     p.lastY = y;
     if (!ground) p.groundAt = 0;
     else if (!p.groundAt) {
