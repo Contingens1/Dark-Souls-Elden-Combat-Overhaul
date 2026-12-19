@@ -5,36 +5,16 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 24 | **Teleport w trakcie walki: czy nic się nie psuje** | 4 min | teraz |
-| 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
-| 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | teraz |
-| 14 | **Firesage z cutscenką w zwykłej paczce** | 15 min | teraz |
-| 25 | **Przeskok stóp: same skoki na zwykłym modzie** | 6 min | teraz |
+| 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
+| 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | gdy efekty pierwszej fazy będą gotowe (wątek Demon Prince'a) |
 | 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
-| 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
+| 1k | **Kamera: nagrać próby w obu grach** | 25 min | później, gdy będzie czas |
+
+Od 19.12 skoki, lądowania i przeskok stóp (dawne 1zk, 1zh, 25) Claude sprawdza sam w grze. Teleport z panelu (24) odpada: to tylko menu debugowania.
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
-
-### 24. Teleport w trakcie walki: czy nic się nie psuje
-Poprawki z 19.12: po teleporcie albo wczytaniu mod nie sięga już do pamięci starej mapy. Zwykła gra ma działać jak dotąd.
-- **Uruchom:** `GRACZ\uruchom\debug.bat`.
-- Poza walką: sprint 10 s (ma nie kosztować staminy), potem 2 skoki z atakiem.
-- Podejdź do wroga, a gdy zacznie atak, wciśnij **9** (reset areny, teleport do ogniska). Po wczytaniu powtórz sprint i 2 skoki z atakiem.
-- Jeszcze raz: menu ognisk (**M**), teleport do innego ogniska w trakcie walki, potem sprint i skok z atakiem.
-- **Oddajesz:** „działa” albo co było inaczej (gra się zamknęła, sprint zabiera staminę, skok z atakiem dziwnie szybki lub wolny).
-
-### 1zk. Lądowanie: pomiar startu biegu po przyziemieniu
-Sam pomiar, w grze nic się nie zmienia. Sprawdzamy, czy po lądowaniu gra każe postaci zacząć od marszu, zanim
-pobiegnie (w ER tak nie jest).
-- **Uruchom:** `GRACZ\uruchom\normal.bat` (zwykłe ustawienia).
-- Na płaskim: 5 skoków z biegu i 5 ze sprintu, gałka i sprint trzymane dalej po lądowaniu. Potem 2 zejścia z krawędzi
-  biegiem i 2 przewroty w biegu.
-- **Przy okazji (sprzątanie kodu przez Gemini):** raz wypij Estus w marszu; raz namierz wroga i odbiegnij od niego
-  (namierzenie ma się trzymać jak dotąd).
-- **Oddajesz:** „zrobione” i czy Estus albo namierzanie działały inaczej niż zwykle; resztę biorę z logu. F8 nie jest
-  potrzebne.
 
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
@@ -49,25 +29,11 @@ Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem 
 - **Śmierć gracza:** zgiń raz w drugiej fazie. Po powrocie mają być znowu dwa demony z pełnymi paskami.
 - **Oddajesz:** co działa, a co nie, osobno dla lasera i meteorów. Wygląd efektów oceniaj dla Neona, nie tutaj.
 
-### 14. Firesage z cutscenką w zwykłej paczce
-Dotąd działał w osobnej paczce. Teraz jest w modzie razem z resztą bossów, te same pliki (finał „bogaty”). Zastępuje test 1fk.
-- **Przygotowanie:** zrób kopię zapisu sprzed pierwszego wejścia do Demon Firesage'a (scena gra tylko raz).
-- **Uruchom:** `GRACZ\uruchom\normal.bat`.
-- Wejdź do bossa i obejrzyj całą scenę. Po niej masz od razu sterowanie, a pni i gałęzi na arenie już nie ma.
-- Daj się zabić i wejdź drugi raz: scena się nie powtarza, przeszkód dalej nie ma, boss walczy.
-- W walce: bruzdy na jego piersi świecą; w przerwach między czarami obraca się za tobą i czasem idzie w bok.
-- Pokonaj go: napis zwycięstwa, dusze, przejście dalej otwarte. Wczytaj grę: nie wraca.
-- Wróć do kopii zapisu, wejdź jeszcze raz i **pomiń scenę**: ma być tak samo jak po obejrzeniu.
-- **Oddajesz:** „działa” albo w którym z tych miejsc było inaczej; przy bruzdach: za słabo, za mocno czy w sam raz.
-
-### 25. Przeskok stóp: same skoki na zwykłym modzie (zastępuje 1zh)
-Analiza z 19.12: przy zejściach z krawędzi przeskok daje animacja spadania z ER. Zanim ją rozdzielę (osobna do skoków,
-oryginalna do zejść), trzeba sprawdzić, czy same skoki z tą animacją są czyste.
-- **Uruchom:** `GRACZ\uruchom\normal.bat` (zwykły mod, bez wyboru rundy).
-- **Na płaskim:** 10 skoków z miejsca, 10 z biegu, 5 ze sprintu.
-- **Z półki ok. 3–5 m:** 3 skoki z biegu. Zwykłych zejść z krawędzi nie rób.
-- **F8** od razu przy każdym skoku, w którym nogi przeskoczą albo szarpną (w locie albo przy lądowaniu).
-- **Oddajesz:** „zrobione” i jedno zdanie, przy których skokach szarpnęło.
+### 14. Firesage: krótkie potwierdzenie w paczce wydania
+Walka, cutscenka, bruzdy i AI zaakceptowane (19.12). Zostaje tylko sprawdzenie w paczce wydania, nie w wersji testowej.
+- **Uruchom:** grę z rozpakowanej paczki wydania (`Setup.bat`, wariant Normal).
+- Wejdź do bossa (scena), pokonaj go: napis zwycięstwa, dusze, przejście otwarte.
+- **Oddajesz:** „działa” albo co było inaczej.
 
 ### 9. Zawis przy skoku ze schodów i skoki drugiej osoby (wstrzymany, czeka na drugą osobę)
 Sam i bez sesji nie zawisa (sprawdzone 15.12), więc potrzebna jest druga osoba. Plik jest gotowy (19.12): zapisuje, na czym postać stoi i kto jest obok.
