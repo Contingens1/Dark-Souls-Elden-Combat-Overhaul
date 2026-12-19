@@ -9,7 +9,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 1zk | **Lądowanie: pomiar startu biegu po przyziemieniu** | 5 min | teraz |
 | 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | teraz |
 | 14 | **Firesage z cutscenką w zwykłej paczce** | 15 min | teraz |
-| 1zh | Przeskok stóp: skoki z oryginalną animacją spadania | 5 min | wstrzymany, nic nie rób (1zg do ponownej analizy) |
+| 25 | **Przeskok stóp: same skoki na zwykłym modzie** | 6 min | teraz |
 | 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | teraz |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
@@ -60,17 +60,14 @@ Dotąd działał w osobnej paczce. Teraz jest w modzie razem z resztą bossów, 
 - Wróć do kopii zapisu, wejdź jeszcze raz i **pomiń scenę**: ma być tak samo jak po obejrzeniu.
 - **Oddajesz:** „działa” albo w którym z tych miejsc było inaczej; przy bruzdach: za słabo, za mocno czy w sam raz.
 
-### 1zh. Przeskok stóp: skoki z oryginalną animacją spadania
-**Wstrzymany (10.12):** przeskok przy zejściu wrócił w rundzie 6, najpierw analiza. Nie rób tego testu.
-1zg (10.12): z oryginalną animacją spadania zejścia z krawędzi są bez przeskoku, więc przyczyną jest animacja spadania z ER.
-Tę animację wstawiliśmy w listopadzie, bo z oryginalną przy dłuższym locie po skoku szarpały ręce i nogi. Teraz trzeba
-sprawdzić same skoki z tą samą rundą, żeby wybrać naprawę.
-- **Uruchom:** `GRACZ\uruchom\test_przeskok_stop.bat`, runda **6**. Okna launchera nie zamykaj.
-- **Z wysokiej krawędzi** (jak w 1ze): 3 skoki z biegu (nie sprint), 2 skoki z miejsca, 2 skoki ze sprintu.
-- **Na płaskim:** 3 skoki z biegu.
-- **F8** przy każdym skoku, w którym coś przeskoczy albo szarpnie (w locie albo przy lądowaniu).
-- **Oddajesz:** przy których skokach był przeskok stóp przy lądowaniu; czy ręce albo nogi szarpały w locie, gdy skok
-  przechodził w spadanie; czy coś wyglądało gorzej niż zwykle.
+### 25. Przeskok stóp: same skoki na zwykłym modzie (zastępuje 1zh)
+Analiza z 19.12: przy zejściach z krawędzi przeskok daje animacja spadania z ER. Zanim ją rozdzielę (osobna do skoków,
+oryginalna do zejść), trzeba sprawdzić, czy same skoki z tą animacją są czyste.
+- **Uruchom:** `GRACZ\uruchom\normal.bat` (zwykły mod, bez wyboru rundy).
+- **Na płaskim:** 10 skoków z miejsca, 10 z biegu, 5 ze sprintu.
+- **Z półki ok. 3–5 m:** 3 skoki z biegu. Zwykłych zejść z krawędzi nie rób.
+- **F8** od razu przy każdym skoku, w którym nogi przeskoczą albo szarpną (w locie albo przy lądowaniu).
+- **Oddajesz:** „zrobione” i jedno zdanie, przy których skokach szarpnęło.
 
 ### 9. Zawis przy skoku ze schodów i skoki drugiej osoby (wstrzymany, czeka na drugą osobę)
 Sam i bez sesji nie zawisa (sprawdzone 15.12), więc potrzebna jest druga osoba. Plik jest gotowy (19.12): zapisuje, na czym postać stoi i kto jest obok.

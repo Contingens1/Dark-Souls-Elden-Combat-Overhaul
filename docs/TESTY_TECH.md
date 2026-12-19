@@ -3,6 +3,14 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 25. Przeskok stóp: same skoki (2026-12-19, zastępuje 1zh)
+- Tło: W-111 (`work\analizy\przeskok_nog\reports\przyczyna_1zh.md`). Analiza: `jumps_1zh.py`, `f8_context_1zh.py` (ten folder) na nowej sesji.
+- Odczyt: płaskie skoki bez F8 → wariant C (1550 z DSR, pętla ER pod nowym ID tylko po skoku DLL); F8 tylko przy skokach z miejsca →
+  otwarty punkt 901; F8 przy skokach z półki → B zawężone do ścieżki skoku; F8 przy wszystkich → przyczyna skoków gdzie indziej.
+
+## 24. Teleport w trakcie walki (2026-12-19)
+- Sprawdza W-110 (commit `6ae50c6`). W logu: brak `read failed` / crasha po `bonfire warp`; `stamina: out of combat - sprint free` po wczytaniu.
+
 ## 9. Zawis w co-opie: sonda lotu (2026-12-19)
 - Plik testera `GRACZ\coop_sonda\er_engine_diag.dll` (DIAG=2) = kod z main po 0.5.10 (19.12) + sonda lotu (`native\er_engine\air_probe.h`).
 - Linie logu: `air own|other: start (jump|left the ground)`, potem `air own|other +ms: gnd ... | pos ...` co klatkę do 0,7 s na ziemi;
