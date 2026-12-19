@@ -17,6 +17,7 @@ sys.dont_write_bytecode = True
 from ordovis_audio import SOUND_FILES, apply_audio_tae, build_sound_bank
 from ordovis_combat import EXCLUDED, combat_spec, finish_tae
 from ordovis_gold import GOLD_ATTACK, GOLD_FFX, read_gold
+from ordovis_parry import apply_parry_clips, apply_parry_gameparam, apply_parry_tae, parry_clip_dir
 from ordovis_stomp import (
     GROUND_IMPACTS, SFX_PATH, STOMP_AND_IMPACT_FFX, STOMP_ANIM_SOURCE_PACK,
     STOMP_ATTACKS, STOMP_GP_SOURCE_PACK, VFX_SOURCE_PACK,
@@ -468,6 +469,13 @@ def build(args):
     finish_tae(spec.files_dir / BOSS_FILES[1], spec, stomp_events, gold_events)
     audio_bank_report = build_sound_bank(args.root, args.er, args.work / "snd", spec.files_dir / "sound")
     audio_tae_report = apply_audio_tae(spec.files_dir / BOSS_FILES[1], spec)
+    # Parry and riposte as in ER (ordovis_parry.py): ER reaction clips in 2100/2510/2511, then JT5 windows in the attacks.
+    parry_clips = parry_clip_dir(args.blender, args.root, args.er / "chr", spec.files_dir / BOSS_FILES[0],
+                                 spec.files_dir / BOSS_FILES[1], args.work / "work")
+    parry_report = {
+        "clips": apply_parry_clips(spec.files_dir / BOSS_FILES[1], parry_clips),
+        "windows": apply_parry_tae(spec.files_dir / BOSS_FILES[1]),
+    }
     base_sfx = args.base / SFX_PATH
     if not base_sfx.is_file():
         base_sfx = args.dsr / SFX_PATH
@@ -484,6 +492,8 @@ def build(args):
     report = {
         "character": verify_character(spec),
         "gameparam": apply_gameparam(common, spec, gp, stomp_templates | gold_templates),
+        "parry_gameparam": apply_parry_gameparam(spec.files_dir / GP_PATH),
+        "parry": parry_report,
         "shared_sfx": sfx_hashes,
         "audio_bank": audio_bank_report,
         "audio_tae": audio_tae_report,

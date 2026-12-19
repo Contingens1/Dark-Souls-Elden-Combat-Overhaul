@@ -203,6 +203,12 @@ def main() -> int:
         and rows.get(316000, {}).get("spEffectID2") == "-1"
         and float(rows.get(316000, {}).get("turnVellocity", 0)) == 140.0,
         "Dragonslayer Armour 316000: hp 600, 8000 souls, no loot, poise 300 (5335/5360), turnVellocity 140")
+    _, thr = open_param(sf, gp, "ThrowParam", "ThrowParam")
+    thr_rows = {int(r.ID): row_cells(r) for r in thr.Rows}
+    chk(all(thr_rows.get(rid, {}).get("DefChrId") == "5810" and thr_rows.get(rid, {}).get("defAnimId") == "2510"
+            for rid in (25810, 125810)) and not any(r.get("DefChrId") == "5810" and r.get("defAnimId") == "2500"
+                                                     for r in thr_rows.values()),
+        "Ordovis riposte rows 25810 / 125810 (DefChrId 5810, victim 2510) survive the chain; no backstab row, as in ER")
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
     chk(all(rid in atk_rows for rid in range(316000, 316012)), "c3160: all 12 v1 AtkParam_Npc rows (316000..316011) present")

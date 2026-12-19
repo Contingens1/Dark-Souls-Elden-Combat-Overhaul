@@ -4,6 +4,7 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 19.12, **23 (parowanie i riposta Ordovisa, paczka `pary_ordovis`):** działa (gracz). Parowanie wchodzi „dość łatwo”, jak zwykle w DS1; zgrania reakcji z ripostą gracz nie oceniał osobno, nic nie rzuciło się w oczy.
 - 14.12, **21 (panel testowy: napisy i menu klawiszy):** działa; gracz przestawił klawisze w menu na same cyfry i przyjął je jako domyślne, dźwięk domyślnie wyłączony.
   Bez oceny: czy przy otwartym menu klawisze sterują też postacią.
 - 14.12, **21 (Demon Prince, druga faza):** przemiana, pasek, zwycięstwo i dusze działają, ale Książę po przemianie stoi i nie walczy. Płaski krąg w brzuchu przy wybuchu nie podoba się graczowi,

@@ -47,7 +47,7 @@ Długość = długość klipu HKX (wszystkie TAE Gwyna mają zdarzenie do 10 s, 
 - Reakcja na akcję gracza (Interupt): combo jednoręczne albo pojedyncze 3010, 3008 lub 3012.
 
 **Nieataki:**
-- **2100** (oszołomienie po parowaniu; Gwyna da się sparować w DS1) i **2200** (ofiara riposty): baza pod posturę, raport nocy §9.
+- **2100** (oszołomienie po parowaniu; Gwyna da się sparować w DS1) i **2510** (ofiara riposty, ThrowParam 25370; 2200 to zwykła śmierć): baza pod posturę, raport nocy §9.
 - 2000–2083: reakcje na trafienie; 2510/2511: śmierć.
 
 ## Pod rework (`nie_czytaj-na_pozniej.md`)

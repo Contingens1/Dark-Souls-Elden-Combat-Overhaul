@@ -101,12 +101,11 @@ Wspólne dla wszystkich: HP 355, wytrzymałość postawy (`superArmorDurability`
 **Combo (Act02):** 33000 > 33001 | 33000 > 33001 > 33002 | 33000 > 33001 > 33007.
 
 ## Nieataki (wspólne)
-- **2100** (2,37 s): kandydat na oszołomienie po parowaniu.
-  - JT41 i zdarzenie typu 67 przez całe 0–1,83 s.
-  - Kandydat na stan „można wykonać ripostę”, raport nocy §9.
-- **2200, 2202, 2204, 2207, 2209** (2,7–4,8 s): animacje ofiary ciosu krytycznego (ciosu w plecy i riposty).
+- **2100** (2,37 s): oszołomienie po parowaniu.
+  - JT41 „Gap” i zdarzenie typu 67 przez całe 0–1,83 s: okno riposty.
+- **2200, 2202, 2204, 2207, 2209** (2,7–4,8 s): zwykłe śmierci (JT12 „Death State” przy 1,83 s).
 - 2000–2083: reakcje na trafienie.
-- 2500/2510 (9,6 s): śmierć.
+- **2500**: ofiara ciosu w plecy, **2510**: ofiara riposty (ThrowParam 12790 / 22790, `defAnimId`). 2501 / 2511: śmierć od tych ciosów (JT12).
 - 3500, 13500 (2,03 s): bez trafień; przy halabardzie i toporze brak odpowiednika.
 
 ## Pod rework (Crucible Knight, `nie_czytaj-na_pozniej.md`)
