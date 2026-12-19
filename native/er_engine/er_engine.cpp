@@ -249,7 +249,9 @@ constexpr int kFallAnimGame = 1550, kFallAnimAfterJump = 1551;  // W-111: game's
 // 1550 is 17-28 cm (work/analizy/przeskok_nog/pose_gap_high.py), and a ledge drop with DSR 1550 lands clean (frame-
 // stepped 19.12). On flat ground the game asks for 1550 47-141 ms before the touchdown (W-111 log, 92 jumps), so the
 // switch waits kFallLoopBackMs; the blend length is a guess (no ER source), long enough to hide the leg change in the air.
-constexpr DWORD kFallLoopBackMs = 200;
+// 300 ms (was 200, 19.12): a flat run jump keeps 1551 for 156-187 ms before the touchdown (live recording 19.12), 200 ms
+// was too close and could switch to 1550 a frame before the ground.
+constexpr DWORD kFallLoopBackMs = 300;
 constexpr float kFallLoopBackBlendSec = 0.4f;
 static void* g_fallLoopCtx = nullptr;
 static int g_fallLoopA6 = 0;
