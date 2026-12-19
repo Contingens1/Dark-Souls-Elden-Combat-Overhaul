@@ -3275,7 +3275,11 @@ static void AirControlOnPlayAnim(int anim, int layer) {
     if (IsJumpAnim(anim)) {
         g_jumpTravelOff = JumpDirAngle(JumpDirOf(anim));
         g_jumpDirHeld = g_jumpDirHold;
-        g_jumpGroundSpeed = GroundSpeedRecent();
+        // W-116: the 150-400 ms average lags while the run spins up (jump 0.3 s after starting to run: 1.85 m/s while the
+        // proxy already moved at 4.15), so the landing counted as a walking jump and the 909 standing landing stopped
+        // the character to 0.3 m/s with the stick held. ER picks the run landing by the current move level
+        // (c0000.hks: MoveSpeedLevel > 0.6 -> W_Jump_Land_To_Run), so the current speed counts too.
+        g_jumpGroundSpeed = (std::max)(GroundSpeedRecent(), LandRunSpeed());
         g_airJumpAt = GetTickCount();
         g_physProbeAt = g_airJumpAt;
         g_airDrift = anim == 901 ? kAirDriftStand : kAirDriftMoving;
