@@ -1135,7 +1135,7 @@ static void LoadConfigIni() {
         g_lockSprintTurnIn, g_lockSprintTurnOut, g_lockSprintAlign, g_lockSprintTurnAccel, g_lockSprintTurnStartMs,
         g_lockSprintBackAngle, g_lockSprintSpeedHold ? 1 : 0, g_lockSprintLockGuard ? 1 : 0, g_lockTurnClipOff ? 1 : 0,
         g_lockTurnClipWindowMs);
-    g_landStartTimeOn = GetPrivateProfileIntA("Jump", "LandStartTime", 1, iniPath) != 0;
+    g_landStartTimeOn = GetPrivateProfileIntA("Jump", "LandStartTime", 0, iniPath) != 0;
     g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 300, iniPath) / 1000.f;
     g_landSpeedCap = static_cast<float>(GetPrivateProfileIntA("Jump", "LandSpeedCap", 5, iniPath));
     g_fallSpeedFromGround = GetPrivateProfileIntA("Jump", "FallSpeedFromGround", 1, iniPath) != 0;
@@ -3412,11 +3412,14 @@ static void AirAttackReset() {
     g_airAtkReplay = false;
 }
 
-static void AirAttackPlay(int anim) {  // jak gra: najpierw koniec na 7/23, potem nowa animacja
+// blendSec > 0: blend into the new animation in seconds (PlayAnim a6), else the a6 the game used for the swing
+static void AirAttackPlay(int anim, float blendSec = -1.f) {  // jak gra: najpierw koniec na 7/23, potem nowa animacja
     unsigned long long out[2] = {};
     for (int layer : {7, 23}) g_origPlayAnim(g_airAtkCtx, out, -1, layer, 0, g_airAtkA6, 0);
+    int a6 = g_airAtkA6;
+    if (blendSec > 0.f) memcpy(&a6, &blendSec, sizeof(a6));
     if (anim > 0)
-        for (int layer : {7, 23}) g_origPlayAnim(g_airAtkCtx, out, anim, layer, 0, g_airAtkA6, 0);
+        for (int layer : {7, 23}) g_origPlayAnim(g_airAtkCtx, out, anim, layer, 0, a6, 0);
 }
 
 // End of the landing (move input or no input): -1 on layers 7/23 with the blend given in the ini instead of the
@@ -3525,7 +3528,9 @@ static void AirAttackReplayNow(bool fromGame) {  // gra skasowala nasze ladowani
     g_airAtkReplay = false;
     ++g_airAtkReplays;
     if (g_airAtkSpeedSet) { AirAttackSpeed(1.f); g_airAtkSpeedSet = false; }
-    AirAttackPlay(g_airAtkLandAnim);
+    // the blend from the swing pose goes in with the PlayAnim (both start paths); without it the game's 0.03 s
+    // snaps the legs and arms to the landing pose in two frames (19.12 recording, katana, speed-spike start)
+    AirAttackPlay(g_airAtkLandAnim, g_landBlendSec);
     if (kLandSync) g_airAtkLandT0 += (now - g_airAtkLandAt) / 1000.f;
     g_airAtkLandAt = now;
     AnimRecordProbeStart("landing started");
