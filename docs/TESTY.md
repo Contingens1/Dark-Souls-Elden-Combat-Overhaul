@@ -11,6 +11,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | później, gdy będzie czas |
 
 Od 19.12 skoki, lądowania i przeskok stóp (dawne 1zk, 1zh, 25) Claude sprawdza sam w grze. Teleport z panelu (24) odpada: to tylko menu debugowania.
+Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uruchom `GRACZ\uruchom\przelacz_skoki.bat`, wybierz `1` (stara wersja), porównaj; `2` wraca do nowej. Napisz, która lepsza.
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
