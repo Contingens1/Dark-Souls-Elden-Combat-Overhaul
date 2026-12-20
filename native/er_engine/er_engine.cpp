@@ -309,6 +309,7 @@ static void AirControlOnPlayAnim(int anim, int layer);
 static void PhysProbeTick();            // nizej, sonda fizyki skoku (tylko odczyt)
 static void EnemyProbeTick();           // below: enemy attack probe (read-only, ER_DIAG)
 static void AirProbeOnPlayAnim(void* ctx, int anim, int layer, bool me);  // air_probe.h (read-only, ER_DIAG)
+static void PoseProbeTick();  // pose_probe.h (read-only, ER_DIAG)
 static void AirProbeTick();
 #if ER_DIAG == 1
 static void FallProbeTick();            // below: fall damage probe (read-only, dev builds)
@@ -2561,7 +2562,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
         AirMomentumTick(dt);
         LandRunTick(p3);
     }
-    if (kDiag) { PhysProbeTick(); EnemyProbeTick(); AirProbeTick(); HangProbeTick(static_cast<const BYTE*>(ctx), p3); }
+    if (kDiag) { PhysProbeTick(); EnemyProbeTick(); AirProbeTick(); PoseProbeTick(); HangProbeTick(static_cast<const BYTE*>(ctx), p3); }
 #if ER_DIAG == 1
     FallProbeTick();
 #endif
@@ -5076,6 +5077,7 @@ static bool PlayerRegions(MemRegion out[3]) {
 }
 
 #include "air_probe.h"
+#include "pose_probe.h"
 
 // --- Hang probe (ER_DIAG only, read-only) -------------------------------------------------------
 // The "hang": the player stands frozen with no full-body animation while a direction is held, until a hit
