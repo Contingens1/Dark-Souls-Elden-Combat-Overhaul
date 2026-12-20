@@ -9,14 +9,28 @@
 //    the ankle jumps back to the animation (36-40 deg in one frame, measured with the pose probe);
 //  - IK on again (touchdown): the rotation stored the last time IK ran is written at once (24-39 deg).
 // The fix works in the solver's own terms: the ankle rotation it writes is blended with the animated one by w,
-// and the stored rotation starts from the animated pose when the solver wakes up. At w = 1 (standing, walking,
-// running) the output is exactly the game's. Player only; [Original] Jump=1 leaves the solver alone.
+// and the stored rotation starts from the animated pose when the solver wakes up. At w = 1 (standing, walking) the
+// output is exactly the game's. The solver already weights the thigh and calf by w (the two-joint IK setup
+// FUN_14083f080 gets w as its three joint gains), so this puts the ankle in line with the rest of the leg; the katana
+// and axe runs switch IK off every stride (JT 28 in their run TAE, w 0.23-0.97), so there the ankle differs from the
+// unhooked game (W-123). Player only; [Original] Jump=1 leaves the solver alone. Dev builds: key L = A/B (the game's
+// own ankle).
 namespace footik {
 
 using SolveFn = void(__fastcall*)(BYTE* sv, void* in, void* out, ULONG_PTR* pose);
 static SolveFn g_orig = nullptr;
 #if ER_DIAG == 1
 static int g_stale = 0;  // calls skipped because the ankle's local pose was stale (diagnostics)
+static bool g_abGame = false;  // dev A/B: key L toggles the game's own ankle (hook only logs)
+static void AbKey() {
+    static bool prev = false;
+    const bool down = (GetAsyncKeyState('L') & 0x8000) != 0;
+    if (down && !prev) {
+        g_abGame = !g_abGame;
+        Log("foot ik A/B: %s", g_abGame ? "the game's ankle (hook off)" : "hook on");
+    }
+    prev = down;
+}
 #endif
 
 // 'R' / 'L' when sv is one of the local player's two leg solvers, 0 otherwise.
@@ -70,12 +84,18 @@ static void __fastcall SolveDetour(BYTE* sv, void* in, void* out, ULONG_PTR* pos
     float anim[4] = {};
     float w0 = 0.f;
     char leg = 0;
+#if ER_DIAG == 1
+    AbKey();
+#endif
     __try {
         if ((leg = PlayerLeg(sv)) != 0 && (q = AnkleRot(sv, pose)) != nullptr) {
             memcpy(anim, q, sizeof(anim));
             const float n = anim[0] * anim[0] + anim[1] * anim[1] + anim[2] * anim[2] + anim[3] * anim[3];
             if (n < 0.98f || n > 1.02f) q = nullptr;  // not a rotation: leave this frame to the game
             w0 = *reinterpret_cast<float*>(sv + 0xA0);
+#if ER_DIAG == 1
+            if (!g_abGame)  // A/B: the game's own ankle, no reset
+#endif
             if (q && w0 <= 0.f) memcpy(sv + 0x110, anim, sizeof(anim));  // asleep: the stored rotation follows the animation
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -87,6 +107,15 @@ static void __fastcall SolveDetour(BYTE* sv, void* in, void* out, ULONG_PTR* pos
     __try {
         const float w = *reinterpret_cast<float*>(sv + 0xA0);
         float* stored = reinterpret_cast<float*>(sv + 0x110);
+#if ER_DIAG == 1
+        // the first frames of a jump (a one-frame ankle step at the take-off with the katana, 2026-12-20)
+        if (g_lastJumpInject && GetTickCount() - g_lastJumpInject < 50)
+            Log("[%7lu ms] foot ik %c jump: w %.2f -> %.2f, wrote %d, pose %.1f deg from the animation, stored %.1f",
+                GetTickCount() - g_t0, leg, w0, w, memcmp(q, stored, 16) == 0, QuatDeg(anim, q), QuatDeg(anim, stored));
+#endif
+#if ER_DIAG == 1
+        if (g_abGame) return;
+#endif
         // only when the solver wrote its rotation into this ankle this frame (w > 0 and the pose holds the stored value)
         if (w > 0.f && w < 1.f && memcmp(q, stored, 16) == 0) {
             Nlerp(q, anim, stored, w);

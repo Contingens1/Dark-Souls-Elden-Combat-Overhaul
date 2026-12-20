@@ -16,7 +16,13 @@ Blend (TAE type 16) of the jump starts, also from ER (W-122): the copied DSR TAE
 run pose snapped into the take-off crouch (thigh / calf ~20 deg and pelvis 6 + 10 cm in two frames at +47 / +63 ms of
 every run jump). ER: 202000 / 202010 / 202020-202023 blend 0.2 s, 202030 0.167 s.
 
-Run after add_jump_anims.py, add_jump_dirs.py and split_fall_loop.py (it only edits JT 28 and Blend events; re-running is safe).
+Jump attacks (W-123): the swings <gg>3700 / 3710 / 4700 / 4710 of every weapon group get JT 28 over the whole clip and
+the Blend of the ER swing they were made from (ER: JT 28 0-end on 031030 / 031230 / 033030 / 033230, none on the
+landings; Blend 0.1-0.233 s). The cloned DSR attack events had no JT 28 (IK ramped in ~60 ms before the touchdown)
+and DSR Blends down to 0.033 s (two-handed R2: the calf turned 32 deg in each of the first two swing frames).
+
+Run after add_jump_anims.py, add_jump_dirs.py, split_fall_loop.py and add_jump_attacks.py (it only edits JT 28 and
+Blend events; re-running is safe).
 Usage: python tools\\jump_foot_ik.py [--chr <dir>] [--check]
 """
 from __future__ import annotations
@@ -36,11 +42,46 @@ END = 10.0  # ER uses FLT_MAX ("to the end"); the game ends the window with the 
 ER_START = {900: 0.23, 901: 0.23, 902: 0.17, 906: 0.17, 907: 0.17, 908: 0.17, 1551: 0.0}
 TAE_BLEND = 16
 ER_BLEND = {900: 0.167, 901: 0.2, 902: 0.2, 906: 0.2, 907: 0.2, 908: 0.2}  # end of the Blend window (starts at 0)
+JATK_SWINGS = {3700, 3710, 4700, 4710}  # jump attack swings in every weapon group's a<gg>.tae (local IDs)
+JATK_GROUPS = ["20", "23", "25", "26", "27", "28", "29", "30", "32", "33", "35", "36", "38", "42", "43"]
 
 
 def jt(e):
     p = bytes(e.GetParameterBytes(False))
     return struct.unpack_from("<i", p)[0] if int(e.Type) == 0 and len(p) >= 4 else None
+
+
+def er_swing_blends():
+    """{(gg, local swing id): ER Blend end} from the ER group add_jump_attacks.py took each swing from (same pick:
+    own group first, then FALLBACK; a group with a usable landing wins)."""
+    import add_jump_attacks as aja
+    from SoulsFormats import BND4, TAE
+    ae = aja.type_id(aja.template(aja.DSAS / "TAE.Template.ER.xml"), "InvokeAttackBehavior")
+    er_taes = {ntpath.basename(f.Name).lower(): f for f in read_binder(BND4, str(aja.ER_ANI)).Files}
+    cache, out = {}, {}
+
+    def anim(eg, aid):
+        if eg not in cache:
+            cache[eg] = read_file(TAE, er_taes[f"a{eg}.tae"].Bytes) if f"a{eg}.tae" in er_taes else None
+        return next((a for a in cache[eg].Animations if int(a.ID) == aid), None) if cache[eg] else None
+
+    def usable(eg, aid):
+        a = anim(eg, aid)
+        return a is not None and aja.er_hkx(eg, aid) is not None and aja.first_hit(list(a.Events), ae) is not None
+
+    for gg in JATK_GROUPS:
+        for _src, new_id, er_id in aja.PAIRS:
+            pick = None
+            for need_land in (True, False):
+                pick = next((eg for eg in [gg] + aja.FALLBACK.get(gg, []) if usable(eg, er_id)
+                             and (not need_land or usable(eg, er_id + aja.LAND_OFFSET))), None)
+                if pick:
+                    break
+            if pick:
+                bl = [float(e.EndTime) for e in anim(pick, er_id).Events if int(e.Type) == TAE_BLEND]
+                if len(bl) == 1:
+                    out[(gg, new_id)] = round(bl[0], 4)
+    return out
 
 
 def main(argv=None) -> int:
@@ -53,6 +94,19 @@ def main(argv=None) -> int:
     from System import Array, Byte
     path = args.chr / "c0000.anibnd.dcx"
     ani = read_binder(BND3, str(path))
+
+    def set_ik(an, start):  # one JT 28 event from start to the end of the clip
+        ik = [e for e in an.Events if jt(e) == JT_FOOT_IK_OFF]
+        for e in ik[1:]:
+            an.Events.Remove(e)
+        if ik:
+            ik[0].StartTime, ik[0].EndTime = start, END
+            return
+        src = next(e for e in an.Events if jt(e) is not None)  # same JT event layout as the anim's other flags
+        p = bytearray(bytes(src.GetParameterBytes(False)))
+        struct.pack_into("<i", p, 0, JT_FOOT_IK_OFF)
+        an.Events.Add(TAE.Event(start, END, src.Type, src.Unk04, Array[Byte](list(p)), False))
+
     tf = next(f for f in ani.Files if ntpath.basename(f.Name).lower() == "a00.tae")
     tae = read_file(TAE, tf.Bytes)
     done = {}
@@ -70,24 +124,57 @@ def main(argv=None) -> int:
                 print(f"{aid}: expected one Blend event, found {len(bl)} - left as is")
             else:
                 bl[0].StartTime, bl[0].EndTime = 0.0, ER_BLEND[aid]
-        for e in ik[1:]:
-            an.Events.Remove(e)
-        if ik:
-            ik[0].StartTime, ik[0].EndTime = ER_START[aid], END
-        else:
-            src = next(e for e in an.Events if jt(e) is not None)  # same JT event layout as the anim's other flags
-            p = bytearray(bytes(src.GetParameterBytes(False)))
-            struct.pack_into("<i", p, 0, JT_FOOT_IK_OFF)
-            an.Events.Add(TAE.Event(ER_START[aid], END, src.Type, src.Unk04, Array[Byte](list(p)), False))
+        set_ik(an, ER_START[aid])
         done[aid] = f"{ER_START[aid]:.2f}-{END:.0f}" + (f" blend {ER_BLEND[aid]:.3f}" if aid in ER_BLEND else "")
     missing = sorted(set(ER_START) - set(done))
+    if not args.check:
+        tf.Bytes = to_memory(tae.Write())
+
+    # Jump attack swings (add_jump_attacks.py: <gg>3700 / 3710 / 4700 / 4710): every ER swing a<gg>_031030 / 031230 /
+    # 033030 / 033230 has JT 28 over the whole clip, the landings (+40) have none (work/analizy/poza_kosci/
+    # jatk_ik_scan.py). Without it the game ramps the IK in the air ~60 ms before the touchdown (calf 13 deg in one frame,
+    # Zweihander, pose probe 2026-12-20); with it the IK comes back with the landing clip, as in ER.
+    # Their Blend is the cloned DSR attack's (e.g. 0.033 s on the two-handed R2 4710: the calf turned 32 deg in each of
+    # the first two frames of the swing, Zweihander, pose probe 2026-12-20); ER blends its swings in 0.1-0.233 s.
+    er_bl = {} if args.check else er_swing_blends()
+    swings, blends, odd = {}, {}, []
+    for f in ani.Files:
+        name = ntpath.basename(f.Name).lower()
+        if not (name.startswith("a") and name.endswith(".tae")) or name == "a00.tae":
+            continue
+        t = read_file(TAE, f.Bytes)
+        hit = [an for an in t.Animations if int(an.ID) in JATK_SWINGS]
+        if not hit:
+            continue
+        gg = name[1:-4]
+        if args.check:
+            swings[name[:-4]] = sum(1 for an in hit if any(jt(e) == JT_FOOT_IK_OFF for e in an.Events))
+            for an in hit:
+                blends[f"{gg}{int(an.ID)}"] = [round(float(e.EndTime), 3) for e in an.Events if int(e.Type) == TAE_BLEND]
+            continue
+        for an in hit:
+            set_ik(an, 0.0)
+            bl = [e for e in an.Events if int(e.Type) == TAE_BLEND]
+            end = er_bl.get((gg, int(an.ID)))
+            if end is None or len(bl) != 1:
+                odd.append(f"{gg}{int(an.ID)} (ER {end}, Blend events {len(bl)})")
+                continue
+            bl[0].StartTime, bl[0].EndTime = 0.0, end
+            blends[f"{gg}{int(an.ID)}"] = end
+        swings[name[:-4]] = len(hit)
+        f.Bytes = to_memory(t.Write())
     if args.check:
         print("JT 28 / Blend now:", done, "missing anims:", missing)
+        print("jump attack swings with JT 28:", swings)
+        print("jump attack swing Blend ends:", blends)
         return 0
-    tf.Bytes = to_memory(tae.Write())
     write_binder(ani, path)
     print("JT 28 / Blend set:", done, "missing anims:", missing)
-    return 1 if missing else 0
+    print("jump attack swings, JT 28 0-end:", swings, "total", sum(swings.values()))
+    print("jump attack swing Blend (ER):", blends)
+    if odd:
+        print("Blend left as is:", odd)
+    return 1 if missing or odd else 0
 
 
 if __name__ == "__main__":

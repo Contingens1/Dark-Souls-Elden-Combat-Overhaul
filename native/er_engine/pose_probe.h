@@ -96,7 +96,18 @@ static bool PoseResolve(BYTE* model, int count) {
 // Call once per input frame. window: a jump started (g_lastJumpInject) less than 2.5 s ago.
 static void PoseProbeTick() {
     const DWORD now = GetTickCount();
-    const bool inWin = g_lastJumpInject && now - g_lastJumpInject < 2500;
+    bool kWin = false;
+#if ER_DIAG == 1
+    // Dev only: hold K to log the pose without a jump (a baseline of the game's own locomotion, e.g. the sprint gait).
+    static DWORD s_kHeld = 0;
+    if (GetAsyncKeyState('K') & 0x8000) {
+        if (!s_kHeld) Log("pose probe: K window");
+        s_kHeld = now;
+    }
+    if (s_kHeld && now - s_kHeld >= 300) s_kHeld = 0;
+    kWin = s_kHeld != 0;
+#endif
+    const bool inWin = kWin || (g_lastJumpInject && now - g_lastJumpInject < 2500);
     if (!inWin) { g_pose.prevOk = false; return; }
     BYTE *model = nullptr, *mtx = nullptr;
     if (!PoseModel(model, mtx)) { g_pose.prevOk = false; return; }
