@@ -5,8 +5,7 @@
 // step of the leg bones (degrees between this frame's and the last frame's local rotation) - a pop is a one-frame spike.
 // Layout from a read-only Ghidra pass (work/analizy/poza_kosci/reports/re_bones.md): ChrIns+0x60 = ChrModel (found by a live search; vtable RVA
 // 0x12EAF30), ChrModel+0x128 = active MdlMtx (vtable RVA 0x12EACB8: +0x8 mode, +0xC count, +0x10 count * 0x30 B
-// hkQsTransform), names: skel = *(*(ChrModel+0x18)+0x30), *(skel+0x28) entries of 0x10 B (name = *entry & ~1),
-// count *(skel+0x30). Everything is checked on the first read and logged once ("pose probe: ...").
+// hkQsTransform), bone order from c0000.flver (below). Everything is checked on the first read and logged once ("pose probe: ...").
 constexpr ULONG_PTR kChrModelVt = 0x12EAF30, kMdlMtxVt = 0x12EACB8;
 static const char* const kPoseBones[] = {"L_Thigh", "L_Calf", "L_Foot", "R_Thigh", "R_Calf", "R_Foot", "Pelvis"};
 constexpr int kPoseN = sizeof(kPoseBones) / sizeof(kPoseBones[0]);
@@ -33,64 +32,16 @@ static bool PoseModel(BYTE*& model, BYTE*& mtx) {
     } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 
-// A bone-name table candidate: +0x28 = array of 0x10-byte entries whose first qword (& ~1) points at "Master"-like text.
-static bool PoseLooksLikeSkel(BYTE* s, char* first) {
-    if (reinterpret_cast<ULONG_PTR>(s) < 0x10000 || (reinterpret_cast<ULONG_PTR>(s) & 7) || IsBadReadPtr(s, 0x38)) return false;
-    BYTE* arr = *reinterpret_cast<BYTE**>(s + 0x28);
-    int n = *reinterpret_cast<int*>(s + 0x30);
-    if (reinterpret_cast<ULONG_PTR>(arr) < 0x10000 || n <= 4 || n > 512 || IsBadReadPtr(arr, 0x10)) return false;
-    auto nm = reinterpret_cast<const char*>(*reinterpret_cast<ULONG_PTR*>(arr) & ~1ull);
-    if (reinterpret_cast<ULONG_PTR>(nm) < 0x10000 || IsBadReadPtr(nm, 8)) return false;
-    for (int i = 0; i < 6; i++) if (nm[i] < 0x20 || nm[i] > 0x7E) return false;
-    memcpy(first, nm, 15); first[15] = 0;
+// Bone order of the live pose = c0000.flver (game c0000.chrbnd, work/analizy/poza_kosci/flver_bones.py): 80 bones,
+// Pelvis 2, L_Thigh 3, L_Calf 4, L_Foot 5, R_Thigh 8, R_Calf 9, R_Foot 10. Used only at exactly 80 bones. (A scan of
+// ChrModel for a bone-name table was removed 2026-12-20: it never found one in 34 sessions, and its IsBadReadPtr probes
+// raise first-chance access violations, which the hitbox lab's crash handler (debug.bat) turns into a crash on J.)
+static bool PoseResolve(int count) {
+    static const int kC0000[kPoseN] = {3, 4, 5, 8, 9, 10, 2};
+    Log("pose probe: pose has %d bones%s", count, count == 80 ? " - using the c0000.flver bone order" : " - unknown order, off");
+    if (count != 80) return false;
+    memcpy(g_pose.idx, kC0000, sizeof(kC0000));
     return true;
-}
-
-static BYTE* PoseFindSkel(BYTE* model) {
-    char first[16];
-    __try {
-        for (int a = 0; a < 0x200; a += 8) {
-            BYTE* p = *reinterpret_cast<BYTE**>(model + a);
-            if (PoseLooksLikeSkel(p, first)) { Log("pose probe: skeleton at ChrModel+0x%X (first bone %s)", a, first); return p; }
-            if (reinterpret_cast<ULONG_PTR>(p) < 0x10000 || (reinterpret_cast<ULONG_PTR>(p) & 7) || IsBadReadPtr(p, 0x100)) continue;
-            for (int b = 0; b < 0x100; b += 8) {
-                BYTE* q = *reinterpret_cast<BYTE**>(p + b);
-                if (PoseLooksLikeSkel(q, first)) { Log("pose probe: skeleton at ChrModel+0x%X +0x%X (first bone %s)", a, b, first); return q; }
-            }
-        }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    Log("pose probe: no skeleton name table found under ChrModel");
-    return nullptr;
-}
-
-static bool PoseResolve(BYTE* model, int count) {
-    __try {
-        BYTE* skel = PoseFindSkel(model);
-        if (reinterpret_cast<ULONG_PTR>(skel) < 0x10000) {
-            // The live pose has the model's bones: c0000.flver (game c0000.chrbnd, work/analizy/poza_kosci/flver_bones.py)
-            // has 80, Pelvis 2, L_Thigh 3, L_Calf 4, L_Foot 5, R_Thigh 8, R_Calf 9, R_Foot 10. Used only at exactly 80 bones.
-            static const int kC0000[kPoseN] = {3, 4, 5, 8, 9, 10, 2};
-            Log("pose probe: pose has %d bones%s", count, count == 80 ? " - using the c0000.flver bone order" : " - unknown order, off");
-            if (count != 80) return false;
-            memcpy(g_pose.idx, kC0000, sizeof(kC0000));
-            return true;
-        }
-        BYTE* arr = *reinterpret_cast<BYTE**>(skel + 0x28);
-        int n = *reinterpret_cast<int*>(skel + 0x30);
-        if (reinterpret_cast<ULONG_PTR>(arr) < 0x10000 || n <= 0 || n > 512) return false;
-        for (int k = 0; k < kPoseN; k++) g_pose.idx[k] = -1;
-        for (int i = 0; i < n; i++) {
-            auto name = reinterpret_cast<const char*>(*reinterpret_cast<ULONG_PTR*>(arr + i * 0x10) & ~1ull);
-            if (reinterpret_cast<ULONG_PTR>(name) < 0x10000) continue;
-            for (int k = 0; k < kPoseN; k++)
-                if (strncmp(name, kPoseBones[k], 16) == 0 && name[strlen(kPoseBones[k])] == 0) g_pose.idx[k] = i;
-        }
-        Log("pose probe: skeleton %d bones, pose %d; L_Thigh %d L_Calf %d L_Foot %d R_Thigh %d R_Calf %d R_Foot %d Pelvis %d",
-            n, count, g_pose.idx[0], g_pose.idx[1], g_pose.idx[2], g_pose.idx[3], g_pose.idx[4], g_pose.idx[5], g_pose.idx[6]);
-        for (int k = 0; k < kPoseN; k++)
-            if (g_pose.idx[k] < 0 || g_pose.idx[k] >= count) return false;
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 
 // Call once per input frame. window: a jump started (g_lastJumpInject) less than 2.5 s ago.
@@ -121,7 +72,7 @@ static void PoseProbeTick() {
     if (count <= 0 || count > 512 || reinterpret_cast<ULONG_PTR>(data) < 0x10000) return;
     if (model != g_pose.model) {
         g_pose.model = model;
-        g_pose.ok = PoseResolve(model, count);
+        g_pose.ok = PoseResolve(count);
         g_pose.prevOk = false;
         g_pose.reported = false;
     }
