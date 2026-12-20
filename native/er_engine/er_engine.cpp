@@ -692,7 +692,6 @@ static DWORD g_lsDllActiveAt = 0;             // tick the DLL's sprint states (g
 static bool g_tcFromDll = false;              // the last mode switch came during the DLL's sprint states
 constexpr DWORD kTcStickKeepMs = 150, kTcDllRecentMs = 200;
 static int g_tcUturnsOff = 0;                 // diag: large-turn answers turned off since the last log line
-static bool g_landStartTimeOn = true;    // er_engine.ini [Jump] LandStartTime (jump attack section)
 static float g_landBlendSec = 0.30f;     // [Jump] LandBlend (ms): swing -> landing pose blend, 0 = the game's 0.03 s
 static bool g_fallSpeedFromGround = true;   // [Jump] FallSpeedFromGround: fall momentum <= speed before the jump
 static float g_landEndBlendSec = 0.20f;  // [Jump] LandEndBlend (ms): blend when the landing ends (-1 = the game's)
@@ -1135,7 +1134,6 @@ static void LoadConfigIni() {
         g_lockSprintTurnIn, g_lockSprintTurnOut, g_lockSprintAlign, g_lockSprintTurnAccel, g_lockSprintTurnStartMs,
         g_lockSprintBackAngle, g_lockSprintSpeedHold ? 1 : 0, g_lockSprintLockGuard ? 1 : 0, g_lockTurnClipOff ? 1 : 0,
         g_lockTurnClipWindowMs);
-    g_landStartTimeOn = GetPrivateProfileIntA("Jump", "LandStartTime", 0, iniPath) != 0;
     g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 300, iniPath) / 1000.f;
     g_fallSpeedFromGround = GetPrivateProfileIntA("Jump", "FallSpeedFromGround", 1, iniPath) != 0;
     Log("config: FallSpeedFromGround=%d", g_fallSpeedFromGround ? 1 : 0);
@@ -1144,7 +1142,7 @@ static void LoadConfigIni() {
         g_landEndBlendSec = ms < 0 ? -1.f : ms / 1000.f;
         Log("config: LandEndBlend=%d ms", ms);
     }
-    Log("config: LandStartTime=%d LandBlend=%.0f ms", g_landStartTimeOn ? 1 : 0, g_landBlendSec * 1000.f);
+    Log("config: LandBlend=%.0f ms", g_landBlendSec * 1000.f);
     g_landRunOn = GetPrivateProfileIntA("Jump", "LandToRun", 1, iniPath) != 0;
     g_landRunStartSec = GetPrivateProfileIntA("Jump", "LandRunStart", 0, iniPath) / 1000.f;
     g_landStandAnim = static_cast<int>(GetPrivateProfileIntA("Jump", "LandStandAnim", 909, iniPath));
@@ -1201,7 +1199,7 @@ static void LoadConfigIni() {
         if (pick) g_pickupMoveOn = false;
         if (g_origEstus) { g_itemHitCancelOn = false; g_drinkStageBlendMs = -1; }
         if (g_origJump) {
-            g_landStartTimeOn = g_fallSpeedFromGround = g_landRunOn = g_landDropBridge = g_landKeepOnGameEnd = false;
+            g_fallSpeedFromGround = g_landRunOn = g_landDropBridge = g_landKeepOnGameEnd = false;
             g_jumpClipToEnd = false;
             g_landBlendSec = g_landSmoothStep = g_airTurnSpeed = 0.f;
             g_landEndBlendSec = -1.f;
@@ -3327,11 +3325,7 @@ constexpr float kJumpApex = 1.16f;        // szczyt skoku nad poziomem startu [m
 constexpr float kAirAtkGravity = 16.0f;   // m/s^2 w ataku z wyskoku (wartosc dobrana testem 30.11, niezmierzona w ER)
 // one gravity for jumps and jump attacks: [Jump] FallGravity when on, else the attacks' own value
 static float AirGravity() { return g_jumpFallG > 0.f ? g_jumpFallG : kAirAtkGravity; }
-// Landing sync: the landing animation is advanced to the swing time in ONE frame by a one-frame speed
-// spike (v2.3 used 4.5x over ~150 ms, which showed the weapon snapping back to the start pose and
-// whipping forward - reported as a flicker on touchdown). AnimSpeedPtrVia rejects values >= 5, so the
-// spike is written and restored through a cached pointer (AirAttackSpeed).
-constexpr float kLandSyncSpeed = 90.0f;   // upper bound of the one-frame spike
+// Landing sync: the landing plays from the swing time (AirAttackSetLandTime sets its local time, W-120).
 constexpr bool kLandSync = true;          // false = ladowanie zawsze od poczatku animacji
 // Wczesny atak (postac < ~0.5 m nad ziemia): silnik po wlaczeniu grawitacji uznaje ja za stojaca, gasi
 // +0x1F3 i zeruje predkosc (log 2026-11-12: atak w 250 ms, wysokosc 0.31 m -> 'ladowanie' po 15 ms).
@@ -3349,8 +3343,7 @@ static const JumpAttackRow* g_airAtkRow = nullptr;
 static DWORD g_airAtkAt = 0;              // start zamachu
 static DWORD g_airAtkLandAt = 0;          // start ladowania
 static float g_airAtkLandT0 = 0.f;        // czas animacji ladowania, do ktorego przewijamy [s]
-static float g_airAtkFfLeft = 0.f;        // ile jeszcze przewinac [s]
-static bool g_airAtkSpeedSet = false, g_airAtkSeenAir = false;
+static bool g_airAtkSeenAir = false;
 static void* g_airAtkCtx = nullptr;
 static int g_airAtkA6 = 0;
 static float g_jumpV[3] = {};             // predkosc proxy z ostatniej klatki animacji skoku (AirMomentumTick)
@@ -3369,41 +3362,14 @@ static bool g_airAtkReplay = false;
 static int g_airAtkReplays = 0;           // how many times the landing animation was (re)started
 static DWORD g_airAtkTouchAt = 0;         // touchdown time (does not move on replays)
 static DWORD g_airAtkReplayAt = 0;
+static int g_airAtkTimeTicks = 0;  // ticks left to set the landing's local time (AirAttackSetLandTime)
 static int g_lastBaseGroup = 0;           // ostatnia zwykla grupa broni gracza (20-49) widziana na warstwie 7
 
-static float* g_airAtkSpeedPtr = nullptr;
-static float g_airAtkDt = 1.f / 60.f;     // last frame time seen by AirAttackTick
-static int g_airAtkSpikeTicks = 1;        // ticks until the time-jump speed is restored
-static void AirAttackSpeed(float s) {
-    if (float* p = AnimSpeedPtr()) g_airAtkSpeedPtr = p;  // only resolvable while the current value is sane
-    // The kept pointer is used while the value is off-range (our own write), but only if the chain from the current
-    // player still leads to it: after a load it may point into a freed object (audit 2026-12-19).
-    if (g_airAtkSpeedPtr && (!g_animSpeedOff || AnimSpeedPtrVia(g_animSpeedOff, false) != g_airAtkSpeedPtr))
-        g_airAtkSpeedPtr = nullptr;
-    if (!g_airAtkSpeedPtr) return;
-    __try { *g_airAtkSpeedPtr = s; } __except (EXCEPTION_EXECUTE_HANDLER) {}
-}
 
-// Root motion hold for the time-jump frame. FUN_1402bbe40: with +0x1F3 set the velocity is taken from
-// +0xD0 (previous frame) instead of the animation's root motion. We set +0x1F3 and zero +0xD0 and the
-// proxy velocity for the frame in which the animation is advanced, then clear the flag again.
-static void AirAttackRootHold(bool on) {
-    BYTE* ph = ChrPosData();
-    if (!ph) return;
-    __try {
-        ph[0x1F3] = on ? 1 : 0;
-        if (!on) return;
-        for (int off : {0xD0, 0xD4, 0xD8}) *reinterpret_cast<float*>(ph + off) = 0.f;
-        auto proxy = *reinterpret_cast<BYTE**>(ph + 0x38);
-        if (reinterpret_cast<ULONG_PTR>(proxy) >= 0x10000)
-            for (int off : {0x60, 0x64, 0x68}) *reinterpret_cast<float*>(proxy + off) = 0.f;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {}
-}
 
 static void AirAttackReset() {
-    if (g_airAtkSpeedSet) { AirAttackSpeed(1.f); g_airAtkSpeedSet = false; }
     g_airAtkState = kAtkNone;
-    g_airAtkFfLeft = 0.f;
+    g_airAtkTimeTicks = 0;
     g_airAtkMoveLock = false;
     g_airAtkReplay = false;
 }
@@ -3456,7 +3422,6 @@ static void AirAttackBeginLand(DWORD t, bool playNow) {
     g_airAtkLandAnim = land;
     g_airAtkLandAt = now;
     g_airAtkLandT0 = kLandSync ? t / 1000.f : 0.f;
-    g_airAtkFfLeft = g_airAtkLandT0;
     g_airAtkMoveLock = true;
     g_airAtkReplays = 0;
     g_airAtkTouchAt = now;
@@ -3465,17 +3430,6 @@ static void AirAttackBeginLand(DWORD t, bool playNow) {
     if (playNow) AirAttackReplayNow();  // the game answers with -1 on 7/23, then the landing restarts once
 }
 
-// --- Landing start time (experiment, [Jump] LandStartTime, default 0) ------------------------------
-// PlayAnim 0x37A040 -> FUN_140439c90(ctx+0x20 object, ..., layer, ...) fills one 0xA8-byte record per layer
-// (record = *(ctx+0x20) + layer * 0xA8) through FUN_14043b470: +0x00 anim, +0x24 a5, +0x28 blend (a6, -1 =
-// the animation's default), +0x38..+0x44 a7, +0x5C a value from the animation table (+0x1C of its entry)
-// times a per-character factor - the candidate for a start offset. With the switch on, the landing writes
-// the swing time into +0x5C of layers 7 and 23 right after its PlayAnim instead of the one-frame speed spike.
-// The diag build logs every float of the layer-7 record that changes during the first frames of the swing
-// and of the landing ("anim record"), to find where the game keeps the running animation time.
-static int g_recProbeFrames = 0;
-static float g_recPrev[0xA8 / 4] = {};
-static bool g_recPrevOk = false;
 
 static BYTE* AnimLayerRecord(void* ctx, int layer) {
     if (!ctx || layer < 0 || layer >= 0x1F) return nullptr;
@@ -3488,74 +3442,68 @@ static BYTE* AnimLayerRecord(void* ctx, int layer) {
     }
 }
 
-static void AnimRecordProbeStart(const char* why) {
-    if (!kDiag) return;
-    g_recProbeFrames = 8;
-    g_recPrevOk = false;
-    Log("[%7lu ms] anim record probe: %s", GetTickCount() - g_t0, why);
+// W-120 (2026-12-20): the animation channels of the player (RE work/analizy/poza_kosci/reports/re_blend.md, layout
+// confirmed live): ctx2 = *(ctx+0x20) (layer records, 0xA8 each), mgr = *(ctx2+0x1458), 16 channels of 0x78 bytes at
+// *(mgr+8): +0x02 generation (0 = free), +0x4C state (2 fade-in, 3 fade-out), +0x5C fade length, +0x60 fade left,
+// +0x08 control (ctrl+0x10 local time s, +0x14 weight). A channel appears in the game's flush after PlayAnim, so the
+// landing started in a tick is the one channel fading in with a near-zero local time in the next tick.
+static int AirAttackSetNewChannelTime(float t, char* info, size_t infoLen) {
+    int n = 0, w = 0;
+    info[0] = 0;
+    __try {
+        BYTE* ctx2 = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(g_airAtkCtx) + 0x20);
+        BYTE* mgr = reinterpret_cast<ULONG_PTR>(ctx2) >= 0x10000 ? *reinterpret_cast<BYTE**>(ctx2 + 0x1458) : nullptr;
+        BYTE* chans = reinterpret_cast<ULONG_PTR>(mgr) >= 0x10000 ? *reinterpret_cast<BYTE**>(mgr + 8) : nullptr;
+        if (reinterpret_cast<ULONG_PTR>(chans) < 0x10000) { strcpy_s(info, infoLen, "no channels"); return 0; }
+        for (int i = 0; i < 16; i++) {
+            BYTE* ch = chans + i * 0x78;
+            if (*reinterpret_cast<unsigned short*>(ch + 2) == 0 || *reinterpret_cast<int*>(ch + 0x4C) != 2) continue;
+            BYTE* ctrl = *reinterpret_cast<BYTE**>(ch + 8);
+            if (reinterpret_cast<ULONG_PTR>(ctrl) < 0x10000) continue;
+            float lt = *reinterpret_cast<float*>(ctrl + 0x10), len = *reinterpret_cast<float*>(ch + 0x5C), left = *reinterpret_cast<float*>(ch + 0x60);
+            if (lt > 0.1f || left < len - 0.1f) continue;  // not the one just started
+            *reinterpret_cast<float*>(ctrl + 0x10) = t;
+            n++;
+            if (w < static_cast<int>(infoLen) - 40) w += sprintf_s(info + w, infoLen - w, " ch%d %.3f->%.3f fade %.2f/%.2f", i, lt, t, left, len);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        strcpy_s(info, infoLen, "read failed");
+    }
+    return n;
 }
 
-static void AnimRecordProbeTick() {
-    if (!kDiag || g_recProbeFrames <= 0) return;
-    --g_recProbeFrames;
-    BYTE* rec = AnimLayerRecord(g_airAtkCtx, 7);
-    if (!rec) return;
-    float cur[0xA8 / 4];
-    __try { memcpy(cur, rec, sizeof(cur)); } __except (EXCEPTION_EXECUTE_HANDLER) { return; }
-    char line[240];
-    int n = 0;
-    if (!g_recPrevOk) {
-        n = sprintf_s(line, "anim id %d |", *reinterpret_cast<int*>(&cur[0]));
-        for (int i = 1; i < 0xA8 / 4 && n < 200; ++i)
-            if (cur[i] != -1.f && cur[i] != 0.f && fabsf(cur[i]) < 100.f) n += sprintf_s(line + n, sizeof(line) - n, " +%02X=%.3f", i * 4, cur[i]);
+// W-120: puts the running landing at the swing time without touching the fade counters (see AirAttackReplayNow).
+static void AirAttackSetLandTime() {
+    if (g_airAtkTimeTicks <= 0) return;
+    --g_airAtkTimeTicks;
+    const DWORD now = GetTickCount();
+    const float t = g_airAtkLandT0 + (now - g_airAtkLandAt) / 1000.f;
+    char info[200];
+    if (AirAttackSetNewChannelTime(t, info, sizeof(info)) > 0) {
+        g_airAtkTimeTicks = 0;
+        Log("[%7lu ms] jump attack: landing %d at the swing time:%s", now - g_t0, g_airAtkLandAnim, info);
     } else {
-        n = sprintf_s(line, "changed:");
-        for (int i = 0; i < 0xA8 / 4 && n < 200; ++i)
-            if (memcmp(&cur[i], &g_recPrev[i], 4) != 0) n += sprintf_s(line + n, sizeof(line) - n, " +%02X %.3f->%.3f", i * 4, g_recPrev[i], cur[i]);
+        Log("[%7lu ms] jump attack: landing channel not there yet (%s)", now - g_t0, info[0] ? info : "no new fade-in");
     }
-    Log("[%7lu ms] anim record L7 %s", GetTickCount() - g_t0, line);
-    memcpy(g_recPrev, cur, sizeof(cur));
-    g_recPrevOk = true;
 }
+
 
 static void AirAttackReplayNow(bool fromGame) {  // gra skasowala nasze ladowanie swoim -1 - zlecamy je jeszcze raz
     DWORD now = GetTickCount();
     g_airAtkReplay = false;
     ++g_airAtkReplays;
-    if (g_airAtkSpeedSet) { AirAttackSpeed(1.f); g_airAtkSpeedSet = false; }
     // the blend from the swing pose goes in with the PlayAnim (both start paths); without it the game's 0.03 s
     // snaps the legs and arms to the landing pose in two frames (19.12 recording, katana, speed-spike start)
     AirAttackPlay(g_airAtkLandAnim, g_landBlendSec);
     if (kLandSync) g_airAtkLandT0 += (now - g_airAtkLandAt) / 1000.f;
     g_airAtkLandAt = now;
-    AnimRecordProbeStart("landing started");
-    if (g_landStartTimeOn && g_airAtkLandT0 > 0.01f) {
-        // +0x28 = blend from the swing pose (the game uses 0.03 s: on flat ground or downhill the body drops to the
-        // landing pose in two frames - player test 2026-11-14 "dociagniecie do ziemi")
-        for (int layer : {7, 23})
-            if (BYTE* rec = AnimLayerRecord(g_airAtkCtx, layer)) __try {
-                *reinterpret_cast<float*>(rec + 0x5C) = g_airAtkLandT0;
-                if (g_landBlendSec > 0.f) *reinterpret_cast<float*>(rec + 0x28) = g_landBlendSec;
-            } __except (EXCEPTION_EXECUTE_HANDLER) {}
-        g_airAtkFfLeft = 0.f;
-        Log("[%7lu ms] jump attack: landing %d started with +0x5C = %.2f s (no speed spike)", now - g_t0, g_airAtkLandAnim,
-            g_airAtkLandT0);
-        return;
-    }
-    // Arm the time jump right here. Frame order seen in the logs: input tick -> game state machine (its
-    // -1 and this restart) -> animation update -> physics, so the next animation update is the first one
-    // of the landing animation; the following tick restores the speed.
-    g_airAtkFfLeft = 0.f;
-    if (g_airAtkLandT0 > 0.01f) {
-        float s = 1.f + g_airAtkLandT0 / g_airAtkDt;
-        if (s > kLandSyncSpeed) s = kLandSyncSpeed;
-        AirAttackSpeed(s);
-        g_airAtkSpeedSet = true;
-        AirAttackRootHold(true);
-        // Armed from the game's -1 (after this frame's tick): the animation update that advances the
-        // restarted animation comes after the NEXT tick, so the spike must survive one tick.
-        g_airAtkSpikeTicks = fromGame ? 2 : 1;
-    }
+    // W-120 (2026-12-20): the landing starts at local time 0 with its blend, and its local time is set to the swing time
+    // in the next tick (AirAttackSetLandTime), when the game has created its animation channel. Both older starts
+    // advanced the time through the animation manager's step (the record +0x5C is an extra dt added to that step, the
+    // speed spike multiplies it), which runs the fade counters of every channel too: the blend from the swing pose was
+    // over in one frame (pose probe: feet 29 + 39 cm, pelvis 7 + 18 cm in two frames, Zweihander R1). RE:
+    // work/analizy/poza_kosci/reports/re_blend.md.
+    g_airAtkTimeTicks = g_airAtkLandT0 > 0.01f ? 4 : 0;
     Log("[%7lu ms] jump attack: landing %d started (#%d, %lu ms after touchdown, animation time %.2f s)", now - g_t0, g_airAtkLandAnim,
         g_airAtkReplays, now - g_airAtkTouchAt, g_airAtkLandT0);
 }
@@ -3565,8 +3513,6 @@ static void AirAttackAfterPlayAnim(int anim, int layer) {
 }
 
 static void AirAttackTick(float dt) {
-    if (dt > 0.001f && dt < 0.1f) g_airAtkDt = dt;
-    AnimRecordProbeTick();
     if (g_airAtkState == kAtkNone || !g_origPlayAnim || !g_airAtkRow) return;
     DWORD now = GetTickCount();
     if (g_airAtkState == kAtkLand) {
@@ -3575,25 +3521,7 @@ static void AirAttackTick(float dt) {
         // growth they covered came from starting the landing through the layer record +0x5C (W-114); with the
         // speed-up start neither fired in 13 landings (sword, katana, great club, sprint jump attacks).
         if (g_airAtkReplay) return;  // landing animation not started yet (waiting for the game's own -1)
-        if (g_airAtkSpeedSet && --g_airAtkSpikeTicks > 0) {
-            AirAttackRootHold(true);  // keep ignoring root motion until the jump has been applied
-            return;
-        }
-        if (g_airAtkSpeedSet) {
-            AirAttackSpeed(1.f);
-            g_airAtkSpeedSet = false;
-            AirAttackRootHold(false);
-        } else if (g_airAtkFfLeft > 0.01f) {  // jump to the swing time in one frame
-            float step = dt > 0.001f ? dt : 0.0167f;
-            float s = 1.f + g_airAtkFfLeft / step;
-            if (s > kLandSyncSpeed) s = kLandSyncSpeed;
-            AirAttackSpeed(s);
-            g_airAtkSpeedSet = true;
-            g_airAtkSpikeTicks = 1;
-            g_airAtkFfLeft = 0.f;
-            AirAttackRootHold(true);
-            return;
-        }
+        AirAttackSetLandTime();
         float ms = AirAttackLandMs();
         g_airAtkMoveLock = ms < g_airAtkRow->landMoveMs;
         float mag = sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]);
@@ -3745,7 +3673,6 @@ static int AirAttackSubstitute(void* ctx, int anim, int layer, int a6) {
     g_airAtkAt = g_airSubAt;
     g_airAtkSeenAir = false;
     g_airAtkState = kAtkAir;
-    AnimRecordProbeStart("swing started");
     // Wektor lotu z ostatniej klatki skoku; pion najwyzej taki, zeby dolecial do szczytu zwyklego skoku.
     g_airAtkVOk = false;
     float h = 0.f;
