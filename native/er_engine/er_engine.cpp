@@ -3472,6 +3472,34 @@ static int AirAttackSetNewChannelTime(float t, char* info, size_t infoLen) {
     return n;
 }
 
+#if ER_DIAG == 1
+// Dev: every live animation channel of the player for 0.7 s from the landing start (which of them got the swing time).
+static void ChanDump(void* ctx, const char* tag, DWORD rel, DWORD now) {
+    if (!ctx) return;
+    __try {
+        BYTE* ctx2 = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(ctx) + 0x20);
+        BYTE* mgr = reinterpret_cast<ULONG_PTR>(ctx2) >= 0x10000 ? *reinterpret_cast<BYTE**>(ctx2 + 0x1458) : nullptr;
+        BYTE* chans = reinterpret_cast<ULONG_PTR>(mgr) >= 0x10000 ? *reinterpret_cast<BYTE**>(mgr + 8) : nullptr;
+        if (reinterpret_cast<ULONG_PTR>(chans) < 0x10000) return;
+        char buf[900];
+        int w = 0;
+        for (int i = 0; i < 16; i++) {
+            BYTE* ch = chans + i * 0x78;
+            const unsigned short gen = *reinterpret_cast<unsigned short*>(ch + 2);
+            if (!gen) continue;
+            BYTE* ctrl = *reinterpret_cast<BYTE**>(ch + 8);
+            float lt = -1.f, wt = -1.f;
+            if (reinterpret_cast<ULONG_PTR>(ctrl) >= 0x10000) { lt = *reinterpret_cast<float*>(ctrl + 0x10); wt = *reinterpret_cast<float*>(ctrl + 0x14); }
+            if (w < 800) w += sprintf_s(buf + w, sizeof(buf) - w, " | ch%d g%u s%d t%.3f w%.2f f%.2f/%.2f", i, gen,
+                                        *reinterpret_cast<int*>(ch + 0x4C), lt, wt, *reinterpret_cast<float*>(ch + 0x60),
+                                        *reinterpret_cast<float*>(ch + 0x5C));
+        }
+        Log("[%7lu ms] %s chans +%lu:%s", now - g_t0, tag, rel, buf);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+static void AirAttackChanDump(DWORD now) { ChanDump(g_airAtkCtx, "jump attack", now - g_airAtkTouchAt, now); }
+#endif
+
 // W-120: puts the running landing at the swing time without touching the fade counters (see AirAttackReplayNow).
 static void AirAttackSetLandTime() {
     if (g_airAtkTimeTicks <= 0) return;
@@ -3479,12 +3507,13 @@ static void AirAttackSetLandTime() {
     const DWORD now = GetTickCount();
     const float t = g_airAtkLandT0 + (now - g_airAtkLandAt) / 1000.f;
     char info[200];
-    if (AirAttackSetNewChannelTime(t, info, sizeof(info)) > 0) {
-        g_airAtkTimeTicks = 0;
+    // Every new channel of the window gets the swing time, not only the first one: a start from the DLL tick is
+    // answered by the game's -1 on 7/23 in the same frame and the landing is started again (AirAttackReplayNow #2),
+    // and that second channel shows up one or two ticks later. Until 2026-12-20 the setter stopped at the first
+    // channel - the killed one - and the surviving landing ran from 0: its arms struck a second time (player test,
+    // "double animation"; channel dump: time written to ch1 at +16 ms, ch2 from 0 took over at +47 ms).
+    if (AirAttackSetNewChannelTime(t, info, sizeof(info)) > 0)
         Log("[%7lu ms] jump attack: landing %d at the swing time:%s", now - g_t0, g_airAtkLandAnim, info);
-    } else {
-        Log("[%7lu ms] jump attack: landing channel not there yet (%s)", now - g_t0, info[0] ? info : "no new fade-in");
-    }
 }
 
 
@@ -3503,7 +3532,7 @@ static void AirAttackReplayNow(bool fromGame) {  // gra skasowala nasze ladowani
     // speed spike multiplies it), which runs the fade counters of every channel too: the blend from the swing pose was
     // over in one frame (pose probe: feet 29 + 39 cm, pelvis 7 + 18 cm in two frames, Zweihander R1). RE:
     // work/analizy/poza_kosci/reports/re_blend.md.
-    g_airAtkTimeTicks = g_airAtkLandT0 > 0.01f ? 4 : 0;
+    g_airAtkTimeTicks = g_airAtkLandT0 > 0.01f ? 8 : 0;  // 8 DLL ticks (1-2 per frame): the restart's channel came at +47 ms
     Log("[%7lu ms] jump attack: landing %d started (#%d, %lu ms after touchdown, animation time %.2f s)", now - g_t0, g_airAtkLandAnim,
         g_airAtkReplays, now - g_airAtkTouchAt, g_airAtkLandT0);
 }
@@ -3521,6 +3550,9 @@ static void AirAttackTick(float dt) {
         // growth they covered came from starting the landing through the layer record +0x5C (W-114); with the
         // speed-up start neither fired in 13 landings (sword, katana, great club, sprint jump attacks).
         if (g_airAtkReplay) return;  // landing animation not started yet (waiting for the game's own -1)
+#if ER_DIAG == 1
+        if (now - g_airAtkTouchAt < 700) AirAttackChanDump(now);
+#endif
         AirAttackSetLandTime();
         float ms = AirAttackLandMs();
         g_airAtkMoveLock = ms < g_airAtkRow->landMoveMs;
@@ -4384,6 +4416,9 @@ static int g_lrAnim = 0;                         // 904 / 905 while our landing 
 static DWORD g_lrAt = 0, g_lrHoldMs = 0;
 static float g_lrStartT = 0.f;
 static void* g_lrCtx = nullptr;
+#if ER_DIAG == 1
+static DWORD g_lrDumpUntil = 0;  // dev: animation channels from the landing into a run until 1.3 s later
+#endif
 static int g_lrA6 = 0;
 static bool g_lrReplay = false;
 static int g_lrReplays = 0, g_lrLowTicks = 0;
@@ -4704,6 +4739,9 @@ static void LandRunOnTouchdown(const char* how) {
     g_lrCtx = g_momCtx;
     g_lrA6 = g_momA6;
     g_lrAt = now;
+#if ER_DIAG == 1
+    g_lrDumpUntil = now + 1300;
+#endif
     g_lrReplays = g_lrLowTicks = 0;
     g_lrReplay = false;
     g_lrHandAt = 0;
@@ -4857,6 +4895,9 @@ static void LandRunTick(void* p3) {
     LandStandTick();
     FallLoopBackTick();
     DWORD now = GetTickCount();
+#if ER_DIAG == 1
+    if (g_lrDumpUntil && now < g_lrDumpUntil) ChanDump(g_lrCtx, "land-to-run", now - g_lrAt, now);
+#endif
     g_lrP3 = static_cast<BYTE*>(p3);
     if (g_lrBridge) {
         if (g_lrBridgeAt && now - g_lrBridgeAt >= kLandBridgeMs) LandBridgeEnd("window over");
