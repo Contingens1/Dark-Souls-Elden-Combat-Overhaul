@@ -5005,6 +5005,7 @@ static bool PlayerRegions(MemRegion out[3]) {
 
 #include "air_probe.h"
 #include "pose_probe.h"
+#include "foot_ik.h"  // ankle blend for the game's foot IK on / off (W-122)
 
 // --- Hang probe (ER_DIAG only, read-only) -------------------------------------------------------
 // The "hang": the player stands frozen with no full-body animation while a direction is held, until a hit
@@ -6542,6 +6543,7 @@ static DWORD WINAPI InitThread(LPVOID) {
     InstallPlayAnimProbe();
     InstallRollPressHook();
     InstallChrPhysStepHook();
+    if (!g_origJump) footik::Install();
 #if ER_DIAG == 1
     InstallMoveClearProbe();
 #endif

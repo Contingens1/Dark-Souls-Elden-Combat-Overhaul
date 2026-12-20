@@ -9,9 +9,14 @@ every run jump: 72 / 53 deg at +420 ms in the air and 51-57 deg at the end of cl
 on while 1551, without JT 28, plays). ER's own TAEs (c0000, work/insepulti/out/c0000_tae.json):
   202000 (901) / 202030 (900): JT 28 from 0.23 s;  202020 (902) / 202021-202023 (906-908): from 0.17 s;  all to the end;
   202040 Jump_Loop (1551): JT 28 over the whole clip;  landings 202100 / 202115 / 202125: no JT 28 (IK on from the touchdown).
-With these windows the in-air spike drops to ~38 deg at +580 ms and the touchdown one to 37-40 deg (6 run jumps each).
+With these windows the in-air spike drops to ~38 deg at +580 ms and the touchdown one to 37-40 deg (6 run jumps each);
+the rest was the game's IK solver writing the ankle unweighted (fixed in the DLL, native/er_engine/foot_ik.h, W-122).
 
-Run after add_jump_anims.py, add_jump_dirs.py and split_fall_loop.py (it only edits JT 28 events; re-running is safe).
+Blend (TAE type 16) of the jump starts, also from ER (W-122): the copied DSR TAE blends into the jump in 0.067 s, so the
+run pose snapped into the take-off crouch (thigh / calf ~20 deg and pelvis 6 + 10 cm in two frames at +47 / +63 ms of
+every run jump). ER: 202000 / 202010 / 202020-202023 blend 0.2 s, 202030 0.167 s.
+
+Run after add_jump_anims.py, add_jump_dirs.py and split_fall_loop.py (it only edits JT 28 and Blend events; re-running is safe).
 Usage: python tools\\jump_foot_ik.py [--chr <dir>] [--check]
 """
 from __future__ import annotations
@@ -29,6 +34,8 @@ from add_land_anims import MAIN_CHR, write_binder  # noqa: E402
 JT_FOOT_IK_OFF = 28
 END = 10.0  # ER uses FLT_MAX ("to the end"); the game ends the window with the clip anyway
 ER_START = {900: 0.23, 901: 0.23, 902: 0.17, 906: 0.17, 907: 0.17, 908: 0.17, 1551: 0.0}
+TAE_BLEND = 16
+ER_BLEND = {900: 0.167, 901: 0.2, 902: 0.2, 906: 0.2, 907: 0.2, 908: 0.2}  # end of the Blend window (starts at 0)
 
 
 def jt(e):
@@ -54,9 +61,15 @@ def main(argv=None) -> int:
         if aid not in ER_START:
             continue
         ik = [e for e in an.Events if jt(e) == JT_FOOT_IK_OFF]
+        bl = [e for e in an.Events if int(e.Type) == TAE_BLEND]
         if args.check:
-            done[aid] = [f"{e.StartTime:.2f}-{e.EndTime:.2f}" for e in ik]
+            done[aid] = [f"{e.StartTime:.2f}-{e.EndTime:.2f}" for e in ik] + [f"blend {e.EndTime:.3f}" for e in bl]
             continue
+        if aid in ER_BLEND:
+            if len(bl) != 1:
+                print(f"{aid}: expected one Blend event, found {len(bl)} - left as is")
+            else:
+                bl[0].StartTime, bl[0].EndTime = 0.0, ER_BLEND[aid]
         for e in ik[1:]:
             an.Events.Remove(e)
         if ik:
@@ -66,14 +79,14 @@ def main(argv=None) -> int:
             p = bytearray(bytes(src.GetParameterBytes(False)))
             struct.pack_into("<i", p, 0, JT_FOOT_IK_OFF)
             an.Events.Add(TAE.Event(ER_START[aid], END, src.Type, src.Unk04, Array[Byte](list(p)), False))
-        done[aid] = f"{ER_START[aid]:.2f}-{END:.0f}"
+        done[aid] = f"{ER_START[aid]:.2f}-{END:.0f}" + (f" blend {ER_BLEND[aid]:.3f}" if aid in ER_BLEND else "")
     missing = sorted(set(ER_START) - set(done))
     if args.check:
-        print("JT 28 now:", done, "missing anims:", missing)
+        print("JT 28 / Blend now:", done, "missing anims:", missing)
         return 0
     tf.Bytes = to_memory(tae.Write())
     write_binder(ani, path)
-    print("JT 28 set:", done, "missing anims:", missing)
+    print("JT 28 / Blend set:", done, "missing anims:", missing)
     return 1 if missing else 0
 
 
