@@ -141,9 +141,27 @@ static void PoseProbeTick() {
             cm[k] = sqrtf(dx * dx + dy * dy + dz * dz) * 100.f;
             if (deg[k] > worst) { worst = deg[k]; wk = k; }
         }
-        Log("[%7lu ms] pose +%4lu: L %5.1f %5.1f %5.1f R %5.1f %5.1f %5.1f pelvis %5.1f deg %4.1f cm | foot cm L %4.1f R %4.1f | max %s | L7 %d",
+        // foot IK (RE work/analizy/poza_kosci/reports/re_foot_ik.md): PlayerCtrl+0x318 / +0x320 = R / L IK object, solver = *(obj+8),
+        // weight = solver+0xA0, ramp gain = obj+0x150; ActionCtrl (PlayerCtrl+0x48) +0xA0 bit 17 = IK off
+        float wR = -1.f, wL = -1.f, gR = -1.f, g4 = -1.f, g8 = -1.f, gC = -1.f, g10 = -1.f, svD0 = -1.f;
+        int off17 = -1, f181 = -1;
+        __try {
+            BYTE* pc = *reinterpret_cast<BYTE**>(LocalPlayerIns() + 0x68);
+            BYTE* oR = *reinterpret_cast<BYTE**>(pc + 0x318);
+            BYTE* oL = *reinterpret_cast<BYTE**>(pc + 0x320);
+            BYTE* act = *reinterpret_cast<BYTE**>(pc + 0x48);
+            if (reinterpret_cast<ULONG_PTR>(oR) >= 0x10000) {
+                BYTE* sv = *reinterpret_cast<BYTE**>(oR + 8); gR = *reinterpret_cast<float*>(oR + 0x150);
+                g4 = *reinterpret_cast<float*>(oR + 0x154); g8 = *reinterpret_cast<float*>(oR + 0x158); gC = *reinterpret_cast<float*>(oR + 0x15C);
+                g10 = *reinterpret_cast<float*>(oR + 0x160); f181 = oR[0x181];
+                if (reinterpret_cast<ULONG_PTR>(sv) >= 0x10000) { wR = *reinterpret_cast<float*>(sv + 0xA0); svD0 = *reinterpret_cast<float*>(sv + 0xD0); }
+            }
+            if (reinterpret_cast<ULONG_PTR>(oL) >= 0x10000) { BYTE* sv = *reinterpret_cast<BYTE**>(oL + 8); if (reinterpret_cast<ULONG_PTR>(sv) >= 0x10000) wL = *reinterpret_cast<float*>(sv + 0xA0); }
+            if (reinterpret_cast<ULONG_PTR>(act) >= 0x10000) off17 = (*reinterpret_cast<unsigned*>(act + 0xA0) >> 17) & 1;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        Log("[%7lu ms] pose +%4lu: L %5.1f %5.1f %5.1f R %5.1f %5.1f %5.1f pelvis %5.1f deg %4.1f cm | foot cm L %4.1f R %4.1f | max %s | L7 %d | ik w L %.2f R %.2f gain %.2f off %d | R +154 %.2f +158 %.2f +15C %.2f +160 %.2f f181 %d sv+D0 %.3f",
             now - g_t0, now - g_lastJumpInject, deg[0], deg[1], deg[2], deg[3], deg[4], deg[5], deg[6], cm[6], cm[2], cm[5],
-            kPoseBones[wk], g_mainAnim);
+            kPoseBones[wk], g_mainAnim, wL, wR, gR, off17, g4, g8, gC, g10, f181, svD0);
     }
     memcpy(g_pose.prev, m, sizeof(m));
     g_pose.prevOk = true;
