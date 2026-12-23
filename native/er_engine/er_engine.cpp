@@ -318,6 +318,7 @@ static void FallProbeTick();            // below: fall damage probe (read-only, 
 // debug_panel.h: test panel (keys: er_panel.ini). Dev builds: always on; tester build (ER_DIAG=2): only with [Debug] Panel=1
 // (cheats and the arena reset change the save). Never in the release DLL.
 namespace dbgpanel { static void Tick(float dt); static void NoclipVelocity(BYTE* posData, float* out); }
+namespace enemytempo { static void Tick(); }
 static bool g_debugPanelOn = ER_DIAG == 1;
 static float g_dbgTimeScale = 1.f;  // panel slow motion / freeze: every SetAnimSpeed is multiplied by it
 #endif
@@ -2639,6 +2640,9 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
 #if ER_DIAG != 0
     if (g_debugPanelOn) dbgpanel::Tick(dt);
 #endif
+#if ER_DIAG == 1
+    enemytempo::Tick();
+#endif
     if (JumpCodeOn(1)) AirAttackTick(dt);
     if (kDiag) {  // F8 = znacznik w logu (podzial testu na kroki)
         static bool f8 = false;
@@ -2820,7 +2824,8 @@ static void AttackSpeedTick(float dt) {
 
 // --- Enemy attack probe (ER_DIAG only, read-only) ---------------------------------------------
 // Boss tuning: distance and bearing between an enemy and the player while the enemy plays an attack
-// (3000-3099 on layer 7), sampled every kEnemyProbeStepMs until the attack ends. Owner of a PlayAnim ctx
+// (3000-3099, second set 13000-13099 on layer 7; the same forced by an event script on layer 10), sampled every
+// kEnemyProbeStepMs until the attack ends. Owner of a PlayAnim ctx
 // = *(ctx+0x10) (FUN_14037A040 makes its virtual calls through it); position data as for the player:
 // owner+0x68 -> +0x28 (+0x04 yaw, +0x10/+0x14/+0x18 X/Y/Z). Not verified for enemies before this probe:
 // the player's own ctx is compared with ChrPosData() once and the result is logged.
@@ -2828,7 +2833,7 @@ static void AttackSpeedTick(float dt) {
 // not established yet.
 // The tracked enemy is gone after a map change (bonfire warp, death), its ctx with it: the probe reads a remembered enemy only
 // while EnemyListed() still finds it (crash 2026-12-15 on a warp in the middle of an enemy attack).
-struct EnemyProbe { void* ctx; BYTE* chr; int anim; DWORD startAt, lastAt; float x0, z0; };
+struct EnemyProbe { void* ctx; BYTE* chr; int anim; DWORD startAt, lastAt; float x0, z0; int layer; };
 static EnemyProbe g_enemyProbe[4] = {};
 constexpr DWORD kEnemyProbeStepMs = 100, kEnemyProbeMaxMs = 6000;
 
@@ -2891,8 +2896,9 @@ static bool EnemyProbeLog(EnemyProbe& p, DWORD now, const char* tag) {
 }
 
 static void EnemyProbeOnPlayAnim(void* ctx, int anim, int layer) {
-    if (layer != 7 || !ctx) return;
+    if ((layer != 7 && layer != 10) || !ctx) return;
     if (ctx == g_playerAnimCtx || ctx == g_rollCtx) {
+        if (layer != 7) return;
         static bool checked = false;
         if (!checked && ctx == g_playerAnimCtx && ChrPosData()) {
             checked = true;
@@ -2904,14 +2910,15 @@ static void EnemyProbeOnPlayAnim(void* ctx, int anim, int layer) {
     DWORD now = GetTickCount();
     EnemyProbe* slot = nullptr;
     for (auto& p : g_enemyProbe) if (p.ctx == ctx) slot = &p;
-    if (slot) {  // any new request on layer 7 (also -1) ends the tracked attack
+    if (slot && slot->layer != layer && anim < 0) return;
+    if (slot) {  // any new request on its layer (also -1) ends the tracked attack
         EnemyProbeLog(*slot, now, " END");
         slot->ctx = nullptr;
     }
-    if (anim < 3000 || anim > 3099) return;
+    if (anim < 3000 || anim > 13099 || anim % 10000 < 3000 || anim % 10000 > 3099) return;
     if (!slot) for (auto& p : g_enemyProbe) if (!p.ctx) { slot = &p; break; }
     if (!slot) return;
-    *slot = {ctx, OwnerOfAnimCtx(ctx), anim, now, 0, 0.f, 0.f};
+    *slot = {ctx, OwnerOfAnimCtx(ctx), anim, now, 0, 0.f, 0.f, layer};
     if (!EnemyProbeLog(*slot, now, " START")) slot->ctx = nullptr;
 }
 
@@ -5596,6 +5603,9 @@ static DWORD WINAPI PadDiagThread(LPVOID) {
 
 #if ER_DIAG != 0
 #include "debug_panel.h"
+#endif
+#if ER_DIAG == 1
+#include "enemy_tempo.h"
 #endif
 
 
