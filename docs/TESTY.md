@@ -54,6 +54,12 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Zrób:** biegnij i trzymaj blok, potem to samo w sprincie. W sprincie zmień też chwyt na dwie ręce. Spójrz z boku.
 - **Oddajesz:** czy tarcza jest przed piersią i postać nie kładzie się do ziemi; czy zwykły bieg i sprint wyglądają jak dotąd.
 
+### 31. Przewrót przy namierzeniu jak w Elden Ringu
+- **Uruchom:** `GRACZ\uruchom\normal.bat`, dowolny przeciwnik.
+- **Zrób:** namierz go i rób przewroty w tył, w lewo, w prawo i na skos; raz z puszczonym, raz z trzymanym kierunkiem. Potem w tył i od razu atak.
+- **Zmiana:** postać nie kręci już piruetu przy wstawaniu, tylko od razu wstaje przodem do przeciwnika.
+- **Oddajesz:** czy ruch wygląda naturalnie w każdą stronę i czy postać leci tam, gdzie trzymasz kierunek. Gdyby było gorzej: `DirectionalRolls=0` w `er_engine.ini` przywraca stary przewrót.
+
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
 - **Uruchom:** `GRACZ\uruchom\demon_prince_para.bat`. Pierwszą fazę skróci zabijanie jednym ciosem (**Ctrl+Alt+4**, potem wyłącz tym samym).
