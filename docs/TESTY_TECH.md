@@ -3,6 +3,11 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 27. Kaiden: parowanie, riposta, cios w plecy (2026-12-23)
+- Paczka `dist\mods\pary_kaiden` (`files` przed `files_porty`), budowa: `python -B tools\porty\kaiden\kaiden_parry.py` (Blender). Po teście: wpięcie w łańcuch portów.
+- W logu: PlayAnim `a3=2100` (sparowany), `2510` / `2511` (riposta / śmierć), `2500` / `2501` (cios w plecy / śmierć). Automat: `work\log_tools\auto_parry.py`.
+- Bez próby w grze: ataki 3005, 3008, 3010, 3013; Hornet Ring (wiersze 114050, 124050).
+
 ## 26. Skok na schody, ataki z wyskoku, przewrót po lądowaniu (2026-12-23)
 - Tło: W-126, W-127, W-128 (gałąź `wip/ladowanie`, `6fdeef1`, `3fbfbb8`). Przełączniki w `er_engine.ini`: `[Jump] GroundFollow`, `LandInputQueue`
   (wersja dev czyta je przy każdym skoku, bez restartu).

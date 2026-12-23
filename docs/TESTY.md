@@ -6,6 +6,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
 | 26 | **Skok na schody, ataki z wyskoku, przewrót po lądowaniu** | 10 min | teraz |
+| 27 | **Kaiden: parowanie, riposta, cios w plecy** | 10 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
 | 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | gdy efekty pierwszej fazy będą gotowe (wątek Demon Prince'a) |
 | 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
@@ -26,6 +27,12 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Przewrót:** katana i topór, po 3 razy: atak z wyskoku, a zaraz po dotknięciu ziemi jedno krótkie wciśnięcie uniku. Postać ma sama
   przejść w przewrót, gdy skończy się podnosić (topór ok. pół sekundy po lądowaniu, katana wcześniej). Tak samo z drugim atakiem.
 - **Oddajesz:** przy każdym z trzech punktów „dobrze” albo co jest nie tak; jeśli coś jest źle, F8 zaraz po tym.
+
+### 27. Kaiden: parowanie, riposta, cios w plecy
+- **Uruchom:** `GRACZ\uruchom\kaiden_pary.bat`. W grze `M`, ostatnia pozycja listy (Firelink Altar), `Enter`; Kaiden stoi na schodach przed mgłą Gwyna.
+- Weź małą tarczę albo sztylet do parowania. Sparuj go kilka razy różnymi atakami i zadaj ripostę, potem kilka razy dźgnij w plecy.
+- **Oddajesz:** czy parowanie jest za łatwe, za trudne czy w sam raz; czy reakcja Kaidena pasuje do Twojego ciosu (upadek, klękanie, wstawanie);
+  czy któregoś ataku nie da się sparować. Jeśli dobrze, wchodzi do zwykłej paczki.
 
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
