@@ -42,10 +42,10 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - Namierz go i przez 2-3 minuty rób dużo przewrotów w tył i w bok, cały czas trzymając kierunek. Czasem namierz go dopiero, gdy masz go za plecami, i od razu ruszaj.
 - **Oddajesz:** czy postać choć raz stanęła mimo trzymanego kierunku (wtedy F8 od razu), i czy obrót do celu na początku ruchu wygląda dobrze.
 
-### 29. Balans: Kaiden mocniejszy, Dragonslayer Armour słabszy (do decyzji)
+### 29. Balans: Kaiden jako elita, silne ataki z wyskoku (do decyzji)
 - **Uruchom:** `GRACZ\uruchom\balans_proba.bat` (zwykła gra z propozycjami; `normal.bat` zostaje po staremu). Postać z bronią i zbroją na koniec gry.
-- **Kaiden** (`M`, Firelink Altar): ma prawie dwa razy więcej życia, bije o 1/5 mocniej i trudniej go zachwiać. Powalcz 2-3 razy.
-- **Dragonslayer Armour** (most w Undead Parish, postać na początek gry): bije o 1/5 słabiej.
+- **Kaiden** (`M`, Firelink Altar): elita na miarę czarnego rycerza. Bije o połowę mocniej i ma 1755 HP zamiast 1026, ale nosi lżejszą zbroję, więc każdy Twój cios zabiera mu więcej. Powalcz 2-3 razy, dla porównania z rycerzami obok.
+- **Dragonslayer Armour:** bez zmian, liczby już pasują do trudnej blokady na wczesnym etapie.
 - **Silny atak z wyskoku** (`J`, potem silny atak): teraz zawsze jeden cios, mocniejszy od lekkiego. Najbardziej widać u rapierów Velki i Ricarda, Sztyletu Priscilli, Księżycowego wielkiego miecza, bułatu, falcjona i zwykłych halabard oburącz.
 - **Oddajesz:** przy każdym „tak zostaje”, „za mocny” albo „za słaby”.
 
