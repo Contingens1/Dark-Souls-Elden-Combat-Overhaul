@@ -322,8 +322,6 @@ static bool g_debugPanelOn = ER_DIAG == 1;
 static float g_dbgTimeScale = 1.f;  // panel slow motion / freeze: every SetAnimSpeed is multiplied by it
 #endif
 static void HangProbeTick(const BYTE* ctx, void* p3);  // below: frozen-player probe (read-only, ER_DIAG)
-static void HangRepairTick(void* p3);                    // below: move-flag watch and repair ([Fixes] HangRepair)
-static DWORD g_rollEndAt = 0;  // end of the player's last roll / backstep (L7 700-799 -> -1); 0 = another anim since
 static void AirMomentumTick(float dt);  // nizej, rozped w spadaniu po skoku
 static void AirMomentumStart(int anim);
 static bool InDllJumpFlight();  // below AirMomentumStart: a jump this DLL started is still in the air
@@ -646,6 +644,7 @@ static bool g_lsDeferDone = false;            // let through for this lock-on: n
 // movement-enabled flag (the ESD turn states clear it on entry and set it on exit, Cmd(1,101)); with it at 0 the
 // locomotion controller stops (move dir -1, speed 0) - player test: a slide (the speed floor) and then a hang on every
 // sprint. Never write ChrCtrl+0x1B0. Ideas for the clips: docs\nieoficjalne\PLAN_SPRINT_NAMIERZENIE.md.
+static BYTE* g_playerChrCtrl = nullptr;       // the player's ChrCtrl, refreshed every input frame
 static BYTE* g_lsP3 = nullptr;                // the player's ChrCtrl (for the setter hook)
 static int g_lsDeferCalls = 0;                // diag: setter calls held at 1 in this deferral
 static bool g_lsPrevSprinting = false;        // the player was sprinting in the last tick (key, stick, game flag)
@@ -970,8 +969,7 @@ static void OmniRollOnPlayAnim(void* ctx, int anim, int layer, int a6) {
 }
 
 static bool g_freeStaminaOn = true;  // [Stamina] FreeOutOfCombat (see FreeStaminaTick)
-static bool g_hangRepairOn = true;   // [Fixes] HangRepair (see HangRepairTick)
-static bool g_hangRepairV2On = true;   // [Fixes] HangRepairV2 (test): silent move-flag drops, faster repair
+static bool g_lockTurnLoopFix = true;  // [Fixes] LockTurnLoop (see LockTurnLoopOff)
 static bool g_itemHitCancelOn = true;  // [Items] HitCancelsItem (see ItemUpperOnPlayAnim)
 static bool g_pickupMoveOn = true;     // [Items] PickupWhileMoving (see PickupOnPlayAnim)
 static int g_drinkStageBlendMs = 0;    // [Items] DrinkStageBlend (see DrinkStageAfterPlayAnim), -1 = the game's
@@ -1093,8 +1091,7 @@ static void LoadConfigIni() {
     g_debugPanelOn = GetPrivateProfileIntA("Debug", "Panel", ER_DIAG == 1 ? 1 : 0, iniPath) != 0;
     Log("config: [Debug] Panel=%d (test panel)", g_debugPanelOn ? 1 : 0);
 #endif
-    g_hangRepairOn = GetPrivateProfileIntA("Fixes", "HangRepair", 1, iniPath) != 0;
-    g_hangRepairV2On = GetPrivateProfileIntA("Fixes", "HangRepairV2", 1, iniPath) != 0;
+    g_lockTurnLoopFix = GetPrivateProfileIntA("Fixes", "LockTurnLoop", 1, iniPath) != 0;
     g_attackFaceOn = GetPrivateProfileIntA("Roll", "AttackFaceTarget", 1, iniPath) != 0;
     g_lockSprintFreeOn = GetPrivateProfileIntA("Roll", "LockOnSprintFree", 1, iniPath) != 0;
     g_lockSprintTurnIn = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnSprintTurnIn", 540, iniPath));
@@ -1178,7 +1175,7 @@ static void LoadConfigIni() {
     Log("config: LandToRun=%d start %.2f/%.2f s, hold %lu/%lu ms, blend in %.2f out %.2f s", g_landRunOn ? 1 : 0,
         g_landRunStartSec, g_landDashStartSec, g_landRunHoldMs, g_landDashHoldMs, g_landRunBlendInSec, g_landRunBlendOutSec);
     Log("config: AttackFaceTarget=%d LockOnSprintFree=%d", g_attackFaceOn ? 1 : 0, g_lockSprintFreeOn ? 1 : 0);
-    Log("config: HangRepair=%d HangRepairV2=%d", g_hangRepairOn ? 1 : 0, g_hangRepairV2On ? 1 : 0);
+    Log("config: LockTurnLoop=%d", g_lockTurnLoopFix ? 1 : 0);
     Log("config: OmniRoll=%d RollBuffer=%d LockOnSprint=%d FreeOutOfCombat=%d HitCancelsItem=%d (%s)", g_omniRollOn ? 1 : 0,
         g_rollBufferOn ? 1 : 0, g_lockSprintOn ? 1 : 0, g_freeStaminaOn ? 1 : 0, g_itemHitCancelOn ? 1 : 0, iniPath);
     g_jumpWallClip = GetPrivateProfileIntA("Jump", "WallClip", 0, iniPath) != 0;
@@ -2557,6 +2554,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
 #if ER_DIAG == 1
     CamProbeTick(static_cast<BYTE*>(ctx), dt, p3);
 #endif
+    g_playerChrCtrl = static_cast<BYTE*>(p3);
     LockOnSprintPostInput(static_cast<BYTE*>(ctx), dt, p3);
     LandInputQueueTick(static_cast<BYTE*>(ctx), dt);  // before OmniRoll: a released roll takes the stick of this frame
     OmniRollPostInput(static_cast<BYTE*>(ctx), dt, p3);
@@ -2567,7 +2565,6 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     }
     FreeStaminaTick(static_cast<const BYTE*>(ctx), p3);
     BossPhasesTick(p3);
-    HangRepairTick(p3);
 #if ER_DIAG == 1
     LocoProbeTick(p3);
 #endif
@@ -2896,24 +2893,6 @@ static void ItemUpperOnPlayAnim(void* ctx, void* out, int anim, int layer, char 
     g_origPlayAnim(ctx, out, -1, 18, a5, a6, 0);
 }
 
-// Hang repair window: opens when a roll / backstep ends on layer 7 and closes on any other player animation
-// on any layer (attacks, items, hit reactions, fog gates and other events on layers 10/25 ...). Test 2026-11-13:
-// the move flag ActionCtrl+0x1DC 0x100000 also drops during attacks, items and the fog gate - only the roll
-// case is the hang.
-static DWORD g_lastAnimReqAt = 0;  // last player animation request on any layer but 28 (V2: "silent" flag drops)
-static void HangRepairOnPlayAnim(int anim, int layer) {
-    static int lastL7 = -1;
-    if (anim >= 0 && layer != 28) { DWORD t = GetTickCount(); g_lastAnimReqAt = t ? t : 1; }
-    if (layer == 7) {
-        DWORD now = GetTickCount();
-        if (anim == -1 && lastL7 >= 700 && lastL7 < 800) g_rollEndAt = now ? now : 1;
-        else if (anim >= 0) g_rollEndAt = 0;
-        lastL7 = anim;
-    } else if (anim >= 0 && layer != 23) {
-        g_rollEndAt = 0;
-    }
-}
-
 // --- Pick-up while moving ([Items] PickupWhileMoving, test, default 0) ------------------------------
 // The ground pick-up 7520 (and its variants 7521 / 7522) runs on layers 10/25 (event layer, the whole body,
 // movement locked until its cancel windows at 1.27 s; log 2026-11-13: key E -> 7520, move flag down, -1 after
@@ -3074,7 +3053,6 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     // player's jump air mode and the attack speed-up (Gemini code review #1, 10.12: 18 of 37 air mode ends, 553 of
     // 1286 attack speed-ups in the dev logs).
     const bool isPlayer = ctx && (ctx == g_playerAnimCtx || ctx == g_rollCtx);
-    if (isPlayer) HangRepairOnPlayAnim(a3, a4);
     bool keepLanding = JumpCodeOn(2) && isPlayer && (LandRunOnPlayAnim(ctx, a3, a4) | LandStandOnPlayAnim(ctx, a3, a4));
     if (kDiag && a3 >= 0) LogFirstUse(a3, a4);
     if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); AirProbeOnPlayAnim(ctx, a3, a4, isPlayer); }
@@ -5344,174 +5322,6 @@ static void HangProbeTick(const BYTE* ctx, void* p3) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
-// --- Hang repair ([Fixes] HangRepair, all builds) -------------------------------------------------
-// The hang (plan §3): after a roll the player stands still with the stick held until a roll or a hit ends it.
-// Second captured case (2026-11-13): the action controller's flag word ActionCtrl+0x1DC (ActionCtrl =
-// *(PlayerCtrl+0x48) = PlayerCtrl+0x380, the object whose permissions +0x1A0.. and block bit 0x80000 the input
-// handler 0x396860 reads) had lost bit 0x100000, which it holds in every walking frame and in every false alarm
-// of the hang probe. The bit is the free-movement state: the watch (test 2026-11-13) shows it dropping for every
-// attack (0x2010), item use (0x90) and the fog gate (0) and coming back after them; in the hang it does not come
-// back after a roll. The watch logs every change of the bit (ER_DIAG); the repair sets it back only in the hang
-// case: within kRepairRollWindowMs after a roll / backstep with no other player animation since (g_rollEndAt),
-// frozen for kRepairAfterMs with the stick held, on the ground, bit missing.
-constexpr DWORD kMoveFlag = 0x100000;
-constexpr DWORD kRepairAfterMs = 150;
-constexpr DWORD kRepairMinGapMs = 2000;
-constexpr DWORD kRepairRollWindowMs = 5000;  // the repair only acts this long after a roll ended (g_rollEndAt)
-constexpr DWORD kRepairAfterMsV2 = 60;       // [Fixes] HangRepairV2: ~4 frames frozen before the repair
-
-static BYTE* volatile g_playerActionCtrl = nullptr;  // *(PlayerCtrl+0x48), refreshed by HangRepairTick
-
-#if ER_DIAG == 1
-// Move-clear probe (W-70, dev builds only, read-only): FUN_14038a5e0 (exe+0x38A5E0) clears ActionCtrl+0x1DC bits
-// 0x1000 / 0x100000 / 0x200000 unconditionally (AND [RCX+0x144],0xffcfefff with RCX = ActionCtrl+0x98). Callers:
-// FUN_1403871e0 (via FUN_14037a490 from six controller functions, and a vtable) and FUN_140388670. When it clears the
-// player's move flag, log the call stack as exe RVAs so the boss-fight 344 ms hang (W-63) can be tied to one path.
-using MoveClearFn = void(__fastcall*)(BYTE*);
-static MoveClearFn g_origMoveClear = nullptr;
-
-static bool ReadDwordSafe(const BYTE* p, DWORD* out) {
-    __try { *out = *reinterpret_cast<const DWORD*>(p); return true; }
-    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
-}
-
-static void __fastcall MoveClearDetour(BYTE* flags) {
-    DWORD before = 0;
-    const bool mine = flags && flags - 0x98 == g_playerActionCtrl && ReadDwordSafe(flags + 0x144, &before);
-    g_origMoveClear(flags);
-    if (!mine || !(before & kMoveFlag)) return;
-    DWORD after = 0;
-    ReadDwordSafe(flags + 0x144, &after);
-    void* frames[8] = {};
-    const USHORT n = RtlCaptureStackBackTrace(0, 8, frames, nullptr);
-    const ULONG_PTR base = reinterpret_cast<ULONG_PTR>(GetModuleHandleA(nullptr));
-    char stack[160] = "";
-    int len = 0;
-    for (USHORT i = 0; i < n && len < static_cast<int>(sizeof(stack)) - 12; ++i) {
-        const ULONG_PTR a = reinterpret_cast<ULONG_PTR>(frames[i]);
-        if (a >= base && a < base + 0x4000000)
-            len += snprintf(stack + len, sizeof(stack) - len, " %llX", static_cast<unsigned long long>(a - base));
-    }
-    Log("[%7lu ms] move clear: FUN_14038a5e0 ActionCtrl+0x1DC %08lX -> %08lX (main anim %d, hit anim %d, stack exe+%s)",
-        GetTickCount() - g_t0, before, after, g_mainAnim, g_playerDmgAnim, len ? stack : " ?");
-}
-
-static void InstallMoveClearProbe() {
-    static const BYTE kPrologue[] = {0xF7, 0x81, 0x44, 0x01, 0x00, 0x00, 0x00, 0x00, 0x08, 0x00};
-    auto target = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x38A5E0;
-    if (memcmp(target, kPrologue, sizeof(kPrologue)) != 0) {
-        Log("move clear probe: unexpected prologue @0x38A5E0 (%02X %02X) - skipped", target[0], target[1]);
-        return;
-    }
-    MH_STATUS st = MH_CreateHook(target, reinterpret_cast<void*>(&MoveClearDetour), reinterpret_cast<void**>(&g_origMoveClear));
-    if (st == MH_OK) st = MH_EnableHook(target);
-    if (st != MH_OK) g_origMoveClear = nullptr;
-    Log("move clear probe: hook @0x38A5E0: %s", MH_StatusToString(st));
-}
-#endif
-
-static void HangRepairTick(void* p3) {
-    static DWORD lastWord = 0xFFFFFFFFu, frozenSince = 0, repairedAt = 0, lastRepairAt = 0, mainSince = 0;
-    static DWORD prevWord = kMoveFlag;  // flag word of the previous tick (V2: state just before an item use began)
-    static int lastMain = -2;
-    static float lastX = 0.f, lastZ = 0.f;
-    DWORD now = GetTickCount();
-    if (g_mainAnim != lastMain) { lastMain = g_mainAnim; mainSince = now; }
-    BYTE* pos = ChrPosData();
-    BYTE* action = nullptr;
-    DWORD word = 0;
-    float x = 0.f, z = 0.f;
-    bool ground = false;
-    __try {
-        action = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(p3) + 0x48);
-        if (reinterpret_cast<ULONG_PTR>(action) < 0x10000 || !pos) return;
-        g_playerActionCtrl = action;
-        word = *reinterpret_cast<DWORD*>(action + 0x1DC);
-        x = *reinterpret_cast<float*>(pos + 0x10);
-        z = *reinterpret_cast<float*>(pos + 0x18);
-        ground = pos[0x32] != 0;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return;
-    }
-    float mag = sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]);
-    if (kDiag && lastWord != 0xFFFFFFFFu && ((word ^ lastWord) & kMoveFlag))
-        Log("[%7lu ms] move flag: ActionCtrl+0x1DC %08lX -> %08lX (main anim %d for %lu ms, hit anim %d, item anim %d, "
-            "axes %.2f %.2f, ground %d)", now - g_t0, lastWord, word, g_mainAnim, now - mainSince, g_playerDmgAnim,
-            g_itemUpperAnim, g_axis[0], g_axis[1], ground ? 1 : 0);
-    lastWord = word;
-    float step = sqrtf((x - lastX) * (x - lastX) + (z - lastZ) * (z - lastZ));
-    lastX = x;
-    lastZ = z;
-    if (repairedAt && step > 0.01f && step < 1.0f) {
-        Log("[%7lu ms] hang repair: moving again %lu ms after the repair", now - g_t0, now - repairedAt);
-        repairedAt = 0;
-    } else if (repairedAt && now - repairedAt > 600) {
-        Log("[%7lu ms] hang repair: still not moving 600 ms after the repair (flag %08lX, main anim %d)", now - g_t0,
-            word, g_mainAnim);
-        repairedAt = 0;
-    }
-    bool afterRoll = g_rollEndAt && now - g_rollEndAt < kRepairRollWindowMs;
-    // [Fixes] HangRepairV2 (docs/PLAN_NOCY_2026-11-13.md, logs 2026-11-13/14): the hangs are not only after rolls
-    // (14.11 00:3x: 16 s of plain running, lock-on, then the bit went) and the after-roll window is cleared by any
-    // animation on another layer (an Estus started in the hang closed it at once). What separates them in all logs:
-    // every normal drop of the bit comes with an animation request in the same frame (fog wall turn 7412 on layers 10/25,
-    // two-hand switch 91 / 30091 on 5/17, attacks / items / hits), the hang drops come with none ("silent").
-    // V2: a silent drop on the ground opens the repair window until the bit is back, a body / hit animation plays or
-    // kSilentWindowMs pass (an item use in between is waited out: frozen needs no item animation); wait 60 ms.
-    constexpr DWORD kSilentWindowMs = 20000;
-    // Load guard (test 2026-11-14): right after a load the game holds the player still for ~1 s and the first frame
-    // drops the bit with no request; the game frees the player itself ~360 ms later. Ignore silent drops for
-    // kLoadGuardMs after the first frame, a frame gap (loading screen / menu) or a new ActionCtrl (new player object).
-    constexpr DWORD kLoadGuardMs = 2000;
-    static DWORD silentDropAt = 0, lastTickAt = 0, loadGuardUntil = 0;
-    static BYTE* lastAction = nullptr;
-    if (!lastTickAt || now - lastTickAt > 1000 || action != lastAction) {
-        loadGuardUntil = now + kLoadGuardMs;
-        silentDropAt = 0;
-    }
-    lastTickAt = now;
-    lastAction = action;
-    bool loadGuard = static_cast<LONG>(loadGuardUntil - now) > 0;
-    if (g_hangRepairV2On) {
-        if (loadGuard && (prevWord & kMoveFlag) && !(word & kMoveFlag))
-            Log("[%7lu ms] hang repair v2: move flag drop ignored (load guard, %08lX -> %08lX)", now - g_t0, prevWord, word);
-        if (!loadGuard && (prevWord & kMoveFlag) && !(word & kMoveFlag) && ground && g_mainAnim == -1 && !PlayerHitReacting() &&
-            g_itemUpperAnim == -1 && !(g_lastAnimReqAt && now - g_lastAnimReqAt < 150)) {
-            silentDropAt = now ? now : 1;
-            Log("[%7lu ms] hang repair v2: silent drop of the move flag (%08lX -> %08lX, no animation request for %lu ms, "
-                "axes %.2f %.2f)", now - g_t0, prevWord, word, g_lastAnimReqAt ? now - g_lastAnimReqAt : 0, g_axis[0],
-                g_axis[1]);
-            if (sqrtf(g_axis[0] * g_axis[0] + g_axis[1] * g_axis[1]) > 0.5f) LogAutoDump("silent drop");  // idle drops (no stick) only logged
-        }
-        if (silentDropAt && ((word & kMoveFlag) || g_mainAnim != -1 || PlayerHitReacting() ||
-                             now - silentDropAt > kSilentWindowMs)) {
-            Log("[%7lu ms] hang repair v2: window closed after %lu ms (flag %08lX, main anim %d, hit anim %d)",
-                now - g_t0, now - silentDropAt, word, g_mainAnim, g_playerDmgAnim);
-            silentDropAt = 0;
-        }
-        if (silentDropAt) afterRoll = true;
-    }
-    prevWord = word;
-    bool frozen = afterRoll && !(word & kMoveFlag) && mag > 0.5f && g_mainAnim == -1 && !PlayerHitReacting() &&
-                  g_itemUpperAnim == -1 && !g_airAtkMoveLock && ground && step < 0.004f;
-    if (!frozen) { frozenSince = 0; return; }
-    if (!frozenSince) frozenSince = now ? now : 1;
-    DWORD wait = g_hangRepairV2On ? kRepairAfterMsV2 : kRepairAfterMs;
-    if (!g_hangRepairOn || now - frozenSince < wait || (lastRepairAt && now - lastRepairAt < kRepairMinGapMs)) return;
-    __try {
-        *reinterpret_cast<DWORD*>(action + 0x1DC) = word | kMoveFlag;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return;
-    }
-    lastWord = word | kMoveFlag;
-    Log("[%7lu ms] hang repair: ActionCtrl+0x1DC %08lX -> %08lX after %lu ms frozen (no body animation for %lu ms, "
-        "axes %.2f %.2f)", now - g_t0, word, word | kMoveFlag, now - frozenSince, now - mainSince, g_axis[0], g_axis[1]);
-    LogAutoDump("hang repair");
-    repairedAt = lastRepairAt = now ? now : 1;
-    frozenSince = 0;
-    g_rollEndAt = 0;
-}
-
 // --- Wolny chod w trakcie picia (ER-inspired) ------------------------------------------------
 // Osie ruchu (klawiatura/pad) gra pobiera funkcjami 0x1A3700 i 0x1A3750 (zrodlo: DSROmniRoll;
 // zwracaja float w xmm0). W trakcie picia ograniczamy dlugosc wektora ruchu do kDrinkMoveCap -
@@ -6310,9 +6120,34 @@ static void TcClipsRestore(BYTE* t, const int* saved) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
+// [Fixes] LockTurnLoop (W-134, 2026-12-23): the "hang" with a direction held. Locked on and facing 90 deg or more away from
+// the target, the game plays a turn on the spot (602-605, FUN_14039fcc0). From 0.32 s a held direction may cut the clip
+// (ActionCtrl+0xA0 bit 5, FUN_14037b3e0), but the character has not turned yet, so the same call starts the clip again,
+// and while a turn runs the locomotion is reset every frame: no walking for as long as the direction is held. The free
+// version of the routine (FUN_1403a0440) starts no new clip when the player's movement has cut the old one; the lock-on
+// version has no such test (the game's bug). The test is added here with the game's own function: clip IDs -1 for the
+// call that cuts the clip, so the routine turns the character while he walks, as it does whenever he already moves.
+using MoveCutsClipFn = char(__fastcall*)(BYTE* chrCtrl);
+static MoveCutsClipFn g_moveCutsClip = nullptr;
+
+static bool LockTurnLoopOff(BYTE* t, char p7, int* saved) {
+    __try {
+        BYTE* p3 = g_playerChrCtrl;
+        if (!g_moveCutsClip || p7 || !p3 || *reinterpret_cast<BYTE**>(t + 0x10) != p3 || p3[0x21D]) return false;
+        if (*reinterpret_cast<int*>(t + 0x2C) == -1 || !g_moveCutsClip(p3)) return false;  // no turn clip, or not cut
+        int* ids = reinterpret_cast<int*>(t + 0x18);
+        for (int i = 0; i < 5; ++i) {
+            saved[i] = ids[i];
+            ids[i] = -1;
+        }
+        if (kDiag) Log("[%7lu ms] lock turn loop: turn clip cut by movement, no new one", GetTickCount() - g_t0);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
 static void* __fastcall TurnDispatchDetour(BYTE* t, void* out, float dt, void* p4, UINT64 p5, UINT64 p6, char p7) {
     int saved[5];
-    bool off = t && TcClipsOff(t, saved);
+    bool off = t && ((g_lockTurnClipOff && TcClipsOff(t, saved)) || LockTurnLoopOff(t, p7, saved));
     void* r = g_origTurnDispatch(t, out, dt, p4, p5, p6, p7);
     if (off) TcClipsRestore(t, saved);
     return r;
@@ -6791,6 +6626,10 @@ static void InstallTurnDispatchHook() {
     MH_STATUS st = MH_CreateHook(target, reinterpret_cast<void*>(&TurnDispatchDetour), reinterpret_cast<void**>(&g_origTurnDispatch));
     if (st == MH_OK) st = MH_EnableHook(target);
     if (st != MH_OK) { g_origTurnDispatch = nullptr; g_lockTurnClipOff = false; }
+    static const BYTE kCut[] = {0x48, 0x83, 0xEC, 0x28, 0x4C, 0x8B, 0x41, 0x48};
+    auto cut = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x37B3E0;
+    if (st == MH_OK && g_lockTurnLoopFix && memcmp(cut, kCut, sizeof(kCut)) == 0) g_moveCutsClip = reinterpret_cast<MoveCutsClipFn>(cut);
+    Log("lock turn loop fix: %s", g_moveCutsClip ? "on" : "off");
     Log("turn clips: turn dispatcher hook @0x39F5C0: %s", MH_StatusToString(st));
 }
 
@@ -6856,7 +6695,6 @@ static DWORD WINAPI InitThread(LPVOID) {
     if (!g_origJump) footik::Install();
     if (!g_origJump) airblow::Install();
 #if ER_DIAG == 1
-    InstallMoveClearProbe();
 #endif
     if (!g_lockSprintFreeOn) g_lockSprintSpeedHold = false;
     if (!g_landRunOn) g_landDropBridge = false;
@@ -6871,12 +6709,9 @@ static DWORD WINAPI InitThread(LPVOID) {
     if (physHooks && g_jumpAirModeOn && !g_origJump) InstallJumpAirHook();
     if (g_lockSprintFreeOn && g_lockSprintLockGuard) InstallLockModeSetHook();
     else g_lockSprintLockGuard = false;
-    if (g_lockSprintFreeOn && g_lockTurnClipOff) {
-        InstallTurnDispatchHook();
-        if (g_lockTurnClipOff) InstallBigTurnHook();  // needs the dispatcher hook (the lock window starts there)
-    } else {
-        g_lockTurnClipOff = false;
-    }
+    if (!g_lockSprintFreeOn) g_lockTurnClipOff = false;
+    if (g_lockTurnClipOff || g_lockTurnLoopFix) InstallTurnDispatchHook();
+    if (g_lockTurnClipOff) InstallBigTurnHook();  // needs the dispatcher hook (the lock window starts there)
     if (g_lockTargetGuard) InstallTargetGuardHooks();
     if (g_camIgnoreLayers || g_camProbe) InstallCamCastHooks();
     underside::Install();

@@ -240,7 +240,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 
 - **Rycerz Artorias — przerobiona walka z drugą fazą** (sekcja „Artorias”). Wczesna wersja: efekty drugiej fazy (dym na mieczu, iskry przed uderzeniem, wybuch przy lądowaniu skoków) są jeszcze do sprawdzenia i dopracowania.
 - **Darmowy sprint:** wróg, który już walczy z graczem (goni go albo atakuje) w promieniu 40 m, też wyłącza darmowy sprint — nawet bez namierzenia i bez trafienia.
-- **Zawieszenie po przewrocie:** gdy postać po przewrocie stoi w miejscu mimo wciśniętego kierunku, mod przywraca jej swobodny ruch (`HangRepair`, sekcja „Ustawienia”). Naprawa na podstawie dwóch zarejestrowanych przypadków — jeszcze nie sprawdzona na prawdziwym zawieszeniu.
+- **Zawieszenie przy namierzeniu:** z celem za plecami postać z trzymanym kierunkiem zaczynała obrót w miejscu w kółko i nie szła. To błąd oryginalnej gry, który przewroty w dowolną stronę wywoływały częściej; naprawiony u źródła (`LockTurnLoop`, sekcja „Ustawienia”).
 
 ## Artorias *(od 0.4.0)*
 
@@ -289,7 +289,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - `AttackFaceTarget=1` — atak zaraz po przewrocie przy namierzeniu obraca postać do celu, jak w Elden Ring (`0` = jak w DSR: cios idzie w kierunku przewrotu),
 - `FreeOutOfCombat=1` (sekcja `[Stamina]`) — poza walką sprint nie zużywa wytrzymałości; przewroty, skoki i ataki kosztują zawsze (`0` = jak w DSR). „Walka" = namierzony cel, utrata HP w ostatnich 8 s albo atak bronią w ostatnich 5 s.
 - `HitCancelsItem=1` (sekcja `[Items]`) — reakcja na trafienie przerywa picie estusa / użycie przedmiotu (`0` = wyłączone; flaszka potrafi wtedy zostać w ręce przy powaleniu),
-- `HangRepair=1` (sekcja `[Fixes]`) — naprawa zawieszenia po przewrocie (`0` = wyłączona),
+- `LockTurnLoop=1` (sekcja `[Fixes]`) — naprawa zawieszenia przy namierzeniu (`0` = zachowanie oryginalnej gry),
 - `ArtoriasPhase2=2` (sekcja `[Bosses]`) — druga faza Artoriasa: `2` = automatycznie (włączona w wariancie Normal), `1` = włączona, `0` = wyłączona,
 - `GwynPhase2=2` (sekcja `[Bosses]`) — druga faza Gwyna (w fazie testów), wartości jak wyżej,
 - `CheckForUpdates=1` (sekcja `[Update]`) — sprawdzanie nowej wersji przy uruchomieniu (`0` = wyłączone),
@@ -302,7 +302,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 
 - Ataki z wyskoku: przy dotknięciu ziemi widać lekkie szarpnięcie postaci i mały przeskok animacji. Przy bardzo długim upadku zamach kończy się w powietrzu i dalej leci zwykłe spadanie.
 - Sprint w każdą stronę przy namierzeniu (work in progress): start jest jeszcze trochę sztywny, przy obrocie postać na chwilę zwalnia.
-- Zawieszenie po przewrocie przy namierzeniu (postać stoi mimo wciśniętego kierunku) jest od 0.5.8 naprawione u źródła. Jeśli mimo to postać zawiśnie, zgłoś to z logiem (sekcja „Zgłaszanie błędów”).
+- Zawieszenie przy namierzeniu (postać stoi mimo wciśniętego kierunku) jest naprawione u źródła. Jeśli mimo to postać zawiśnie, zgłoś to z logiem (sekcja „Zgłaszanie błędów”).
 - Przy zejściu z krawędzi (bez skoku) nogi na chwilę przeskakują do innej pozy. Przyczyna jest szukana.
 - Artorias: balans sprawdzany tylko na NG+; wybuch przy skokach wygląda jeszcze skromnie (mechanika jest ważniejsza). Przejście do drugiej fazy czeka, aż Artorias dokończy cios, którego nie da się przerwać.
 - Ślizganie przy lądowaniu po R1 i po skoku ze sprintu (patrz „Nowe w 0.5.2”); z bronią ręce przeskakują do innej pozy przy przejściu skok → spadanie.

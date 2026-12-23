@@ -3,6 +3,11 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 28. Zawieszenie przy namierzeniu (2026-12-23)
+- `[Fixes] LockTurnLoop=1` (0 = zachowanie gry). Log: `lock turn loop: turn clip cut by movement, no new one` = pętla przerwana (ok. 4 na minutę losowej gry); `HANG probe: frozen` nie powinno się pojawić.
+- Zostaje: do ok. 0,35 s postoju, gdy kierunek zostaje wciśnięty w chwili startu klipu obrotu (okno przerwania z TAE gry).
+- Do rozważenia po teście: `[Roll] LockOnRollFaceTarget=0` (zwrot 720°/s po przewrocie był obejściem tego samego błędu; z nową poprawką pętli nie ma także bez niego, zostaje krótki postój).
+
 ## 27. Kaiden: parowanie, riposta, cios w plecy (2026-12-23)
 - Od 23.12 w łańcuchu portów (gałąź `wip/kaiden-pary`): klipy, okna i odzyskanie kontroli w `build_kaiden_stage.py`, wiersze ThrowParam w `apply_kaiden_gameparam.py`; `files_porty` ma je już wdrożone.
 - W logu: PlayAnim `a3=2100` (sparowany), `2510` / `2511` (riposta / śmierć), `2500` / `2501` (cios w plecy / śmierć). Automat: `work\log_tools\auto_parry.py`.

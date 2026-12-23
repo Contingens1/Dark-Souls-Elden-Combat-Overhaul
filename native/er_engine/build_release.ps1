@@ -115,7 +115,7 @@ Copy-Item "$dev\bin\er_engine.ini" "$out\bin\"
 $iniText = [IO.File]::ReadAllText("$out\bin\er_engine.ini")
 # Sections with the DLL defaults, added when the dev ini lacks them so that users see the switches.
 $iniSections = [ordered]@{
-    'Fixes'  = "[Fixes]`r`n; 1 = after a roll the character is put back into free movement when it stands frozen with a direction held`r`n; 0 = off`r`nHangRepair=1"
+    'Fixes'  = "[Fixes]`r`n; 1 = locked on with the target behind: a held direction ends the turn on the spot (0 = the game: the turn starts`r`n; over and over and the character does not walk until the direction is released)`r`nLockTurnLoop=1"
     'Bosses' = "[Bosses]`r`n; Artorias phase 2 (part of the boss module files\bosses, launcher preset Normal)`r`n; 2 = automatic: on when the game runs with the boss module, 1 = on, 0 = off (Artorias then dies at 0 HP, no phase 2)`r`nArtoriasPhase2=2`r`n; Gwyn phase 2 (in testing; boss module files\bosses)`r`n; 2 = automatic, 1 = on, 0 = off (Gwyn then dies at 0 HP; for the original Gwyn choose the preset Easy in Setup.bat)`r`nGwynPhase2=2"
     'Launcher' = "[Launcher]`r`n; Set by Setup.bat (read by Setup.bat and the updater; the DLL ignores it). Run Setup.bat after editing by hand.`r`n; Normal = Elden Ring movement + the reworked bosses, Easy = Elden Ring movement only, the original bosses`r`nPreset=Normal`r`n; other mods loaded after this one (graphics mods etc.): Mod Engine 2 mod folders and DLLs, full paths separated by |`r`nExtraMods="
     'Debug' = "[Debug]`r`n; Test panel (digit keys, Home = key menu; list in README), works only when the game is started with Launch_with_logs.bat`r`n; WARNING: its cheats and the arena reset (boss back) change your save. 1 = on, 0 = off`r`nPanel=0"

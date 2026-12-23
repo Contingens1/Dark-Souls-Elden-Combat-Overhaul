@@ -37,6 +37,11 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Oddajesz:** czy parowanie jest za łatwe, za trudne czy w sam raz; czy reakcja Kaidena pasuje do Twojego ciosu (upadek, klękanie, wstawanie);
   czy któregoś ataku nie da się sparować.
 
+### 28. Zawieszenie przy namierzeniu
+- **Uruchom:** `GRACZ\uruchom\normal.bat`, dowolny przeciwnik, który chodzi wokół Ciebie (np. Kaiden: `M`, Firelink Altar).
+- Namierz go i przez 2-3 minuty rób dużo przewrotów w tył i w bok, cały czas trzymając kierunek. Czasem namierz go dopiero, gdy masz go za plecami, i od razu ruszaj.
+- **Oddajesz:** czy postać choć raz stanęła mimo trzymanego kierunku (wtedy F8 od razu), i czy obrót do celu na początku ruchu wygląda dobrze.
+
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
 - **Uruchom:** `GRACZ\uruchom\demon_prince_para.bat`. Pierwszą fazę skróci zabijanie jednym ciosem (**Ctrl+Alt+4**, potem wyłącz tym samym).
