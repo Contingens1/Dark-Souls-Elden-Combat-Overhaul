@@ -12,6 +12,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 30 | **Blok tarczą w biegu i sprincie** | 5 min | teraz |
 | 31 | **Przewrót przy namierzeniu jak w Elden Ringu** | 5 min | teraz |
 | 32 | **Własne ognisko** | 5 min | teraz |
+| 33 | **Bossowie: uczciwe fale, szybsze tempo** | 20 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
 | 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | gdy efekty pierwszej fazy będą gotowe (wątek Demon Prince'a) |
 | 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
@@ -69,6 +70,14 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Uruchom:** `GRACZ\uruchom\ognisko_proba.bat` (zwykła gra z jednym dodanym ogniskiem; `normal.bat` bez zmian).
 - **Zrób:** `M`, Undead Parish. Drugie ognisko stoi 4 m dalej, przy schodach w górę. Rozpal je, odpocznij, zgiń gdzieś w pobliżu.
 - **Oddajesz:** czy zachowuje się jak zwykłe ognisko i przy których bossach chcesz takie mieć.
+
+### 33. Bossowie z podstawki: uczciwe fale, szybsze tempo (próba, do decyzji)
+- **Uruchom:** `GRACZ\uruchom\bossy_proba.bat` (zwykła gra ze zmienionymi bossami; `normal.bat` bez zmian). Zwykła postać, szybki albo średni przewrót.
+- **Ornstein i Smough, druga faza (najważniejsze):** gdy zostaje sam Smough albo sam wielki Ornstein, czekaj na wyskok i siad. Zamiast stojącej kuli rozchodzi się po ziemi fala piorunów. Przeturlaj się, gdy do Ciebie dochodzi, w bok, do tyłu i przez nią.
+- **Tempo:** obaj są w drugiej fazie o 15% szybsi, częściej łączą ciosy i mniej spacerują. Wielki Ornstein nie powtarza w kółko tego samego siadu.
+- **Quelaag (`M`, Quelaag's Domain):** jej wybuch ognia trafia raz, w chwili błysku. Jeden przewrót na błysk powinien wystarczyć.
+- **Przy okazji, jeśli trafisz:** Zbłąkany demon, Czterej królowie, Motyl, Stonoga i Artorias mają tak samo skrócone wybuchy.
+- **Oddajesz:** czy fala wygląda dobrze i czy da się ją przeturlać; czy tempo jest za duże, dobre czy za małe (osobno Smough, Ornstein, Quelaag).
 
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
