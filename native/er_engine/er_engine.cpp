@@ -359,6 +359,7 @@ static bool g_inInputHandler = false;   // the game's input handler runs (InputD
 // ER's window opens (LandInputQueueTick). Before, the DLL only cleared the requests up to its own times (the roll's was a
 // guess, 1.42 s against ER's 1.20 s for the great axe) and the handler saw no stick direction: an early press was lost.
 static bool g_landInputQueue = true;
+static bool g_airAtkPressR2 = false;     // the newest attack press was R2 (input flag +0x89), not R1 (+0x84 / +0x8B)
 static bool g_landRollRaised = false;    // this frame's roll request comes from the queue, not from a key
 static void LandInputQueueTick(BYTE* ctx, float dt);
 static float g_axis[2] = {};           // ostatnie osie ruchu (hook 0x1A3700/0x1A3750)
@@ -3780,6 +3781,11 @@ static int AirAttackSubstitute(void* ctx, int anim, int layer, int a6) {
         case 4000: case 4001: case 4002: case 4500: case 4900: to = 4700; break;
         case 3300: case 3310: to = 3710; break;
         case 4300: case 4310: to = 4710; break;
+        // Weapon requirements not met: DSR asks for GG3030 (one hand) / GG4030 for R1 and R2 alike. Its hit comes at 0.9-1.5 s,
+        // but the game ends the attack at the touchdown (0.61-0.72 s), so it never hit (2026-12-23). ER has no attack of its
+        // own for this case (c0000 HKS: IsAbilityInsufficient is used for weapon skills only).
+        case 3030: to = g_airAtkPressR2 ? 3710 : 3700; break;
+        case 4030: to = g_airAtkPressR2 ? 4710 : 4700; break;
         default: return anim;
     }
     // Wiersz tabeli: wlasna grupa; dla grupy specjalnej - grupa broni z sp_atk_group_table.h (0 = ten atak nie mialby
@@ -3840,6 +3846,7 @@ static void AirAttackBuffer(BYTE* ctx) {
     BYTE r1 = ctx[0x89], r2 = ctx[0x8B];
     bool e1 = r1 && !prev1, e2 = r2 && !prev2;
     prev1 = r1; prev2 = r2;
+    if (e1) g_airAtkPressR2 = true; else if (e2) g_airAtkPressR2 = false;
     if (!g_landInputQueue && g_airAtkState == kAtkLand && g_airAtkRow) {  // old guard: attacks at ER times, roll = a guessed mean
         float ms = AirAttackLandMs();
         if (ms < g_airAtkRow->landAtkMs) { ctx[0x84] = 0; ctx[0x8B] = 0; ctx[0x89] = 0; }

@@ -6,15 +6,16 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 ## 27. Kaiden: parowanie, riposta, cios w plecy (2026-12-23)
 - Paczka `dist\mods\pary_kaiden` (`files` przed `files_porty`), budowa: `python -B tools\porty\kaiden\kaiden_parry.py` (Blender). Po teście: wpięcie w łańcuch portów.
 - W logu: PlayAnim `a3=2100` (sparowany), `2510` / `2511` (riposta / śmierć), `2500` / `2501` (cios w plecy / śmierć). Automat: `work\log_tools\auto_parry.py`.
-- Bez próby w grze: ataki 3005, 3008, 3010, 3013; Hornet Ring (wiersze 114050, 124050).
+- Bez próby w grze: ataki 3005, 3008, 3010; Hornet Ring (wiersze 114050, 124050).
 
 ## 26. Skok na schody, ataki z wyskoku, przewrót po lądowaniu (2026-12-23)
 - Tło: W-126, W-127, W-128 (gałąź `wip/ladowanie`, `6fdeef1`, `3fbfbb8`). Przełączniki w `er_engine.ini`: `[Jump] GroundFollow`, `LandInputQueue`
   (wersja dev czyta je przy każdym skoku, bez restartu).
 - W logu: `jump ground follow: 1, land input queue: 1`; `jump attack landing: roll pressed at N ms of the clip, waits`, potem `comes out at N ms`
   (topór 1200, katana 900, pałka 1033); przy toporze `landing 323702 started` w chwili przyziemienia. Brak `pressed` = klawisz przed `landInputMs`.
-- Test własny: R1 we wszystkich 15 grupach, R2 w 23, 27, 32, 33, 35, 36, 38 (`work\log_tools\weapon_sweep.py`). Bez próby: R2 w 20, 25, 26, 28, 29, 30, 42, 43.
-- Broń, na którą postać ma za mało siły, daje w skoku atak GG3030 z DSR (bez lądowania ER): to nie błąd testu.
+- Test własny: R1 i R2 jedną ręką we wszystkich 15 grupach broni (`work\log_tools\weapon_sweep.py`), oburącz tylko grupa 32 (R1).
+- Za ciężka broń (× na ikonie): żądanie GG3030 / GG4030, atak i lądowanie z ER, obrażenia śladowe z samej gry (kamienny topór 2 jedną ręką, 196 oburącz).
+- Znane braki: bicze (grupa 43) nie rozwijają się w skoku, bo model bicza nie ma animacji dla numerów ER; silny atak kosą w skoku nie trafia.
 
 ## 25. Przeskok stóp: same skoki (2026-12-19, zastępuje 1zh)
 - Tło: W-111 (`work\analizy\przeskok_nog\reports\przyczyna_1zh.md`). Analiza: `jumps_1zh.py`, `f8_context_1zh.py` (ten folder) na nowej sesji.

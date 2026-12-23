@@ -26,7 +26,9 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
   normalnym lądowaniem z toporem?
 - **Przewrót:** katana i topór, po 3 razy: atak z wyskoku, a zaraz po dotknięciu ziemi jedno krótkie wciśnięcie uniku. Postać ma sama
   przejść w przewrót, gdy skończy się podnosić (topór ok. pół sekundy po lądowaniu, katana wcześniej). Tak samo z drugim atakiem.
-- **Oddajesz:** przy każdym z trzech punktów „dobrze” albo co jest nie tak; jeśli coś jest źle, F8 zaraz po tym.
+- **Za ciężka broń** (czerwony × na ikonie, np. Wielki młot demona jedną ręką): 2-3 ataki z wyskoku. Zamach ma być pełny, obrażenia prawie zerowe.
+- Biczy na razie nie oceniaj: w skoku się nie rozwijają, to znany błąd.
+- **Oddajesz:** przy każdym z czterech punktów „dobrze” albo co jest nie tak; jeśli coś jest źle, F8 zaraz po tym.
 
 ### 27. Kaiden: parowanie, riposta, cios w plecy
 - **Uruchom:** `GRACZ\uruchom\kaiden_pary.bat`. W grze `M`, ostatnia pozycja listy (Firelink Altar), `Enter`; Kaiden stoi na schodach przed mgłą Gwyna.
