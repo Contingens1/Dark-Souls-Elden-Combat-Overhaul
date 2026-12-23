@@ -996,6 +996,8 @@ static float g_jumpReleaseKeep = 0.4f;  // [Jump] ReleaseKeep: share of a run / 
 // the ground at ~0.12 s and peaked at ~1.38 m. On: the vertical speed stays 0 while the summed clip root y is below
 // 0, at the crossing only the surplus goes through (see JumpClipFallBrake).
 static bool g_jumpTakeoffDip = true;
+static bool g_jumpGroundFollow = true;  // [Jump] GroundFollow (JumpGroundFollow)
+static char g_iniFile[MAX_PATH] = {};   // dev build: [Jump] GroundFollow is read again at every jump (A/B in one session)
 
 // [Bosses] two-phase bosses (see BossPhasesTick): phase 1 ends at HP 0, the DLL keeps the boss alive until the
 // transition animations of its package have played.
@@ -1182,6 +1184,9 @@ static void LoadConfigIni() {
         g_jumpReleaseKeep = (keep < 0 || keep > 100 ? 40 : keep) / 100.f;
     }
     g_jumpTakeoffDip = GetPrivateProfileIntA("Jump", "TakeoffDip", 1, iniPath) != 0;
+    g_jumpGroundFollow = GetPrivateProfileIntA("Jump", "GroundFollow", 1, iniPath) != 0;
+    if (kDiag) strcpy_s(g_iniFile, iniPath);
+    Log("config: [Jump] GroundFollow=%d", g_jumpGroundFollow ? 1 : 0);
     g_jumpFallCurve = GetPrivateProfileIntA("Jump", "FallCurve", 1, iniPath) != 0;
     Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 FallCurve=%d ReleaseBrake=%d ms ReleaseKeep=%.0f%% TakeoffDip=%d LockOnDirections=%d%s",
         g_jumpAirModeOn ? 1 : 0, g_jumpFallG, g_jumpFallCurve ? 1 : 0, g_jumpReleaseMs, g_jumpReleaseKeep * 100.f,
@@ -3212,6 +3217,7 @@ struct JumpWallState {
     int mode = 0;          // 0 free, 1 along a wall (n), 2 corner
     float pos[3] = {};     // position before the previous step
     float sent[2] = {};    // horizontal velocity sent for the previous step
+    float sentVy = 0.f;    // vertical velocity sent with it
     float dt = 0.f;        // previous step's dt
     float n[2] = {};       // horizontal direction into the wall
 };
@@ -3296,7 +3302,11 @@ static void AirControlOnPlayAnim(int anim, int layer) {
         if (g_jumpAirHooked) {
             g_jumpAir = true;
             g_jumpAirAt = GetTickCount();
-            if (kDiag) Log("[%7lu ms] jump air mode: on (anim %d, y %.2f)", g_jumpAirAt - g_t0, anim, g_airY0);
+            if (kDiag) {
+                g_jumpGroundFollow = GetPrivateProfileIntA("Jump", "GroundFollow", 1, g_iniFile) != 0;
+                Log("[%7lu ms] jump air mode: on (anim %d, y %.2f)", g_jumpAirAt - g_t0, anim, g_airY0);
+                Log("[%7lu ms] jump ground follow: %d", g_jumpAirAt - g_t0, g_jumpGroundFollow ? 1 : 0);
+            }
         }
     } else {
         AirMomentumOnOtherAnim();  // koniec animacji skoku albo inna akcja (atak z wyskoku)
@@ -5789,6 +5799,53 @@ static void __fastcall ChrPhysStepDetour(BYTE* posData, float dt) {
 using ChrVelFn = float*(__fastcall*)(BYTE* posData, float* out, void* a3, void* a4);
 static ChrVelFn g_origChrVel = nullptr;
 
+// --- Ground under the jump clip in air mode ([Jump] GroundFollow, W-126, 2026-12-23) ---------------------------------
+// A sprint jump up a flight of stairs meets them long before the clip lets it land (0.64 s; Elden Ring the same: the
+// landing waits for SpEffect 98 at 0.633 s of 202020). Until then the air integration moves the character with plain
+// Havok contacts, and the clip's vertical speed, which goes down after the apex, was pressed into the slope: the
+// contact plane turns it into a push back down the stairs. Player log 23.12 (30 deg stairs): 7.0 -> 3.1 m/s in 0.25 s,
+// then the landing clip at 7.4 m/s = "slows down, then speeds up". The game's ground walker has no such loss (it moves
+// along the floor), so while the character touches a floor the velocity follows the floor instead of going into it.
+// The contacts are the proxy's own manifold after the previous step: hkpCharacterProxy +0x20 = hkArray of hkpRootCdPoint
+// (0x40 B each, normal at +0x10, pointing to the character), the array the 0x29E500 callback gets (underside_contact.h).
+constexpr float kJumpFloorNy = 0.64f;  // floor up to 50 deg (a guess between the stairs, 30 deg, and walls)
+
+// The flattest floor contact of the proxy; false = none.
+static bool JumpFloorContact(const BYTE* proxy, float* n) {
+    auto points = *reinterpret_cast<BYTE* const*>(proxy + 0x20);
+    const int count = *reinterpret_cast<const int*>(proxy + 0x28);
+    if (reinterpret_cast<ULONG_PTR>(points) < 0x10000 || count <= 0 || count > 256) return false;
+    float best = kJumpFloorNy;
+    bool found = false;
+    for (int i = 0; i < count; ++i) {
+        auto c = reinterpret_cast<const float*>(points + i * 0x40 + 0x10);
+        const float len2 = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
+        if (!(len2 > 0.98f && len2 < 1.02f) || c[1] < best) continue;  // layout guard, then the flattest
+        best = c[1];
+        n[0] = c[0]; n[1] = c[1]; n[2] = c[2];
+        found = true;
+    }
+    return found;
+}
+
+// Vertical speed that keeps v on the floor instead of into it; true when it was changed.
+static bool JumpGroundFollow(const BYTE* proxy, float* v) {
+    float n[3];
+    if (!g_jumpGroundFollow || !JumpFloorContact(proxy, n)) return false;
+    if (v[0] * n[0] + v[1] * n[1] + v[2] * n[2] >= 0.f) return false;  // moving away from it
+    const float was = v[1];
+    v[1] = -(v[0] * n[0] + v[2] * n[2]) / n[1];
+    if (kDiag) {
+        static DWORD jump = 0;
+        static int lines = 0;
+        if (jump != g_jumpAirAt) { jump = g_jumpAirAt; lines = 0; }
+        if (lines++ < 40)
+            Log("[%7lu ms] jump ground: +%lu ms floor n %.2f %.2f %.2f, vy %.2f -> %.2f", GetTickCount() - g_t0,
+                GetTickCount() - g_jumpAirAt, n[0], n[1], n[2], was, v[1]);
+    }
+    return true;
+}
+
 // Air mode wall descent (see g_jw): runs after the game set this step's root-motion velocity on the proxy.
 static void JumpWallDescent(BYTE* posData, float* out) {
     JumpWallState& s = g_jw;
@@ -5814,7 +5871,14 @@ static void JumpWallDescent(BYTE* posData, float* out) {
         if (s.have && s.dt > 0.f && s.dt < 0.2f && t >= kJumpWallFromMs && s.mode < 2) {
             float ax = (pos[0] - s.pos[0]) / s.dt, az = (pos[2] - s.pos[2]) / s.dt;
             float sent = sqrtf(s.sent[0] * s.sent[0] + s.sent[1] * s.sent[1]);
-            float lx = s.sent[0] - ax, lz = s.sent[1] - az;
+            // what a floor met in that step leaves of the horizontal speed is not lost against a wall (W-126: stairs met
+            // at vy -1.4 were judged a wall, 7.0 -> 1.3 m/s for two steps)
+            float ex = s.sent[0], ez = s.sent[1], fn[3];
+            if (g_jumpGroundFollow && JumpFloorContact(proxy, fn)) {
+                float into = ex * fn[0] + s.sentVy * fn[1] + ez * fn[2];
+                if (into < 0.f) { ex -= into * fn[0]; ez -= into * fn[2]; }
+            }
+            float lx = ex - ax, lz = ez - az;
             float loss = sqrtf(lx * lx + lz * lz);
             bool along = lx * s.sent[0] + lz * s.sent[1] >= 0.3f * loss * sent;  // lost along the push, not drift
             if (sent >= kJumpWallMinSpeed && loss >= kJumpWallMinLoss && loss >= kJumpWallLoss * sent && along) {
@@ -5841,6 +5905,7 @@ static void JumpWallDescent(BYTE* posData, float* out) {
         if (s.mode && out) { out[0] = v[0]; out[2] = v[2]; }
         s.sent[0] = v[0];
         s.sent[1] = v[2];
+        s.sentVy = v[1];
         s.pos[0] = pos[0]; s.pos[1] = pos[1]; s.pos[2] = pos[2];
         s.dt = g_jumpAirDt;
         s.have = true;
@@ -5898,6 +5963,7 @@ static void JumpClipFallBrake(BYTE* posData, float* out) {
                 if (out) out[1] = v[1];
             }
         }
+        if (g_jumpAir && JumpGroundFollow(proxy, v) && out) out[1] = v[1];
         g_jf.clk += dt;
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }

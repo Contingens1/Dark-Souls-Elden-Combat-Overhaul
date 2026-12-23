@@ -611,6 +611,7 @@ static void PosSave() {
 }
 
 static void PosTeleport() {
+    PosFileLoad();  // the file may have been edited since (scripted tests); SavePosition writes it too
     BYTE* pl = Player();
     BYTE* map = pl ? MapData(pl) : nullptr;
     if (!map) { Fail(L"Powrót: brak postaci", "teleport: no player"); return; }
