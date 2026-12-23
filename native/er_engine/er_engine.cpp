@@ -420,9 +420,25 @@ static float g_omniActiveYaw = 0.0f;
 static float g_omniHoldElapsed = 0.0f;
 constexpr DWORD kOmniQueuedMaxMs = 4500; // a queued roll may wait this long (longest knockdown: roll from 3.0 s)
 constexpr float kOmniHoldSec = 0.50f;   // covers 0..0.07s pre-JT7 gap + roll travel, ends before ~0.56s cancel window
-// After the yaw hold of a locked-on omni roll the character turns back to the lock-on target (W-70). The constant
-// speed is a GUESS, not ER data (player 6d: right for short turns, unnatural after a backward roll); the ER profile is
-// to be measured (ZLECENIE_ZWROT_PO_PRZEWROCIE_2026-12-07.md) before it is tuned. Left
+// [Roll] DirectionalRolls (W-137, 2026-12-23): Elden Ring's locked-on roll. The clip is picked by the stick's angle from
+// the line to the target (behaviour variables RollingAngleThreshold*: front within 65 deg, back over 115, else left /
+// right) and the body is turned to the target plus the rest of the angle (c0000.hks: act 2019 TurnToLockonTargetImmediately),
+// so it travels exactly along the stick and the back / side clips themselves bring the character round to the target. The
+// overweight roll has the 45 / 135 deg quadrants and no rest angle there. The facing is free again at ER's end of JT7;
+// the rest (65 deg at most) goes back at 360 deg/s when the roll went over 90 deg off the target (SetRollingTurnCondition),
+// else at 240 (TAE 224 of the heavy rolls 27120-27127, 0.67-1.20 s; the light and medium ones have no such event and the
+// player's default rate is not known here). 0 = the front clip turned to the stick for every direction, as up to 0.5.9.
+static bool g_omniDirOn = true;
+static int g_omniClipFrom = -1, g_omniClipTo = -1;  // the game's roll clip -> the played one (layers 7 and 23)
+static float g_omniHoldSec = 0.50f;      // yaw hold of the running roll
+static float g_omniDirRate = 0.f;        // deg/s of the turn after a directional roll, 0 = not one
+constexpr float kRollFrontDeg = 65.f, kRollBackDeg = 115.f;            // ER, light / medium / heavy
+constexpr float kRollOverFrontDeg = 45.f, kRollOverBackDeg = 135.f;    // ER, overweight
+constexpr float kRollJt7End = 0.70f, kRollJt7EndHeavy = 0.67f, kRollJt7EndOver = 3.23f;  // s, ER TAE of 27100-27117 / 27120-27127 / 27130-27137
+constexpr float kRollTurnFar = 360.f, kRollTurnNear = 240.f;           // deg/s, see above
+// With DirectionalRolls=0: after the yaw hold of a locked-on omni roll the character turns back to the lock-on target
+// (W-70). The constant speed is a GUESS, not ER data (player 6d: right for short turns, unnatural after a backward roll).
+// Left
 // facing away, the game's own turn-in-place (FUN_14039fcc0, ~0.35 s after the roll) starts, and its end clears the
 // move flag ActionCtrl+0x1DC 0x100000 for good (the boss-fight hang, test 6: 9/9; with [Original] LockOnRoll=1: 0).
 static float g_omniFaceDps = 720.0f;     // [Roll] LockOnRollFaceTarget deg/s, 0 = off
@@ -928,16 +944,48 @@ static void OmniRollPostInput(BYTE* ctx, float dt, void* p3) {
     }
 }
 
-static void OmniRollOnPlayAnim(void* ctx, int anim, int layer, int a6) {
+// At a locked-on roll's start: ER's clip for the stick's direction and the facing it is played with. False = no
+// directional clip (Dark Wood Grain Ring 735) or no line to the target.
+static bool RollDirection(int anim, float stick, int* clip, float* facing) {
+    float target = 0.f;
+    if (!g_omniDirOn || anim == 735 || !LockTargetYaw(g_omniP3, &target)) return false;
+    const bool over = anim == 730;
+    const float rel = WrapPi(stick - target) * 57.29578f, a = fabsf(rel);
+    int dir = 0;
+    if (a > (over ? kRollOverBackDeg : kRollBackDeg)) dir = 1;
+    else if (a > (over ? kRollOverFrontDeg : kRollFrontDeg)) dir = rel > 0.f ? 3 : 2;
+    *clip = anim + dir;
+    *facing = over ? target : WrapPi(stick - JumpDirAngle(dir));
+    g_omniHoldSec = over ? kRollJt7EndOver : anim == 720 ? kRollJt7EndHeavy : kRollJt7End;
+    g_omniDirRate = a > 90.f ? kRollTurnFar : kRollTurnNear;
+    if (kDiag)
+        Log("[%7lu ms] omniroll: direction %d, stick %.0f deg from the target, facing %.0f deg off it", GetTickCount() - g_t0,
+            dir, rel, WrapPi(*facing - target) * 57.29578f);
+    return true;
+}
+
+static void OmniFaceStart() {
+    g_omniActive = false;
+    const float rate = g_omniDirRate > 0.f ? g_omniDirRate : g_omniFaceDps;
+    if (rate <= 0.f || !LockTargetChr(g_omniP3)) return;
+    g_omniFaceTurn = true;
+    g_omniFaceRate = rate;
+    g_omniFaceElapsed = 0.0f;
+    if (kDiag) Log("[%7lu ms] omniroll: yaw hold over, turning to the lock-on target", GetTickCount() - g_t0);
+}
+
+// Returns the clip to play (see RollDirection).
+static int OmniRollOnPlayAnim(void* ctx, int anim, int layer, int a6) {
     bool isPlayer = (g_playerAnimCtx && ctx == g_playerAnimCtx) || (!g_playerAnimCtx && ctx == g_rollCtx);
-    if (layer != 7) return;
+    if (layer == 23 && isPlayer && anim >= 0 && anim == g_omniClipFrom) return g_omniClipTo;
+    if (layer != 7) return anim;
     if (IsForwardRollAnim(anim) && (!g_playerAnimCtx || ctx == g_playerAnimCtx)) {
         g_rollCtx = ctx;
         g_rollA6 = a6;
         isPlayer = true;
     }
-    if (!isPlayer) return;
-    if (anim >= 0) g_omniFaceTurn = false;  // a new roll or another action ends the turn to the target; -1 (roll end) not
+    if (!isPlayer) return anim;
+    if (anim >= 0) { g_omniFaceTurn = false; g_omniClipFrom = -1; }  // a new roll or another action ends the turn to the target; -1 (roll end) not
     if (IsForwardRollAnim(anim)) {
         DWORD now = GetTickCount();
         DWORD age = now - g_omniArmedAt;
@@ -953,19 +1001,27 @@ static void OmniRollOnPlayAnim(void* ctx, int anim, int layer, int a6) {
             g_omniActive = true;
             g_omniActiveYaw = yaw;
             g_omniHoldElapsed = 0.0f;
+            g_omniHoldSec = kOmniHoldSec;
+            g_omniDirRate = 0.f;
             AttackFaceOnRollStart();  // reads the pre-roll yaw, so before the roll yaw is applied
+            int clip = anim;
+            if (RollDirection(anim, yaw, &clip, &g_omniActiveYaw)) { g_omniClipFrom = anim; g_omniClipTo = clip; }
             OmniApplyYawNow(g_omniActiveYaw);
             if (kDiag)
                 Log("[%7lu ms] omniroll: commit anim=%d yaw=%.3f rad%s", now - g_t0, anim, g_omniActiveYaw,
                     queued ? " (queued roll)" : "");
             if (kDiag && queued) Log("[%7lu ms] omniroll: queued roll started %lu ms after the request", now - g_t0, age);
+            return clip;
         } else {
             g_omniActive = false;
         }
+    } else if (anim == -1 && g_omniActive && g_omniDirRate > 0.f) {
+        OmniFaceStart();  // movement ends the clip close to JT7's end: the rest of the angle still goes back
     } else {
         // Note: on chained roll (710 -> -1 -> 710), -1 clears g_omniActive while preserving g_omniArmed for the next call
         g_omniActive = false;
     }
+    return anim;
 }
 
 static bool g_freeStaminaOn = true;  // [Stamina] FreeOutOfCombat (see FreeStaminaTick)
@@ -1080,6 +1136,7 @@ static void LoadConfigIni() {
     g_omniRollOn = GetPrivateProfileIntA("Roll", "OmniRoll", 1, iniPath) != 0;
     g_omniFaceDps = static_cast<float>(GetPrivateProfileIntA("Roll", "LockOnRollFaceTarget", 720, iniPath));
     if (g_omniFaceDps < 0.0f) g_omniFaceDps = 0.0f;
+    g_omniDirOn = GetPrivateProfileIntA("Roll", "DirectionalRolls", 1, iniPath) != 0;
     g_rollBufferOn = GetPrivateProfileIntA("Roll", "RollBuffer", 1, iniPath) != 0;
     g_lockSprintOn = GetPrivateProfileIntA("Roll", "LockOnSprint", 1, iniPath) != 0;
     g_freeStaminaOn = GetPrivateProfileIntA("Stamina", "FreeOutOfCombat", 1, iniPath) != 0;
@@ -1176,7 +1233,7 @@ static void LoadConfigIni() {
         g_landRunStartSec, g_landDashStartSec, g_landRunHoldMs, g_landDashHoldMs, g_landRunBlendInSec, g_landRunBlendOutSec);
     Log("config: AttackFaceTarget=%d LockOnSprintFree=%d", g_attackFaceOn ? 1 : 0, g_lockSprintFreeOn ? 1 : 0);
     Log("config: LockTurnLoop=%d", g_lockTurnLoopFix ? 1 : 0);
-    Log("config: OmniRoll=%d RollBuffer=%d LockOnSprint=%d FreeOutOfCombat=%d HitCancelsItem=%d (%s)", g_omniRollOn ? 1 : 0,
+    Log("config: OmniRoll=%d DirectionalRolls=%d RollBuffer=%d LockOnSprint=%d FreeOutOfCombat=%d HitCancelsItem=%d (%s)", g_omniRollOn ? 1 : 0, g_omniDirOn ? 1 : 0,
         g_rollBufferOn ? 1 : 0, g_lockSprintOn ? 1 : 0, g_freeStaminaOn ? 1 : 0, g_itemHitCancelOn ? 1 : 0, iniPath);
     g_jumpWallClip = GetPrivateProfileIntA("Jump", "WallClip", 0, iniPath) != 0;
     g_jumpAirModeOn = GetPrivateProfileIntA("Jump", "AirMode", 1, iniPath) != 0;
@@ -3066,7 +3123,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         if (AirAttackKeepLanding(a3, a4)) keepLanding = true;
         else a3 = AirAttackSubstitute(ctx, a3, a4, a6);
     }
-    OmniRollOnPlayAnim(ctx, a3, a4, a6);
+    a3 = OmniRollOnPlayAnim(ctx, a3, a4, a6);
     if (!g_origAtkSpeed && isPlayer) AttackSpeedOnPlayAnim(a3, a4);
     if (kDiag && g_lockSprintFreeOn && a4 == 8 && (g_lsState != kLsIdle || (g_lsIdleAt && GetTickCount() - g_lsIdleAt < 1500)))
         Log("[%7lu ms] lock-on sprint: locomotion clip %d (%s)", GetTickCount() - g_t0, a3, LsName(g_lsState));
@@ -5664,15 +5721,7 @@ static void __fastcall ChrPhysStepDetour(BYTE* posData, float dt) {
             *reinterpret_cast<float*>(posData + 0x144) = 0.0f;
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
         if (dt > 0.0f && dt < 0.2f) g_omniHoldElapsed += dt;
-        if (g_omniHoldElapsed >= kOmniHoldSec) {
-            g_omniActive = false;
-            if (g_omniFaceDps > 0.0f && LockTargetChr(g_omniP3)) {
-                g_omniFaceTurn = true;
-                g_omniFaceRate = g_omniFaceDps;
-                g_omniFaceElapsed = 0.0f;
-                if (kDiag) Log("[%7lu ms] omniroll: yaw hold over, turning to the lock-on target", GetTickCount() - g_t0);
-            }
-        }
+        if (g_omniHoldElapsed >= g_omniHoldSec) OmniFaceStart();
     }
 }
 

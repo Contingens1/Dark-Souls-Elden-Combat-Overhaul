@@ -3,6 +3,11 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 31. Przewrót przy namierzeniu jak w ER (2026-12-23, W-137)
+- Log: `omniroll: direction N, stick X deg from the target, facing Y deg off it` (0 przód, 1 tył, 2 lewo, 3 prawo; |Y| najwyżej 65), po przewrocie `face target reached`. `L7 anim=700` w logu to jeszcze prośba gry, podmiana na 701-703 jest po tej linii.
+- Test własny: `work\log_tools\roll_dir_cases.py [OUT.jpg] S A+h SA+h S+s ...` (kierunek lotu, odległość, zwrot co 0,1 s, zdjęcia). Lekki, średni i ciężki sprawdzone; za ciężka postać (730) nie.
+- Prędkość końcowego zwrotu: 360°/s (skrypt ER, gdy przewrót szedł ponad 90° od celu), inaczej 240 (zdarzenie 224 ciężkich przewrotów ER; dla lekkich i średnich ER bierze domyślną, nieznaną). W praktyce kończy go sama gra w 0,1-0,2 s.
+
 ## 30. Blok tarczą w biegu i sprincie (2026-12-23)
 - `tools\upper_root_upright.py` zmienia `c0000_a00_lo`, `c0000_a0x`, `c0000_a1x` (135 klipów `050x`, `055x`, `056x`, `0510`, `0760`, `0770`): pochylenie z `Upper_Root` na `Spine`. DLL bez zmian.
 - W sprincie z tarczą tułów 36° (było 72°), w biegu 14° (było 31°), jak w oryginalnych klipach. Chód bez zmian (nadmiar 5-17° zostaje).
