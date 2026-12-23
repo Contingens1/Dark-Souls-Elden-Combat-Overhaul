@@ -179,8 +179,17 @@ def main() -> int:
     from soulstruct.base.ai.luainfo import LuaInfo  # type: ignore
     from soulstruct.containers import Binder  # type: ignore
 
-    for rel in (r"map\MapStudio\m18_00_00_00.msb", r"script\m18_00_00_00.luabnd.dcx", r"chr\c4050.chrbnd.dcx", r"chr\c4050.anibnd.dcx"):
+    for rel in (r"map\MapStudio\m18_00_00_00.msb", r"chr\c4050.chrbnd.dcx", r"chr\c4050.anibnd.dcx"):
         chk(sha(st / rel) == sha(kai / rel), f"Kaiden file unchanged: {rel}")
+    # The chain adds GOAL_Kaiden405000_Battle to his script (apply_goal_constants.py): the code must be the fixed source, the
+    # debug info may differ (it holds the build path); every other entry stays as in the Kaiden stage.
+    from apply_goal_constants import SCRIPTS as GOAL_SCRIPTS, compile_lua, decompile_lua, fixed_source
+    rel = r"script\m18_00_00_00.luabnd.dcx"
+    got, base = ({str(e.name).lower(): bytes(e.data) for e in Binder.from_path(p / rel).entries} for p in (st, kai))
+    lua, src_path = GOAL_SCRIPTS["c4050"]
+    want = compile_lua(fixed_source(lua, src_path.read_text(encoding="utf-8"))[1], lua, x64=True)
+    chk(set(got) == set(base) and all(got[k] == base[k] for k in base if k != lua)
+        and decompile_lua(got[lua], lua) == decompile_lua(want, lua), f"Kaiden script = the stage + its goal constant: {rel}")
 
     gp = read_binder(sf.BND3, str(st / r"param\GameParam\GameParam.parambnd.dcx"))
     _, npc = open_param(sf, gp, "NpcParam", "NpcParam")
@@ -209,6 +218,9 @@ def main() -> int:
             for rid in (25810, 125810)) and not any(r.get("DefChrId") == "5810" and r.get("defAnimId") == "2500"
                                                      for r in thr_rows.values()),
         "Ordovis riposte rows 25810 / 125810 (DefChrId 5810, victim 2510) survive the chain; no backstab row, as in ER")
+    chk(all(thr_rows.get(rid, {}).get("DefChrId") == "4050" and thr_rows.get(rid, {}).get("defAnimId") == anim
+            for rid, anim in ((14050, "2500"), (114050, "2500"), (24050, "2510"), (124050, "2510"))),
+        "Kaiden backstab 14050 / 114050 and riposte 24050 / 124050 rows (DefChrId 4050) survive the chain")
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
     chk(all(rid in atk_rows for rid in range(316000, 316012)), "c3160: all 12 v1 AtkParam_Npc rows (316000..316011) present")

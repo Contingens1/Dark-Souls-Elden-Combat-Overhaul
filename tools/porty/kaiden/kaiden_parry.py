@@ -4,12 +4,10 @@ ER c4050: every attack the port uses has a parry window; ThrowParam has a ripost
 (11405000, victim 11000). The DS1 victim slots keep the Black Knight TAE (its throw-death moments 3.33 s / 4.67 s equal ER's);
 only the moment the victim gets control back is taken from ER.
 
-  python -B tools\\porty\\kaiden\\kaiden_parry.py     builds the test pack dist\\mods\\pary_kaiden (files_porty is only read)
+Used by build_kaiden_stage.py (anibnd) and apply_kaiden_gameparam.py (ThrowParam); no command line of its own.
 """
 from __future__ import annotations
 
-import json
-import shutil
 import struct
 import subprocess
 import sys
@@ -17,6 +15,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
+ER_CHR = Path(r"C:\Users\nemos\workspace\nuxe\chr")  # unpacked ER, as NUXE_CHR of build_c4050_binders.py
+sys.path[:0] = [str(REPO / "tools"), str(REPO / "tools/porty"), str(REPO / "tools/porty/ordovis")]
 
 # DS1 slot -> ER c4050 clip: parried stagger, backstab victim / death, riposte victim / death (ER TAE 8500, 11000, 11001, 11010, 11011).
 PARRY_CLIPS = {2100: "a000_008500", 2500: "a000_011000", 2501: "a000_011001", 2510: "a000_011010", 2511: "a000_011011"}
@@ -37,14 +37,23 @@ THROW_CHR = 4050
 BLENDER = Path(r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe")
 
 
-def convert_clips(anibnd: Path, out: Path, log: Path, blender: Path = BLENDER) -> Path:
-    log.parent.mkdir(parents=True, exist_ok=True)
+def parry_clip_dir(anibnd: Path, blender: Path = BLENDER) -> Path:
+    """Converted parry clips, cached under work\\porty\\cache\\kaiden_parry\\<key>; Blender runs only on a cache miss."""
+    from ordovis_parry import _key
+
+    key = _key([*(ER_CHR / f"c4050{s}.anibnd.dcx" for s in ("", "_div00", "_div01")), anibnd, HERE / "kaiden_parry_clips.py", Path(__file__)])
+    out = REPO / "work" / "porty" / "cache" / "kaiden_parry" / key
+    if (out / "manifest.json").is_file():
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    log, tmp = out.with_name(key + ".log"), out.with_name(key + ".tmp")
     cmd = [str(blender), "--background", "--python-exit-code", "1", "--python", str(HERE / "kaiden_parry_clips.py"), "--",
-           "--anibnd", str(anibnd), "--out", str(out)]
+           "--anibnd", str(anibnd), "--out", str(tmp)]
     with log.open("wb") as stream:
         r = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT)
-    if r.returncode or not (out / "manifest.json").is_file():
+    if r.returncode or not (tmp / "manifest.json").is_file():
         raise RuntimeError(f"Blender clip conversion failed ({r.returncode}): {log}")
+    tmp.replace(out)
     return out
 
 
@@ -86,34 +95,17 @@ def apply_victim_release(anibnd: Path) -> dict:
     return report
 
 
-def apply_all(anibnd: Path, gameparam: Path, clip_dir: Path) -> dict:
-    from ordovis_parry import apply_parry_clips, apply_parry_gameparam, apply_parry_tae
+def apply_parry_anibnd(anibnd: Path) -> dict:
+    """Clips, parry windows and victim release on a c4050.anibnd.dcx without them (build_kaiden_stage.py)."""
+    from ordovis_parry import apply_parry_clips, apply_parry_tae
 
+    clip_dir = parry_clip_dir(anibnd)
     return {"clips": apply_parry_clips(anibnd, clip_dir, PARRY_CLIPS), "windows": apply_parry_tae(anibnd, PARRY_WINDOWS),
-            "victim": apply_victim_release(anibnd), "gameparam": apply_parry_gameparam(gameparam, THROW_COPIES, THROW_CHR)}
+            "victim": apply_victim_release(anibnd)}
 
 
-def main() -> int:
-    sys.path[:0] = [str(REPO / "tools"), str(REPO / "tools/porty"), str(REPO / "tools/porty/ordovis")]
-    src = REPO / "dist/mods/bossy_nightreign/files_porty"
-    pack = REPO / "dist/mods/pary_kaiden"
-    ani, gp = pack / "files/chr/c4050.anibnd.dcx", pack / "files/param/GameParam/GameParam.parambnd.dcx"
-    for dst in (ani, gp):
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src / dst.relative_to(pack / "files"), dst)
-    clips = convert_clips(ani, REPO / "work/porty/cache/kaiden_parry", REPO / "work/porty/cache/kaiden_parry.log")
-    print(json.dumps(apply_all(ani, gp, clips), indent=1))
-    # The pack first (Mod Engine 2 takes a file from the first folder that has it), then everything normal.bat loads.
-    base = (REPO / "dist/mods/bossy_nightreign/config_test_all.toml").read_text(encoding="utf-8")
-    base = base[base.index("[modengine]"):].replace('path = "files', 'path = "../bossy_nightreign/files')
-    first = '    { enabled = true, name = "porty_er"'
-    if base.count(first) != 1:
-        raise SystemExit("config_test_all.toml: porty_er line not found")
-    base = base.replace(first, '    { enabled = true, name = "pary_kaiden", path = "files" },\n' + first)
-    (pack / "config.toml").write_text("# Kaiden: parry, riposte, backstab (test pack) + everything from config_test_all.toml\n" + base, encoding="utf-8")
-    print("wrote", pack)
-    return 0
+def apply_throw_rows(gameparam: Path) -> dict:
+    """Riposte and backstab rows on a GameParam without them (apply_kaiden_gameparam.py)."""
+    from ordovis_parry import apply_parry_gameparam
 
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    return apply_parry_gameparam(gameparam, THROW_COPIES, THROW_CHR)

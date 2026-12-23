@@ -1,7 +1,8 @@
 """Idempotent GameParam apply script for c4050 (Kaiden Sellsword).
 
 Copies the Kaiden rows from the finished gemini poc GameParam (--src) into ANY base GameParam (--in):
-  NpcParam 405000, NpcThinkParam 405000, AtkParam_Npc 405000..405014, BehaviorParam 240500100..240500200.
+  NpcParam 405000, NpcThinkParam 405000, AtkParam_Npc 405000..405014, BehaviorParam 240500100..240500200,
+and adds the riposte / backstab rows of kaiden\\kaiden_parry.py (ThrowParam 14050, 24050, 114050, 124050).
 Rules: a row ID missing in the base is added; an identical row is left alone (idempotent); an ID that exists with
 different content aborts with an error (collision). Nothing else in the base is touched.
 """
@@ -13,6 +14,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "kaiden"))
+from kaiden_parry import THROW_CHR, THROW_COPIES, apply_throw_rows  # noqa: E402
 from porty_common import REPO, load_soulsformats, open_param, read_binder, row_cells, to_memory  # noqa: E402
 
 DEFAULT_SRC = REPO / r"gemini\c4050_port\poc_mod\files\param\GameParam\GameParam.parambnd.dcx"
@@ -59,12 +62,17 @@ def apply_gameparam(in_path: Path, out_path: Path, src_path: Path = DEFAULT_SRC)
         bf.Bytes = to_memory(bp.Write())
         report["tables"][pname] = {"rows_total": bp.Rows.Count, "added": len(added), "already_present": len(same)}
 
+    _, tp = open_param(sf, base, "ThrowParam", "ThrowParam")
+    throw = {int(r.ID): str(r["DefChrId"].Value) for r in tp.Rows if int(r.ID) in THROW_COPIES.values()}
+    if throw and throw != {rid: str(THROW_CHR) for rid in THROW_COPIES.values()}:
+        raise CollisionError(f"ThrowParam rows exist in base with different content: {throw}")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_path.with_name(out_path.name + ".tmp")
     base.Write(str(tmp))
     base.Dispose()
     src.Dispose()
     tmp.replace(out_path)
+    report["tables"]["ThrowParam"] = "already present" if throw else apply_throw_rows(out_path)
     return report
 
 
