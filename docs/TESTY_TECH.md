@@ -13,7 +13,8 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
   (wersja dev czyta je przy każdym skoku, bez restartu).
 - W logu: `jump ground follow: 1, land input queue: 1`; `jump attack landing: roll pressed at N ms of the clip, waits`, potem `comes out at N ms`
   (topór 1200, katana 900, pałka 1033); przy toporze `landing 323702 started` w chwili przyziemienia. Brak `pressed` = klawisz przed `landInputMs`.
-- Bez gry, tylko z tabeli: przewrót i atak po lądowaniu w grupach innych niż a32 i a33.
+- Test własny: R1 we wszystkich 15 grupach, R2 w 23, 27, 32, 33, 35, 36, 38 (`work\log_tools\weapon_sweep.py`). Bez próby: R2 w 20, 25, 26, 28, 29, 30, 42, 43.
+- Broń, na którą postać ma za mało siły, daje w skoku atak GG3030 z DSR (bez lądowania ER): to nie błąd testu.
 
 ## 25. Przeskok stóp: same skoki (2026-12-19, zastępuje 1zh)
 - Tło: W-111 (`work\analizy\przeskok_nog\reports\przyczyna_1zh.md`). Analiza: `jumps_1zh.py`, `f8_context_1zh.py` (ten folder) na nowej sesji.
