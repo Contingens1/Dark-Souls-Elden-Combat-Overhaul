@@ -189,7 +189,7 @@ def main() -> int:
             land_hkx = er_hkx(eg, er_id + LAND_OFFSET)
             er_land = next((a for a in er_tae.Animations if int(a.ID) == er_id + LAND_OFFSET), None)
             l_hit = first_hit(list(er_land.Events), ae) if er_land else None
-            row = [full, int(round(e_hit * 1000)), int(round(swing_end * 1000)), 0, 0, 0, 0, 0]
+            row = [full, int(round(e_hit * 1000)), int(round(swing_end * 1000)), 0, 0, 0, 0, 0, 0, 0]
             if land_hkx is None or l_hit is None:
                 print(f"  {g}: {new_id}: brak ladowania {er_id + LAND_OFFSET} w ER - zostaje sam zamach")
             else:
@@ -218,7 +218,8 @@ def main() -> int:
                 settle = settle_ms(int(eg), er_id + LAND_OFFSET) or 0
                 end_ms = max(int(round(max(idle_at, move_at + 0.15) * 1000)), settle)
                 row[3:] = [full + 1, full + 2, end_ms,
-                           int(round((jt_start(er_ev, 4) or move_at) * 1000)), int(round(move_at * 1000))]
+                           int(round((jt_start(er_ev, 4) or move_at) * 1000)), int(round(move_at * 1000)),
+                           int(round((jt_start(er_ev, 26) or move_at) * 1000)), int(round((jt_start(er_ev, 87) or 0.0) * 1000))]
                 print(f"  {g}: {new_id + 1}/{new_id + 2} = ladowanie {land_hkx.name}: trafienie {l_hit:.2f} s, atak od {jt_start(er_ev, 4) or move_at:.2f} s, ruch od {move_at:.2f} s, koniec bez inputu {row[5] / 1000:.2f} s")
             rows.append(tuple(row))
         srt = sorted(list(tae.Animations), key=lambda a: a.ID)
@@ -255,9 +256,10 @@ def main() -> int:
              "// anim = zamach w powietrzu; hitMs = poczatek trafienia; swingEndMs = koniec zamachu;",
              "// landHit / landFollow = ladowanie z trafieniem / bez (0 = brak); landEndMs = koniec ladowania bez inputu.",
              "// landAtkMs / landMoveMs = od kiedy w ladowaniu wolno atakowac / ruszyc (czasy ER; pilnuje ich DLL).",
-             "struct JumpAttackRow { int anim; unsigned hitMs, swingEndMs; int landHit, landFollow; unsigned landEndMs, landAtkMs, landMoveMs; };",
+             "// landRollMs = od kiedy przewrot (ER JT26 Cancel - Dodge); landInputMs = od kiedy ER przyjmuje wcisniecia do kolejki (JT87).",
+             "struct JumpAttackRow { int anim; unsigned hitMs, swingEndMs; int landHit, landFollow; unsigned landEndMs, landAtkMs, landMoveMs, landRollMs, landInputMs; };",
              "static const JumpAttackRow kJumpAttacks[] = {"]
-    lines += ["    {" + ", ".join(str(v) for v in r) + "}," for r in sorted(rows)] + ["    {0, 0, 0, 0, 0, 0, 0, 0},", "};"]
+    lines += ["    {" + ", ".join(str(v) for v in r) + "}," for r in sorted(rows)] + ["    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0},", "};"]
     hdr.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"OK ({len(rows)} atakow z wyskoku) -> {hdr}")
     return 0

@@ -354,6 +354,13 @@ static BYTE* AnimLayerRecord(void* ctx, int layer);  // below (jump attack secti
 static bool AirAttackKeepLanding(int anim, int layer);
 static void AirAttackAfterPlayAnim(int anim, int layer);  // nizej: ladowanie po tym, jak gra konczy atak
 static bool g_airAtkMoveLock = false;   // recovery po ladowaniu ataku z wyskoku: osie ruchu = 0
+static bool g_inInputHandler = false;   // the game's input handler runs (InputDetour)
+// [Jump] LandInputQueue (W-128, 2026-12-23): a roll or attack pressed while a jump attack lands waits and comes out when
+// ER's window opens (LandInputQueueTick). Before, the DLL only cleared the requests up to its own times (the roll's was a
+// guess, 1.42 s against ER's 1.20 s for the great axe) and the handler saw no stick direction: an early press was lost.
+static bool g_landInputQueue = true;
+static bool g_landRollRaised = false;    // this frame's roll request comes from the queue, not from a key
+static void LandInputQueueTick(BYTE* ctx, float dt);
 static float g_axis[2] = {};           // ostatnie osie ruchu (hook 0x1A3700/0x1A3750)
 
 // Sonda uzycia przedmiotu: flaga +0x92 (zadanie uzycia przedmiotu, sonda 2026-11-11).
@@ -1185,8 +1192,9 @@ static void LoadConfigIni() {
     }
     g_jumpTakeoffDip = GetPrivateProfileIntA("Jump", "TakeoffDip", 1, iniPath) != 0;
     g_jumpGroundFollow = GetPrivateProfileIntA("Jump", "GroundFollow", 1, iniPath) != 0;
+    g_landInputQueue = GetPrivateProfileIntA("Jump", "LandInputQueue", 1, iniPath) != 0;
     if (kDiag) strcpy_s(g_iniFile, iniPath);
-    Log("config: [Jump] GroundFollow=%d", g_jumpGroundFollow ? 1 : 0);
+    Log("config: [Jump] GroundFollow=%d LandInputQueue=%d", g_jumpGroundFollow ? 1 : 0, g_landInputQueue ? 1 : 0);
     g_jumpFallCurve = GetPrivateProfileIntA("Jump", "FallCurve", 1, iniPath) != 0;
     Log("config: [Jump] AirMode=%d FallGravity=%.0f m/s2 FallCurve=%d ReleaseBrake=%d ms ReleaseKeep=%.0f%% TakeoffDip=%d LockOnDirections=%d%s",
         g_jumpAirModeOn ? 1 : 0, g_jumpFallG, g_jumpFallCurve ? 1 : 0, g_jumpReleaseMs, g_jumpReleaseKeep * 100.f,
@@ -1371,7 +1379,7 @@ static void RollBufferTick(BYTE* ctx, float dt, void* p3) {
             if (kDiag) Log("[%7lu ms] unik: zgaszone +0x329 (bez dubla przy puszczeniu klawisza)", now - g_t0);
         }
         // nauka: ktory klawisz (poza ruchem) zmienil stan w klatce zgloszenia uniku
-        for (int c = 1; c < kKeyCodes; ++c) {
+        for (int c = 1; c < kKeyCodes && !g_landRollRaised; ++c) {
             if (IsMoveKey(c) || !(g_keyEdgeDown[c] || g_keyEdgeUp[c])) continue;
             int& slot = g_rollKeyDev[c >= 256 ? 1 : 0];  // learned per device (see g_rollKeyDev)
             if (++g_rollVotes[c] >= 3 && (slot <= 0 || g_rollVotes[c] > g_rollVotes[slot] + 2) && c != slot) {
@@ -2534,7 +2542,9 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
         if (mag < 0.5f) g_rollAxisSince = 0; else if (!g_rollAxisSince) g_rollAxisSince = now ? now : 1;
     }
     g_fakeRollPress = RollBufferPre(static_cast<BYTE*>(ctx), p3);
+    g_inInputHandler = true;
     g_origInput(ctx, dt, p3);
+    g_inInputHandler = false;
     g_fakeRollPress = false;
     __try {
         if (static_cast<BYTE*>(ctx)[0x1E4] == 1) { DWORD t = GetTickCount(); g_sprintSeenAt = t ? t : 1; }
@@ -2547,6 +2557,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
     CamProbeTick(static_cast<BYTE*>(ctx), dt, p3);
 #endif
     LockOnSprintPostInput(static_cast<BYTE*>(ctx), dt, p3);
+    LandInputQueueTick(static_cast<BYTE*>(ctx), dt);  // before OmniRoll: a released roll takes the stick of this frame
     OmniRollPostInput(static_cast<BYTE*>(ctx), dt, p3);
     RollBufferTick(static_cast<BYTE*>(ctx), dt, p3);
     if (!g_origJump) {
@@ -3305,7 +3316,9 @@ static void AirControlOnPlayAnim(int anim, int layer) {
             if (kDiag) {
                 g_jumpGroundFollow = GetPrivateProfileIntA("Jump", "GroundFollow", 1, g_iniFile) != 0;
                 Log("[%7lu ms] jump air mode: on (anim %d, y %.2f)", g_jumpAirAt - g_t0, anim, g_airY0);
-                Log("[%7lu ms] jump ground follow: %d", g_jumpAirAt - g_t0, g_jumpGroundFollow ? 1 : 0);
+                g_landInputQueue = GetPrivateProfileIntA("Jump", "LandInputQueue", 1, g_iniFile) != 0;
+                Log("[%7lu ms] jump ground follow: %d, land input queue: %d", g_jumpAirAt - g_t0, g_jumpGroundFollow ? 1 : 0,
+                    g_landInputQueue ? 1 : 0);
             }
         }
     } else {
@@ -3410,6 +3423,52 @@ static void AirAttackEndLanding() {
 }
 
 static float AirAttackLandMs() { return g_airAtkLandT0 * 1000.f + static_cast<float>(GetTickCount() - g_airAtkLandAt); }
+
+// The game's state machine is idle while the DLL plays the landing (see v2.3 above), so it runs a request raised after the
+// touchdown at once (measured: a roll at 0.86 s of the clip, ER's window opens at 1.20 s). A request raised still in the
+// air sits in the game's own queue and comes out at JT26 by itself. For the presses after the touchdown the DLL does what
+// ER does: accepted from landInputMs (JT87 "Input - Common"), the newest one wins, out when its window opens (JT26 roll,
+// JT4 attack; times from ER's landing clip).
+static void LandInputQueueTick(BYTE* ctx, float dt) {
+    enum { kNone, kRoll, kBackstep, kR1, kR2, kKinds };
+    static const struct { const char* name; int flags[4]; } kReq[kKinds] = {
+        {"", {}}, {"roll", {0x93, 0x94, 0x95, 0x96}}, {"backstep", {0x8E}}, {"R1", {0x84, 0x8B}}, {"R2", {0x89}}};
+    static bool held[kKinds] = {};
+    static int want = kNone;
+    g_landRollRaised = false;
+    if (!ctx) return;
+    const bool on = g_landInputQueue && g_airAtkState == kAtkLand && g_airAtkRow;
+    const float ms = on ? AirAttackLandMs() : 0.f;
+    float yaw = 0.f;  // log only
+    if (!on) want = kNone;
+    else if (kDiag) {
+        if (BYTE* p = ChrPosData()) __try { yaw = *reinterpret_cast<float*>(p + 0x4) * 57.29578f; } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    }
+    for (int k = kRoll; k < kKinds; ++k) {
+        bool now = false;
+        for (int f : kReq[k].flags) now |= f && ctx[f];
+        const bool press = now && !held[k];
+        held[k] = now;
+        if (!on || !now || ms >= (k <= kBackstep ? g_airAtkRow->landRollMs : g_airAtkRow->landAtkMs)) continue;
+        if (press && ms >= g_airAtkRow->landInputMs) {
+            want = k;
+            if (kDiag) Log("[%7lu ms] jump attack landing: %s pressed at %.0f ms of the clip, waits (facing %.1f)", GetTickCount() - g_t0, kReq[k].name, ms, yaw);
+        }
+        for (int f : kReq[k].flags) if (f) {
+            ctx[f] = 0;
+            *reinterpret_cast<float*>(ctx + 0xF0 + 4 * (f - 0x84)) = 0.f;
+        }
+    }
+    if (!want || ms < (want <= kBackstep ? g_airAtkRow->landRollMs : g_airAtkRow->landAtkMs)) return;
+    for (int f : kReq[want].flags) if (f && (want != kRoll || f == kRollFlag)) {
+        ctx[f] = 1;
+        *reinterpret_cast<float*>(ctx + 0xF0 + 4 * (f - 0x84)) = dt;
+    }
+    ctx[kAnyRequest] |= 1;
+    g_landRollRaised = want == kRoll;
+    if (kDiag) Log("[%7lu ms] jump attack landing: %s comes out at %.0f ms of the clip (facing %.1f)", GetTickCount() - g_t0, kReq[want].name, ms, yaw);
+    want = kNone;
+}
 
 static bool AirAttackOnGround() {
     BYTE* ph = ChrPosData();
@@ -3781,7 +3840,7 @@ static void AirAttackBuffer(BYTE* ctx) {
     BYTE r1 = ctx[0x89], r2 = ctx[0x8B];
     bool e1 = r1 && !prev1, e2 = r2 && !prev2;
     prev1 = r1; prev2 = r2;
-    if (g_airAtkState == kAtkLand && g_airAtkRow) {  // recovery po ladowaniu: ataki w czasach ER; unik = szacowana srednia (niezmierzone w ER)
+    if (!g_landInputQueue && g_airAtkState == kAtkLand && g_airAtkRow) {  // old guard: attacks at ER times, roll = a guessed mean
         float ms = AirAttackLandMs();
         if (ms < g_airAtkRow->landAtkMs) { ctx[0x84] = 0; ctx[0x8B] = 0; ctx[0x89] = 0; }
         if (ms < (g_airAtkRow->landAtkMs + g_airAtkRow->landMoveMs) / 2.f) { for (int o = 0x93; o <= 0x96; ++o) ctx[o] = 0; ctx[0x8E] = 0; }
@@ -5524,7 +5583,8 @@ static bool DrinkActive() {
 
 static float CapAxis(int idx, float v) {
     g_axis[idx] = v;
-    if (g_airAtkMoveLock) return 0.f;  // recovery po ladowaniu ataku z wyskoku (g_axis trzyma surowa wartosc)
+    if (g_airAtkMoveLock && !(g_inInputHandler && g_landInputQueue))
+        return 0.f;  // recovery po ladowaniu ataku z wyskoku (g_axis trzyma surowa wartosc)
     static bool wasActive = false;
     bool active = DrinkActive();
     if (active != wasActive) {
