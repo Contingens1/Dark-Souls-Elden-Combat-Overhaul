@@ -3372,6 +3372,7 @@ static DWORD g_airAtkAt = 0;              // start zamachu
 static DWORD g_airAtkLandAt = 0;          // start ladowania
 static float g_airAtkLandT0 = 0.f;        // czas animacji ladowania, do ktorego przewijamy [s]
 static bool g_airAtkSeenAir = false;
+static bool g_airAtkHit = false;         // this swing has already hit a character (PlayerHitCharacter)
 static void* g_airAtkCtx = nullptr;
 static int g_airAtkA6 = 0;
 static float g_jumpV[3] = {};             // predkosc proxy z ostatniej klatki animacji skoku (AirMomentumTick)
@@ -3481,13 +3482,45 @@ static bool AirAttackOnGround() {
 // skonczy swoje -1 na warstwie 23 (AirAttackAfterPlayAnim).
 static void AirAttackReplayNow(bool fromGame = false);
 
+// Has an active blow of the player already hit a character? (W-131, 2026-12-23, Ghidra: work/analizy/trafienia)
+// DamageMan = *(exe+0x1C7A050), its first field = list of active damage instances: +0x40 owner handle (ChrIns+8),
+// +0x124 end reason (< 0 = active), +0x1D8 list of the targets hit so far (FUN_1403C7520 adds a target when the hit was
+// processed and skips the ones already there; node = handle, next at +8), +0x220 next instance.
+// Handles with the top nibble 1 are characters (FUN_1402C4870); objects do not count. +0x7C = BehaviorParam_PC row: weapon
+// blows are 100000000 + variation * 1000 + judge; the jump itself has a body volume without damage (row 504) that also
+// lists the enemy it touches, 0.55 s before the blow (measured live).
+static bool PlayerHitCharacter() {
+    BYTE* player = LocalPlayerIns();
+    if (!player) return false;
+    __try {
+        const unsigned owner = *reinterpret_cast<unsigned*>(player + 8);
+        auto man = *reinterpret_cast<BYTE***>(reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x1C7A050);
+        BYTE* d = man ? *man : nullptr;
+        for (int i = 0; d && i < 256; ++i, d = *reinterpret_cast<BYTE**>(d + 0x220)) {
+            if (*reinterpret_cast<unsigned*>(d + 0x40) != owner || *reinterpret_cast<int*>(d + 0x124) >= 0) continue;
+            if (*reinterpret_cast<int*>(d + 0x7C) < 100000000) continue;
+            auto list = *reinterpret_cast<BYTE***>(d + 0x1D8);
+            BYTE* n = list ? *list : nullptr;
+            for (int k = 0; n && k < 64; ++k, n = *reinterpret_cast<BYTE**>(n + 8))
+                if (*reinterpret_cast<unsigned*>(n) >> 28 == 1) return true;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    return false;
+}
+
+// ER's landing clip carries the same blow at the same time as the swing (okna_ciosow.py), so the blow goes on over the
+// touchdown. Changing the animation ends the swing's damage instance and a new one would hit the same target again
+// (Black Knight Greataxe 566 instead of 283), so the landing keeps its hit only while the swing has hit nobody.
+// Until 2026-12-23 it lost the hit from 20 ms before the hit start: strong attacks touching down in the first ~50 ms of
+// their hit window dealt no damage.
 static void AirAttackBeginLand(DWORD t, bool playNow) {
     DWORD now = GetTickCount();
     const JumpAttackRow* r = g_airAtkRow;
-    bool beforeHit = t + 20 < r->hitMs;
-    int land = t >= r->swingEndMs ? 0 : beforeHit ? r->landHit : r->landFollow;
-    Log("[%7lu ms] jump attack: touchdown after %lu ms of swing (hit from %u ms, seen by %s) -> %d, attack from %u ms, move from %u ms",
-        now - g_t0, t, r->hitMs, playNow ? "DLL tick" : "game -1", land, r->landAtkMs, r->landMoveMs);
+    if (!g_airAtkHit) g_airAtkHit = PlayerHitCharacter();
+    int land = t >= r->swingEndMs ? 0 : g_airAtkHit ? r->landFollow : r->landHit;
+    Log("[%7lu ms] jump attack: touchdown after %lu ms of swing (hit from %u ms, seen by %s, %s) -> %d, attack from %u ms, move from %u ms",
+        now - g_t0, t, r->hitMs, playNow ? "DLL tick" : "game -1", g_airAtkHit ? "already hit" : "no hit yet", land,
+        r->landAtkMs, r->landMoveMs);
     if (!land) {
         if (playNow) AirAttackPlay(-1);
         AirAttackReset();
@@ -3675,6 +3708,7 @@ static void AirAttackTick(float dt) {
     }
     DWORD t = now - g_airAtkAt;
     if (t > 6000) { AirAttackReset(); return; }
+    if (!g_airAtkHit) g_airAtkHit = PlayerHitCharacter();  // every tick: the instance is gone once its hit window ends
     BYTE* ph = ChrPosData();
     if (!ph) return;
     bool ground = false, f3 = false, gravOff = true;
@@ -3811,6 +3845,7 @@ static int AirAttackSubstitute(void* ctx, int anim, int layer, int a6) {
     g_airAtkRow = row;
     g_airAtkAt = g_airSubAt;
     g_airAtkSeenAir = false;
+    g_airAtkHit = false;
     g_airAtkState = kAtkAir;
     // Wektor lotu z ostatniej klatki skoku; pion najwyzej taki, zeby dolecial do szczytu zwyklego skoku.
     g_airAtkVOk = false;

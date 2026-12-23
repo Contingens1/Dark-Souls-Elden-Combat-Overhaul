@@ -27,6 +27,7 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Przewrót:** katana i topór, po 3 razy: atak z wyskoku, a zaraz po dotknięciu ziemi jedno krótkie wciśnięcie uniku. Postać ma sama
   przejść w przewrót, gdy skończy się podnosić (topór ok. pół sekundy po lądowaniu, katana wcześniej). Tak samo z drugim atakiem.
 - **Za ciężka broń** (czerwony × na ikonie, np. Wielki młot demona jedną ręką): 2-3 ataki z wyskoku. Zamach ma być pełny, obrażenia prawie zerowe.
+- **Silny atak z wyskoku** (Shift + LPM w locie) ciężką bronią albo kosą, w stojącego przeciwnika: 3-4 razy. Każdy trafiony cios ma zabrać tyle samo życia.
 - Biczy na razie nie oceniaj: w skoku się nie rozwijają, to znany błąd.
 - **Oddajesz:** przy każdym z czterech punktów „dobrze” albo co jest nie tak; jeśli coś jest źle, F8 zaraz po tym.
 

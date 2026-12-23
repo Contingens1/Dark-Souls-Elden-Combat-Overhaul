@@ -2,12 +2,12 @@
 #pragma once
 // Weapons with a special attack category SS (EquipParamWeapon.spAtkcategory) request some attacks from
 // TAE aSS (Great Club R2 = 693300) and the rest from their group GG (wepmotionCategory). The ER jump /
-// sprint attacks exist per group: the DLL looks them up under GG. flags = kinds whose damage rows exist
-// (BehaviorParam_PC) for every weapon of the category.
+// sprint attacks exist per group: the DLL looks them up under GG. flags = kinds whose first hit has a damage
+// row (BehaviorParam_PC) for every weapon of the category.
 struct SpAtkGroupRow { unsigned short sp; unsigned char gg, flags; };
 constexpr unsigned char kSpJumpR1 = 1, kSpJumpR2 = 2, kSpSprintR2 = 4;
 static const SpAtkGroupRow kSpAtkGroups[] = {
-    {50, 38, 1},
+    {50, 38, 3},
     {51, 25, 3},
     {52, 41, 0},
     {53, 23, 3},

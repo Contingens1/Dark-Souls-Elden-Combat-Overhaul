@@ -15,7 +15,9 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
   (topór 1200, katana 900, pałka 1033); przy toporze `landing 323702 started` w chwili przyziemienia. Brak `pressed` = klawisz przed `landInputMs`.
 - Test własny: R1 i R2 jedną ręką we wszystkich 15 grupach broni (`work\log_tools\weapon_sweep.py`), oburącz tylko grupa 32 (R1).
 - Za ciężka broń (× na ikonie): żądanie GG3030 / GG4030, atak i lądowanie z ER, obrażenia śladowe z samej gry (kamienny topór 2 jedną ręką, 196 oburącz).
-- Znane braki: bicze (grupa 43) nie rozwijają się w skoku, bo model bicza nie ma animacji dla numerów ER; silny atak kosą w skoku nie trafia.
+- Znane braki: bicze (grupa 43) nie rozwijają się w skoku, bo model bicza nie ma animacji dla numerów ER.
+- Przyziemienie w trakcie ciosu: `touchdown after N ms of swing (..., no hit yet)` = lądowanie z ciosem (xx1), `already hit` = bez ciosu (xx2).
+  Obrażenia mają być takie jak na ziemi, nigdy 0 z bliska ani podwójne. Kosa z bardzo bliska (1,7 m) może przejść ostrzem za celem.
 
 ## 25. Przeskok stóp: same skoki (2026-12-19, zastępuje 1zh)
 - Tło: W-111 (`work\analizy\przeskok_nog\reports\przyczyna_1zh.md`). Analiza: `jumps_1zh.py`, `f8_context_1zh.py` (ten folder) na nowej sesji.
