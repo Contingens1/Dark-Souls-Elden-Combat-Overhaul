@@ -43,9 +43,10 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Oddajesz:** czy postać choć raz stanęła mimo trzymanego kierunku (wtedy F8 od razu), i czy obrót do celu na początku ruchu wygląda dobrze.
 
 ### 29. Balans: Kaiden mocniejszy, Dragonslayer Armour słabszy (do decyzji)
-- **Uruchom:** `GRACZ\uruchom\balans_proba.bat` (zwykła gra z czterema zmienionymi liczbami; `normal.bat` zostaje po staremu). Postać z bronią i zbroją na koniec gry.
+- **Uruchom:** `GRACZ\uruchom\balans_proba.bat` (zwykła gra z propozycjami; `normal.bat` zostaje po staremu). Postać z bronią i zbroją na koniec gry.
 - **Kaiden** (`M`, Firelink Altar): ma prawie dwa razy więcej życia, bije o 1/5 mocniej i trudniej go zachwiać. Powalcz 2-3 razy.
 - **Dragonslayer Armour** (most w Undead Parish, postać na początek gry): bije o 1/5 słabiej.
+- **Silny atak z wyskoku** (`J`, potem silny atak): u rapierów Velki i Ricarda, Sztyletu Priscilli, Księżycowego wielkiego miecza i Smoczego miecza oburącz jest teraz mocniejszy od lekkiego (był słabszy). Shotel, Miecz Quelaag i halabardy oburącz biją z wyskoku trochę słabiej niż dotąd.
 - **Oddajesz:** przy każdym „tak zostaje”, „za mocny” albo „za słaby”.
 
 ### 30. Blok tarczą w biegu i sprincie
