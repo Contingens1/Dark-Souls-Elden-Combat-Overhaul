@@ -4,6 +4,7 @@ add_land_anims.py - Elden Ring landings after a jump as new DSR animations, and 
   904 <- a000_202115 Jump_Land_To_Run          (landing into a run)
   905 <- a000_202125 Jump_Land_To_Dash_Light   (landing into a sprint)
   909 <- a000_202100 Jump_Land_N_NormalHeight  (standing landing, since 2026-12-19)
+  910 <- a000_202110 Jump_Land_F_NormalHeight  (run jump, stick let go or walking, since 2026-12-22)
   a00_1550.hkx <- a000_202040 Jump_Loop       (--fall-loop, OFF since 2026-12-19: tools/split_fall_loop.py puts the
                                                 loop under 1551 and the DLL plays it only after its own jump; old note:
                                                 the game's "fall after a jump" pose, shown
@@ -60,22 +61,36 @@ NIGHT_CHR = ROOT / "dist/mods/c0000_er_engine/files/chr"
 REPO = Path(r"C:\Users\nemos\workspace\toolsy\Player Animations Repository"
             r"\(ER) c0000 Tarnished_c0000 Chosen Undead-748-ER-1-001-1723291686"
             r"\Base Game\2016 (DSR)\a000 - Base Movement")
-NEW = {904: "a000_202115.hkx", 905: "a000_202125.hkx", 909: "a000_202100.hkx"}
+NEW = {904: "a000_202115.hkx", 905: "a000_202125.hkx", 909: "a000_202100.hkx", 910: "a000_202110.hkx"}
 # 909 = Jump_Land_N_NormalHeight (2026-12-19, W-111): the standing landing after a jump. Without it a standing jump
 # (901, or a run jump whose stick was let go) touched down with no landing clip at all - the ER jump clip ends in the
 # air, the game plays nothing under its 3.5 m light-landing height, so the legs went from the flight pose to the idle
 # stance in two frames (frame-stepped in game). ER's own cancel windows: movement 0.167 s, dodge 0.133 s, RH 0.033 s
 # (c0000 TAE 202100, work/insepulti/out/c0000_tae.json) = ER_CANCEL below. Not trimmed: it starts at the touchdown.
+# 910 = Jump_Land_F_NormalHeight_Front (2026-12-22, W-125): ER plays it after a run jump when the stick asks for less than
+# a run (walking, or let go). Its root motion runs out from 2.0 to 0.5 m/s; with 909 (no root motion) the character
+# stopped dead. Movement cancel 0.233 s.
 TRIM = {904, 905}
 FALL_LOOP = ("a00_1550.hkx", "a000_202040.hkx")
 SOURCE = 1790
 ER_CANCEL = {4: 0.03, 16: 0.13, 22: 0.13, 26: 0.13, 29: 0.13, 31: 0.13, 11: 0.17, 32: 0.03}
+ER_CANCEL_ID = {910: {11: 0.23}}  # differences of a single clip
 DROP = {7, 8}  # turn lock, roll invincibility
 FOOT_FX, SOUND = 112, 128              # TAE types: floor effect on a foot dummy poly (3000 / 3200), sound (type, id)
 LANDING_DUST = {40, 34}                # foot effect variants of a landing (run steps are 5 / 6)
 LANDING_SOUNDS = {(8, 3001), (5, 7701), (9, 6256)}
 JUMP_ANIMS = (900, 901, 902)
 JUMP_FX_FROM = 0.65                    # s: the DS1 landing part of the jump clips (0.5.2 cut the clip at 0.66 s)
+# Run steps of the landings into a run (W-125, player test 2026-12-22: "one step is silent"). 904 / 905 / 916-918 carried
+# only 1790's foot dust at its own times and no step sound at all, so the step ~0.17 s after the touchdown was mute.
+# Each step is the game's own step (floor effect + sound) of the locomotion clip that takes over, at the time where
+# the landing's legs are in the same stride phase (foot crossings: work/analizy/poza_kosci/loco_phase.py; same map as
+# kLandStride / kLocoStride in er_engine.cpp), up to the hand-over (0.45 / 0.5 s); the next step is the locomotion's.
+# {landing: (locomotion clip, [(step sound start in it, time in the landing)])}. ER 202125: steps 0.033 / 0.2 s.
+LAND_STEPS = {904: (500, [(0.233, 0.176)]), 905: (510, [(0.167, 0.020), (0.467, 0.285)]),
+              916: (501, [(0.233, 0.150)]), 917: (502, [(0.200, 0.109)]), 918: (503, [(0.200, 0.147)])}
+STEP_REACH = 0.12                      # s: effects this close to the step sound belong to the step
+TOUCH_FX_AT = 0.033                    # s: foot effects of the touchdown, both feet (ER 202115-202118, 202125)
 LAND_TRIM_S = 0.35                     # s: the old DLL start time of 904 / 905 (LandRunStart / LandDashStart, 16.11)
 
 
@@ -143,13 +158,37 @@ def landing_fx(e) -> bool:
     return (t == FOOT_FX and b in LANDING_DUST) or (t == SOUND and (a, b) in LANDING_SOUNDS)
 
 
-def er_events(src, TAE):
+def set_land_steps(anim, by_id, TAE):
+    """Replace the foot effects and sounds of a landing into a run by the touchdown dust and the run's own steps."""
+    loco_id, steps = LAND_STEPS[int(anim.ID)]
+    fx = [e for e in by_id[loco_id].Events if int(e.Type) in (FOOT_FX, SOUND)]
+    for e in [e for e in anim.Events if int(e.Type) in (FOOT_FX, SOUND)]:
+        anim.Events.Remove(e)
+
+    def add(e, start, length):
+        start = max(0.0, start)
+        anim.Events.Add(TAE.Event(start, start + length, e.Type, e.Unk04, e.GetParameterBytes(False), False))
+
+    seen = set()
+    for e in fx:  # touchdown: each effect of either foot once
+        if int(e.Type) == FOOT_FX and ints2(e) not in seen:
+            seen.add(ints2(e))
+            add(e, TOUCH_FX_AT, 0.033)
+    for at, to in steps:
+        group = [e for e in fx if abs(e.StartTime - at) <= STEP_REACH]
+        if not any(int(e.Type) == SOUND and ints2(e) == (8, 2001) for e in group):
+            raise SystemExit(f"{loco_id}: no step sound at {at} s")
+        for e in group:
+            add(e, e.StartTime - at + to, e.EndTime - e.StartTime)
+
+
+def er_events(src, TAE, cancel=ER_CANCEL):
     out = []
     for e in src.Events:
         j = jt(e)
         if j in DROP or landing_fx(e):
             continue
-        start = ER_CANCEL.get(j, e.StartTime)
+        start = cancel.get(j, e.StartTime)
         out.append(TAE.Event(start, e.EndTime, e.Type, e.Unk04, e.GetParameterBytes(False), False))
     return out
 
@@ -199,11 +238,13 @@ def main(argv=None) -> int:
         tae.Animations.Remove(a)
     for new_id in NEW:
         clone = TAE.Animation(new_id, src.AnimFileReference, src.Unknown1, src.Unknown2, f"a00_{new_id:04d}.HKXwin")
-        events = er_events(src, TAE)
+        events = er_events(src, TAE, {**ER_CANCEL, **ER_CANCEL_ID.get(new_id, {})})
         if cut[new_id] > 0.0:
             events = shifted_events(events, cut[new_id], TAE)
         for e in events:
             clone.Events.Add(e)
+        if new_id in LAND_STEPS:
+            set_land_steps(clone, {int(a.ID): a for a in tae.Animations}, TAE)
         tae.Animations.Add(clone)
     dropped = 0
     for a in [a for a in tae.Animations if int(a.ID) in JUMP_ANIMS]:

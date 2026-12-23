@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from add_land_anims import LAND_TRIM_S, MAIN_CHR, REPO, trim_hkx, write_binder  # noqa: E402
+from add_land_anims import LAND_TRIM_S, MAIN_CHR, REPO, set_land_steps, trim_hkx, write_binder  # noqa: E402
 from havokbridge import load_havok  # noqa: E402
 from jump_crouch_master import crouch_to_master, fix_hk2016_hkx  # noqa: E402
 from sfbridge import load_soulsformats, read_binder, read_file, to_memory  # noqa: E402
@@ -65,6 +65,8 @@ def main(argv=None) -> int:
         clone = TAE.Animation(i, src.AnimFileReference, src.Unknown1, src.Unknown2, f"a00_{i:04d}.HKXwin")
         for e in src.Events:
             clone.Events.Add(TAE.Event(e.StartTime, e.EndTime, e.Type, e.Unk04, e.GetParameterBytes(False), False))
+        if i in LANDS:
+            set_land_steps(clone, by_id, TAE)
         tae.Animations.Add(clone)
     anims = sorted(list(tae.Animations), key=lambda a: a.ID)
     tae.Animations.Clear()
@@ -91,7 +93,7 @@ def main(argv=None) -> int:
                               if ntpath.basename(str(f.Name)).lower() == "a00.tae").Bytes)
     counts = {int(a.ID): a.Events.Count for a in chk.Animations if int(a.ID) in (*TAE_FROM, 902, 904)}
     names = {int(f.ID) - id_base for f in read_binder(BND3, str(chr_dir / "c0000_a00_lo.anibnd.dcx")).Files}
-    if any(counts.get(i) != counts[s] for i, s in TAE_FROM.items()) or not set(TAE_FROM) <= names:
+    if any(counts.get(i) != counts[s] for i, s in TAE_FROM.items() if i in JUMPS) or not set(TAE_FROM) <= names:
         raise SystemExit(f"read-back check failed: events {counts}, clips present {sorted(set(TAE_FROM) & names)}")
     print(f"OK: {sorted(TAE_FROM)} -> {chr_dir} (events {counts})")
     return 0

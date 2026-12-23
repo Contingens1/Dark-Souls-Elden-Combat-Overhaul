@@ -351,6 +351,7 @@ static void AirAttackBuffer(BYTE* ctx);  // nizej: klik ataku przed otwarciem ok
 static void GroundSpeedSample();  // below: ground speed before a jump ([Jump] FallSpeedFromGround)
 static void PickupTick(void* p3);  // below: ends the upper-body pick-up copy ([Items] PickupWhileMoving)
 static BYTE* AnimLayerRecord(void* ctx, int layer);  // below (jump attack section): per-layer animation record
+static bool AirAttackKeepLanding(int anim, int layer);
 static void AirAttackAfterPlayAnim(int anim, int layer);  // nizej: ladowanie po tym, jak gra konczy atak
 static bool g_airAtkMoveLock = false;   // recovery po ladowaniu ataku z wyskoku: osie ruchu = 0
 static float g_axis[2] = {};           // ostatnie osie ruchu (hook 0x1A3700/0x1A3750)
@@ -692,7 +693,7 @@ static DWORD g_lsDllActiveAt = 0;             // tick the DLL's sprint states (g
 static bool g_tcFromDll = false;              // the last mode switch came during the DLL's sprint states
 constexpr DWORD kTcStickKeepMs = 150, kTcDllRecentMs = 200;
 static int g_tcUturnsOff = 0;                 // diag: large-turn answers turned off since the last log line
-static float g_landBlendSec = 0.30f;     // [Jump] LandBlend (ms): swing -> landing pose blend, 0 = the game's 0.03 s
+static float g_landBlendSec = 0.f;       // [Jump] LandBlend (ms): swing -> landing pose blend, 0 = the clip's own (ER, W-125)
 static bool g_fallSpeedFromGround = true;   // [Jump] FallSpeedFromGround: fall momentum <= speed before the jump
 static float g_landEndBlendSec = 0.20f;  // [Jump] LandEndBlend (ms): blend when the landing ends (-1 = the game's)
 // [Jump] LandToRun (test 2026-11-15): after a run / sprint jump the DLL plays the ER landing into a run / sprint
@@ -1134,7 +1135,7 @@ static void LoadConfigIni() {
         g_lockSprintTurnIn, g_lockSprintTurnOut, g_lockSprintAlign, g_lockSprintTurnAccel, g_lockSprintTurnStartMs,
         g_lockSprintBackAngle, g_lockSprintSpeedHold ? 1 : 0, g_lockSprintLockGuard ? 1 : 0, g_lockTurnClipOff ? 1 : 0,
         g_lockTurnClipWindowMs);
-    g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 300, iniPath) / 1000.f;
+    g_landBlendSec = GetPrivateProfileIntA("Jump", "LandBlend", 0, iniPath) / 1000.f;
     g_fallSpeedFromGround = GetPrivateProfileIntA("Jump", "FallSpeedFromGround", 1, iniPath) != 0;
     Log("config: FallSpeedFromGround=%d", g_fallSpeedFromGround ? 1 : 0);
     {
@@ -3066,7 +3067,10 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     if (kDiag && (a4 == 7 || a4 == 23))
         Log("[%7lu ms] L%d ctx=%p anim=%d a5=%d a6=%d a7=%d%s", GetTickCount() - g_t0, a4, ctx, a3, a5, a6, a7,
             isPlayer ? " (gracz)" : "");
-    if (JumpCodeOn(2) && isPlayer) a3 = AirAttackSubstitute(ctx, a3, a4, a6);
+    if (JumpCodeOn(2) && isPlayer) {
+        if (AirAttackKeepLanding(a3, a4)) keepLanding = true;
+        else a3 = AirAttackSubstitute(ctx, a3, a4, a6);
+    }
     OmniRollOnPlayAnim(ctx, a3, a4, a6);
     if (!g_origAtkSpeed && isPlayer) AttackSpeedOnPlayAnim(a3, a4);
     if (kDiag && g_lockSprintFreeOn && a4 == 8 && (g_lsState != kLsIdle || (g_lsIdleAt && GetTickCount() - g_lsIdleAt < 1500)))
@@ -3122,7 +3126,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
         AirControlOnPlayAnim(a3, a4);
     }
     if (keepLanding && a3 == -1 && out) {
-        // The game's end of layer 7/23 right at the landing is not passed on (LandRunOnPlayAnim). The caller gets the
+        // The game's end of layer 7/23 right at the landing is not passed on (LandRunOnPlayAnim, AirAttackKeepLanding). The caller gets the
         // handle the game would return for it: FUN_14037a040 -> FUN_140439c90 write {anim, layer} and return `out`
         // (the ESD keeps it at ActionCtrl+0x80), the same as after the game's own end of the jump clip in the air.
         __try {
@@ -3380,6 +3384,7 @@ static void AirAttackPlay(int anim, float blendSec = -1.f) {  // jak gra: najpie
     for (int layer : {7, 23}) g_origPlayAnim(g_airAtkCtx, out, -1, layer, 0, g_airAtkA6, 0);
     int a6 = g_airAtkA6;
     if (blendSec > 0.f) memcpy(&a6, &blendSec, sizeof(a6));
+    else if (blendSec == 0.f) a6 = 0xBF800000;  // -1.0: the Blend of the clip's TAE (tools/jump_foot_ik.py, ER values)
     if (anim > 0)
         for (int layer : {7, 23}) g_origPlayAnim(g_airAtkCtx, out, anim, layer, 0, a6, 0);
 }
@@ -3447,14 +3452,26 @@ static BYTE* AnimLayerRecord(void* ctx, int layer) {
 // *(mgr+8): +0x02 generation (0 = free), +0x4C state (2 fade-in, 3 fade-out), +0x5C fade length, +0x60 fade left,
 // +0x08 control (ctrl+0x10 local time s, +0x14 weight). A channel appears in the game's flush after PlayAnim, so the
 // landing started in a tick is the one channel fading in with a near-zero local time in the next tick.
+// +0x20 = the clip's resource entry, whose first dword is the animation id (group * 10000 + id).
+static BYTE* AnimChannels(void* ctx) {  // call inside __try
+    if (!ctx) return nullptr;
+    BYTE* ctx2 = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(ctx) + 0x20);
+    BYTE* mgr = reinterpret_cast<ULONG_PTR>(ctx2) >= 0x10000 ? *reinterpret_cast<BYTE**>(ctx2 + 0x1458) : nullptr;
+    BYTE* chans = reinterpret_cast<ULONG_PTR>(mgr) >= 0x10000 ? *reinterpret_cast<BYTE**>(mgr + 8) : nullptr;
+    return reinterpret_cast<ULONG_PTR>(chans) >= 0x10000 ? chans : nullptr;
+}
+
+static int ChannelAnim(const BYTE* ch) {  // call inside __try; -1 = none
+    const int* res = *reinterpret_cast<int* const*>(ch + 0x20);
+    return reinterpret_cast<ULONG_PTR>(res) >= 0x10000 ? *res : -1;
+}
+
 static int AirAttackSetNewChannelTime(float t, char* info, size_t infoLen) {
     int n = 0, w = 0;
     info[0] = 0;
     __try {
-        BYTE* ctx2 = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(g_airAtkCtx) + 0x20);
-        BYTE* mgr = reinterpret_cast<ULONG_PTR>(ctx2) >= 0x10000 ? *reinterpret_cast<BYTE**>(ctx2 + 0x1458) : nullptr;
-        BYTE* chans = reinterpret_cast<ULONG_PTR>(mgr) >= 0x10000 ? *reinterpret_cast<BYTE**>(mgr + 8) : nullptr;
-        if (reinterpret_cast<ULONG_PTR>(chans) < 0x10000) { strcpy_s(info, infoLen, "no channels"); return 0; }
+        BYTE* chans = AnimChannels(g_airAtkCtx);
+        if (!chans) { strcpy_s(info, infoLen, "no channels"); return 0; }
         for (int i = 0; i < 16; i++) {
             BYTE* ch = chans + i * 0x78;
             if (*reinterpret_cast<unsigned short*>(ch + 2) == 0 || *reinterpret_cast<int*>(ch + 0x4C) != 2) continue;
@@ -3477,10 +3494,8 @@ static int AirAttackSetNewChannelTime(float t, char* info, size_t infoLen) {
 static void ChanDump(void* ctx, const char* tag, DWORD rel, DWORD now) {
     if (!ctx) return;
     __try {
-        BYTE* ctx2 = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(ctx) + 0x20);
-        BYTE* mgr = reinterpret_cast<ULONG_PTR>(ctx2) >= 0x10000 ? *reinterpret_cast<BYTE**>(ctx2 + 0x1458) : nullptr;
-        BYTE* chans = reinterpret_cast<ULONG_PTR>(mgr) >= 0x10000 ? *reinterpret_cast<BYTE**>(mgr + 8) : nullptr;
-        if (reinterpret_cast<ULONG_PTR>(chans) < 0x10000) return;
+        BYTE* chans = AnimChannels(ctx);
+        if (!chans) return;
         char buf[900];
         int w = 0;
         for (int i = 0; i < 16; i++) {
@@ -3490,7 +3505,9 @@ static void ChanDump(void* ctx, const char* tag, DWORD rel, DWORD now) {
             BYTE* ctrl = *reinterpret_cast<BYTE**>(ch + 8);
             float lt = -1.f, wt = -1.f;
             if (reinterpret_cast<ULONG_PTR>(ctrl) >= 0x10000) { lt = *reinterpret_cast<float*>(ctrl + 0x10); wt = *reinterpret_cast<float*>(ctrl + 0x14); }
-            if (w < 800) w += sprintf_s(buf + w, sizeof(buf) - w, " | ch%d g%u s%d t%.3f w%.2f f%.2f/%.2f", i, gen,
+            int* res = *reinterpret_cast<int**>(ch + 0x20);
+            const bool rok = reinterpret_cast<ULONG_PTR>(res) >= 0x10000;
+            if (w < 780) w += sprintf_s(buf + w, sizeof(buf) - w, " | ch%d a%d,%d g%u s%d t%.3f w%.2f f%.2f/%.2f", i, rok ? res[0] : -1, rok ? res[1] : -1, gen,
                                         *reinterpret_cast<int*>(ch + 0x4C), lt, wt, *reinterpret_cast<float*>(ch + 0x60),
                                         *reinterpret_cast<float*>(ch + 0x5C));
         }
@@ -3535,6 +3552,21 @@ static void AirAttackReplayNow(bool fromGame) {  // gra skasowala nasze ladowani
     g_airAtkTimeTicks = g_airAtkLandT0 > 0.01f ? 8 : 0;  // 8 DLL ticks (1-2 per frame): the restart's channel came at +47 ms
     Log("[%7lu ms] jump attack: landing %d started (#%d, %lu ms after touchdown, animation time %.2f s)", now - g_t0, g_airAtkLandAnim,
         g_airAtkReplays, now - g_airAtkTouchAt, g_airAtkLandT0);
+}
+
+// The landing starts in the DLL tick of the touchdown; in the same frame the game ends its own attack with -1 on 7/23,
+// meant for the swing this landing has already replaced. Passed on, it took the landing down and the DLL started it
+// again: two channels, the 0.1 s blend from the swing pose began twice, so the body hung for two frames and was then
+// pulled down (player test 2026-12-22, 6 of 6 landings, W-125). Same treatment as LandKeepOnGameEnd for 904 / 905.
+// A new action of the game (attack, roll, hit: anim >= 0) still ends the landing in AirAttackSubstitute.
+static bool AirAttackKeepLanding(int anim, int layer) {
+    if (anim != -1 || (layer != 7 && layer != 23) || g_airAtkState != kAtkLand || g_airAtkReplay || !g_airAtkReplays) return false;
+    const DWORD now = GetTickCount();
+    if (now - g_airAtkTouchAt >= 250) return false;
+    if (layer == 7)
+        Log("[%7lu ms] jump attack: the game's end of layers 7/23 %lu ms after the touchdown skipped (landing %d stays)",
+            now - g_t0, now - g_airAtkTouchAt, g_airAtkLandAnim);
+    return true;
 }
 
 static void AirAttackAfterPlayAnim(int anim, int layer) {
@@ -4654,6 +4686,78 @@ static void LandRunRootHold(bool on) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
+// Stride phase at the hand-over (W-124; player test 2026-12-20 and 12-22: "stamps too fast for a moment after a run
+// jump"). Cause (channel dump + foot heights): the game starts its run / sprint clips at local time 0 while the landing
+// clip is in the middle of a stride, so one or two steps came 141-250 ms apart instead of ~350. The new locomotion
+// channels get the local time at which their legs stand as in the landing clip. The game's own clip sync
+// (FUN_14043d2e0, queue entry +0x14 == 1 -> FUN_14043f0a0) writes the same field, control +0x10.
+// All times are measured from the clips (work/analizy/poza_kosci/loco_phase.py): the moment the feet pass each other
+// along the travel axis, 'plus' = the left foot minus the right turns positive, 'minus' = negative. Every weapon stance
+// (a00-a16) has the same times within 0.01 s, so one table serves them all.
+struct StridePhase { int anim; float minus, plus, len; };
+constexpr StridePhase kLocoStride[] = {
+    {500, 0.332f, 0.716f, 0.733f}, {501, 0.697f, 0.362f, 0.733f}, {502, 0.705f, 0.298f, 0.733f}, {503, 0.404f, 0.007f, 0.733f},
+    {510, 0.281f, 0.000f, 0.567f}, {515, 0.263f, 0.007f, 0.533f}, {517, 0.263f, 0.007f, 0.533f}, {519, 0.263f, 0.007f, 0.533f},
+    {520, 0.343f, 0.727f, 0.733f}, {522, 0.343f, 0.727f, 0.733f}, {524, 0.343f, 0.727f, 0.733f}};
+// Landing clips: one foot crossing and the half stride after it (904: the clip ends before the next crossing, half stride
+// of 500, the run it was cut to lead into; 918 likewise 503).
+struct LandStride { int anim; bool plus; float at, half; };
+constexpr LandStride kLandStride[] = {
+    {904, false, 0.275f, 0.384f}, {905, true, 0.373f, 0.311f}, {916, true, 0.279f, 0.343f}, {917, true, 0.207f, 0.453f}, {918, false, 0.351f, 0.336f}};
+
+static bool LocoTimeForLanding(int landAnim, float landT, int locoAnim, float* out) {
+    for (const LandStride& l : kLandStride) {
+        if (l.anim != landAnim) continue;
+        for (const StridePhase& g : kLocoStride) {
+            if (g.anim != locoAnim) continue;
+            const float from = l.plus ? g.plus : g.minus, to = l.plus ? g.minus : g.plus;
+            const float half = to > from ? to - from : to - from + g.len;
+            const float u = (landT - l.at) / l.half;  // half strides since the crossing
+            float t = fmodf(from + (u <= 1.f ? u * half : half + (u - 1.f) * (g.len - half)), g.len);
+            *out = t < 0.f ? t + g.len : t;
+            return true;
+        }
+    }
+    return false;
+}
+
+constexpr int kStrideSyncTicks = 8;  // the game's locomotion channels show up 1-2 ticks after our -1
+static int g_lrSyncTicks = 0, g_lrSyncAnim = 0;
+static unsigned g_lrSyncDone[16] = {};  // generation of the channel already set
+
+static void LandRunStrideSync() {
+    if (g_lrSyncTicks <= 0) return;
+    --g_lrSyncTicks;
+    __try {
+        BYTE* chans = AnimChannels(g_lrCtx);
+        if (!chans) return;
+        float landT = -1.f;  // the fading landing clip stands still (the game stops the time of a channel it fades out)
+        for (int i = 0; i < 16; i++) {
+            BYTE* ch = chans + i * 0x78;
+            BYTE* ctrl = *reinterpret_cast<BYTE**>(ch + 8);
+            if (*reinterpret_cast<int*>(ch + 0x4C) == 3 && ChannelAnim(ch) % 10000 == g_lrSyncAnim && reinterpret_cast<ULONG_PTR>(ctrl) >= 0x10000)
+                landT = *reinterpret_cast<float*>(ctrl + 0x10);
+        }
+        if (landT < 0.f) return;
+        for (int i = 0; i < 16; i++) {
+            BYTE* ch = chans + i * 0x78;
+            const unsigned gen = *reinterpret_cast<unsigned short*>(ch + 2);
+            BYTE* ctrl = *reinterpret_cast<BYTE**>(ch + 8);
+            if (!gen || *reinterpret_cast<int*>(ch + 0x4C) != 2 || g_lrSyncDone[i] == gen || reinterpret_cast<ULONG_PTR>(ctrl) < 0x10000) continue;
+            const int anim = ChannelAnim(ch);
+            float* lt = reinterpret_cast<float*>(ctrl + 0x10);
+            float t = 0.f;
+            if (*lt > 0.1f || !LocoTimeForLanding(g_lrSyncAnim, landT + *lt, anim % 10000, &t)) continue;
+            g_lrSyncDone[i] = gen;
+            Log("[%7lu ms] land-to-run: stride of %d at %.3f s -> locomotion %d on channel %d %.3f -> %.3f s", GetTickCount() - g_t0,
+                g_lrSyncAnim, landT, anim, i, *lt, t);
+            *lt = t;
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        g_lrSyncTicks = 0;
+    }
+}
+
 static void LandRunEnd(const char* why, bool endAnim, float blend) {
     DWORD now = GetTickCount();
     LandRunRootHold(false);
@@ -4664,6 +4768,11 @@ static void LandRunEnd(const char* why, bool endAnim, float blend) {
     }
     Log("[%7lu ms] land-to-run: %d ended after %lu ms (%s), speed %.2f m/s, sprint ramp %.2f", now - g_t0, g_lrAnim,
         now - g_lrAt, why, v, LandRunSprintRamp(false));
+    if (endAnim) {
+        g_lrSyncAnim = g_lrAnim;
+        g_lrSyncTicks = kStrideSyncTicks;
+        memset(g_lrSyncDone, 0, sizeof(g_lrSyncDone));
+    }
     if (why != kLandHandOver) LandBridgeEnd(why);  // the hand-over keeps the window (time limit from now on)
     g_lrAnim = 0;
     g_lrReplay = false;
@@ -4744,6 +4853,7 @@ static void LandRunOnTouchdown(const char* how) {
 #endif
     g_lrReplays = g_lrLowTicks = 0;
     g_lrReplay = false;
+    g_lrSyncTicks = 0;
     g_lrHandAt = 0;
     g_jumpEnded = true;  // CancelLandingRollIfIdle must not end it
     g_airJumpAt = 0;     // air control off (it would still nudge the position until 950 ms)
@@ -4813,10 +4923,27 @@ static bool LandRunOnPlayAnim(void* ctx, int anim, int layer) {
 // locomotion takes over with the default blend), the game's own request on layer 7 (attack, roll, item) ends it, and
 // standing still it plays to its end (0.80 s; the TAE runs to 1.733 s).
 // [Jump] LandStandAnim (g_landStandAnim, default 909)
-constexpr DWORD kLandStandMoveMs = 167, kLandStandClipMs = 800;  // ER TAE 202100: Cancel - LS Movement 0.167 s; clip 0.80 s
+// After a run jump (902) ER plays Jump_Land_F (a000_202110 = our 910) when the stick asks for less than a run: the
+// clip's root motion runs out (2.0 -> 0.5 m/s) and movement is allowed from 0.233 s. Until 2026-12-22 the run jump got
+// 909 as well (no root motion), and only a stick beyond 0.3 ended it - walking (keyboard Alt) gives 0.22, so the
+// character stood still to the end of the clip (player test, W-125). Now the game's own locomotion decides: speed
+// class 0 / 1 (ER: MoveSpeedLevel > 0).
+constexpr int kLandFromRunAnim = 910;
+constexpr DWORD kLandStandMoveMs = 167, kLandFromRunMoveMs = 233, kLandStandClipMs = 800;  // ER TAE 202100 / 202110; both clips 0.80 s
+static int g_lstdAnim = 0;  // 909 / 910 while it plays
 static void* g_lstdCtx = nullptr;
 static int g_lstdA6 = 0;
 static DWORD g_lstdAt = 0;  // 0 = not playing
+
+static bool LocoWantsMove() {  // speed class of the game's locomotion controller: 0 walk, 1 run, -1 no movement
+    if (!g_lrP3) return false;
+    __try {
+        BYTE* mc = *reinterpret_cast<BYTE**>(g_lrP3 + 0x1A8);
+        return reinterpret_cast<ULONG_PTR>(mc) >= 0x10000 && mc[0x160] && *reinterpret_cast<int*>(mc + 0x140) >= 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
 
 static void LandStandEnd(const char* why, bool endAnim, float blend) {
     if (!g_lstdAt) return;
@@ -4824,7 +4951,7 @@ static void LandStandEnd(const char* why, bool endAnim, float blend) {
         unsigned long long out[2] = {};
         for (int layer : {7, 23}) g_origPlayAnim(g_lstdCtx, out, -1, layer, 0, FloatBits(blend), 0);
     }
-    Log("[%7lu ms] standing landing: %d ended after %lu ms (%s)", GetTickCount() - g_t0, g_landStandAnim,
+    Log("[%7lu ms] standing landing: %d ended after %lu ms (%s)", GetTickCount() - g_t0, g_lstdAnim,
         GetTickCount() - g_lstdAt, why);
     g_lstdAt = 0;
 }
@@ -4839,12 +4966,13 @@ static void LandStandOnTouchdown(const char* how) {
     }
     g_lstdCtx = g_momCtx;
     g_lstdA6 = g_momA6;
+    g_lstdAnim = g_landStandAnim == 909 && g_momAnim == kJumpAnimMoving ? kLandFromRunAnim : g_landStandAnim;
     unsigned long long out[2] = {};
-    for (int layer : {7, 23}) g_origPlayAnim(g_lstdCtx, out, g_landStandAnim, layer, 0, FloatBits(g_landRunBlendInSec), 0);
+    for (int layer : {7, 23}) g_origPlayAnim(g_lstdCtx, out, g_lstdAnim, layer, 0, FloatBits(g_landRunBlendInSec), 0);
     g_lstdAt = now ? now : 1;
     g_jumpEnded = true;  // CancelLandingRollIfIdle must not end it
     g_airJumpAt = 0;     // air control off
-    Log("[%7lu ms] standing landing: %d (%s; jump %d, stick %.2f)", now - g_t0, g_landStandAnim, how, g_momAnim, StickMag());
+    Log("[%7lu ms] standing landing: %d (%s; jump %d, stick %.2f)", now - g_t0, g_lstdAnim, how, g_momAnim, StickMag());
 }
 
 // Game requests (PlayAnimDetour, before the call); true = keep it from the game's PlayAnim.
@@ -4870,7 +4998,7 @@ static bool LandStandOnPlayAnim(void* ctx, int anim, int layer) {
 static void LandStandTick() {
     if (!g_lstdAt) return;
     DWORD t = GetTickCount() - g_lstdAt;
-    if (t >= kLandStandMoveMs && StickMag() >= 0.3f) LandStandEnd("stick", true, g_landRunBlendOutSec);
+    if (t >= (g_lstdAnim == kLandFromRunAnim ? kLandFromRunMoveMs : kLandStandMoveMs) && LocoWantsMove()) LandStandEnd("stick", true, g_landRunBlendOutSec);
     else if (t >= kLandStandClipMs) LandStandEnd("clip over", true, g_landRunBlendOutSec);
 }
 
@@ -4898,6 +5026,7 @@ static void LandRunTick(void* p3) {
 #if ER_DIAG == 1
     if (g_lrDumpUntil && now < g_lrDumpUntil) ChanDump(g_lrCtx, "land-to-run", now - g_lrAt, now);
 #endif
+    LandRunStrideSync();
     g_lrP3 = static_cast<BYTE*>(p3);
     if (g_lrBridge) {
         if (g_lrBridgeAt && now - g_lrBridgeAt >= kLandBridgeMs) LandBridgeEnd("window over");
