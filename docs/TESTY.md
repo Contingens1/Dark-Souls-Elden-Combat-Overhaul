@@ -42,6 +42,12 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - Namierz go i przez 2-3 minuty rób dużo przewrotów w tył i w bok, cały czas trzymając kierunek. Czasem namierz go dopiero, gdy masz go za plecami, i od razu ruszaj.
 - **Oddajesz:** czy postać choć raz stanęła mimo trzymanego kierunku (wtedy F8 od razu), i czy obrót do celu na początku ruchu wygląda dobrze.
 
+### 29. Balans: Kaiden mocniejszy, Dragonslayer Armour słabszy (do decyzji)
+- **Uruchom:** `GRACZ\uruchom\balans_proba.bat` (zwykła gra z czterema zmienionymi liczbami; `normal.bat` zostaje po staremu). Postać z bronią i zbroją na koniec gry.
+- **Kaiden** (`M`, Firelink Altar): ma prawie dwa razy więcej życia, bije o 1/5 mocniej i trudniej go zachwiać. Powalcz 2-3 razy.
+- **Dragonslayer Armour** (most w Undead Parish, postać na początek gry): bije o 1/5 słabiej.
+- **Oddajesz:** przy każdym „tak zostaje”, „za mocny” albo „za słaby”.
+
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
 - **Uruchom:** `GRACZ\uruchom\demon_prince_para.bat`. Pierwszą fazę skróci zabijanie jednym ciosem (**Ctrl+Alt+4**, potem wyłącz tym samym).
