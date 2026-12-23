@@ -32,10 +32,10 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Oddajesz:** przy każdym z czterech punktów „dobrze” albo co jest nie tak; jeśli coś jest źle, F8 zaraz po tym.
 
 ### 27. Kaiden: parowanie, riposta, cios w plecy
-- **Uruchom:** `GRACZ\uruchom\kaiden_pary.bat`. W grze `M`, ostatnia pozycja listy (Firelink Altar), `Enter`; Kaiden stoi na schodach przed mgłą Gwyna.
+- **Uruchom:** `GRACZ\uruchom\normal.bat` (parowanie jest już w zwykłej paczce). W grze `M`, ostatnia pozycja listy (Firelink Altar), `Enter`; Kaiden stoi na schodach przed mgłą Gwyna.
 - Weź małą tarczę albo sztylet do parowania. Sparuj go kilka razy różnymi atakami i zadaj ripostę, potem kilka razy dźgnij w plecy.
 - **Oddajesz:** czy parowanie jest za łatwe, za trudne czy w sam raz; czy reakcja Kaidena pasuje do Twojego ciosu (upadek, klękanie, wstawanie);
-  czy któregoś ataku nie da się sparować. Jeśli dobrze, wchodzi do zwykłej paczki.
+  czy któregoś ataku nie da się sparować.
 
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.

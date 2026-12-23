@@ -4,7 +4,7 @@ Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
 ## 27. Kaiden: parowanie, riposta, cios w plecy (2026-12-23)
-- Paczka `dist\mods\pary_kaiden` (`files` przed `files_porty`), budowa: `python -B tools\porty\kaiden\kaiden_parry.py` (Blender). Po teście: wpięcie w łańcuch portów.
+- Od 23.12 w łańcuchu portów (gałąź `wip/kaiden-pary`): klipy, okna i odzyskanie kontroli w `build_kaiden_stage.py`, wiersze ThrowParam w `apply_kaiden_gameparam.py`; `files_porty` ma je już wdrożone.
 - W logu: PlayAnim `a3=2100` (sparowany), `2510` / `2511` (riposta / śmierć), `2500` / `2501` (cios w plecy / śmierć). Automat: `work\log_tools\auto_parry.py`.
 - Bez próby w grze: ataki 3005, 3008, 3010; Hornet Ring (wiersze 114050, 124050).
 
@@ -16,8 +16,8 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 - Test własny: R1 i R2 jedną ręką we wszystkich 15 grupach broni (`work\log_tools\weapon_sweep.py`), oburącz tylko grupa 32 (R1).
 - Za ciężka broń (× na ikonie): żądanie GG3030 / GG4030, atak i lądowanie z ER, obrażenia śladowe z samej gry (kamienny topór 2 jedną ręką, 196 oburącz).
 - Znane braki: bicze (grupa 43) nie rozwijają się w skoku, bo model bicza nie ma animacji dla numerów ER.
-- Przyziemienie w trakcie ciosu: `touchdown after N ms of swing (..., no hit yet)` = lądowanie z ciosem (xx1), `already hit` = bez ciosu (xx2).
-  Obrażenia mają być takie jak na ziemi, nigdy 0 z bliska ani podwójne. Kosa z bardzo bliska (1,7 m) może przejść ostrzem za celem.
+- Przyziemienie w trakcie ciosu: zawsze lądowanie xx1 (z ciosem). W logu `air blow: hooks ... MH_OK / MH_OK`, potem `swing hit` albo `landing hit`,
+  `landing blow at N ms (row, part), targets already hit K`. Obrażenia takie jak na ziemi, nigdy 0 z bliska ani podwójne. Kosa Życia lekkim z 1,7 m może przejść ostrzem za celem.
 
 ## 25. Przeskok stóp: same skoki (2026-12-19, zastępuje 1zh)
 - Tło: W-111 (`work\analizy\przeskok_nog\reports\przyczyna_1zh.md`). Analiza: `jumps_1zh.py`, `f8_context_1zh.py` (ten folder) na nowej sesji.
