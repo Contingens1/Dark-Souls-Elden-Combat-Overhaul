@@ -3,6 +3,10 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 32. Własne ognisko (2026-12-23, W-138)
+- Nowe ognisko `1011967` w m10_01 (`o0200_0008`, `c1000_0009`, punkt odrodzenia `1012967`, flaga `11010968`, rozmowa `100103`) w osobnym folderze `dist\mods\ognisko_proba`; zwykła paczka nietknięta.
+- Test własny: rozpalenie, odpoczynek, powrót, śmierć, restart gry i wczytanie zapisu bez tego ogniska. Nie sprawdzone: co-op, NG+, wyższy stopień rozpalenia.
+
 ## 31. Przewrót przy namierzeniu jak w ER (2026-12-23, W-137)
 - Log: `omniroll: direction N, stick X deg from the target, facing Y deg off it` (0 przód, 1 tył, 2 lewo, 3 prawo; |Y| najwyżej 65), po przewrocie `face target reached`. `L7 anim=700` w logu to jeszcze prośba gry, podmiana na 701-703 jest po tej linii.
 - Test własny: `work\log_tools\roll_dir_cases.py [OUT.jpg] S A+h SA+h S+s ...` (kierunek lotu, odległość, zwrot co 0,1 s, zdjęcia). Lekki, średni i ciężki sprawdzone; za ciężka postać (730) nie.

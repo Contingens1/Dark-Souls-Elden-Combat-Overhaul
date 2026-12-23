@@ -60,6 +60,11 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Zmiana:** postać nie kręci już piruetu przy wstawaniu, tylko od razu wstaje przodem do przeciwnika.
 - **Oddajesz:** czy ruch wygląda naturalnie w każdą stronę i czy postać leci tam, gdzie trzymasz kierunek. Gdyby było gorzej: `DirectionalRolls=0` w `er_engine.ini` przywraca stary przewrót.
 
+### 32. Własne ognisko (próba, do decyzji)
+- **Uruchom:** `GRACZ\uruchom\ognisko_proba.bat` (zwykła gra z jednym dodanym ogniskiem; `normal.bat` bez zmian).
+- **Zrób:** `M`, Undead Parish. Drugie ognisko stoi 4 m dalej, przy schodach w górę. Rozpal je, odpocznij, zgiń gdzieś w pobliżu.
+- **Oddajesz:** czy zachowuje się jak zwykłe ognisko i przy których bossach chcesz takie mieć.
+
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
 - **Uruchom:** `GRACZ\uruchom\demon_prince_para.bat`. Pierwszą fazę skróci zabijanie jednym ciosem (**Ctrl+Alt+4**, potem wyłącz tym samym).

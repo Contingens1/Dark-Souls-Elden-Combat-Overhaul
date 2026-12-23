@@ -25,7 +25,8 @@ PORTS = {
         "region_radius": 4.0,             # corridor is 6.2 m wide here (probe_korytarz.py)
         # Anor Londo bonfire lit: event 0 2009[3] RegisterBonfire(flag 11510992, entity 1511960). NOT 11510000: that is set by event
         # 11515392 when Ornstein/Smough (1510800/1510810) are dead, so the boss never appeared on a story-skipping save.
-        "bonfire_flag": None,  # TEMP isolating test 07.12: real value 11510992
+        "bonfire_flag": None,  # 11510992 never gets set. Found 2026-12-23: flag 203 = "rested at bonfire 1511960" (table in the exe,
+        # RVA 0x1A325C0; set on resting, not on lighting; checked in game). Use 203 if Godfrey should wait for the bonfire.
         # DSR dims bonfire o0200_0000 (h0003B1_0000) if an enemy spawns within ~46 m in the MSB or shares its collision, even when
         # disabled (bisect C4/C7/C8/poc_fix, gemini/ognisko_anor_londo/HANDOFF.md). So the MSB entry is parked 280 m away on another
         # collision and warped to `pos` by event 11510880 (WarpCharacterAndCopyFloor, floor of the player).
