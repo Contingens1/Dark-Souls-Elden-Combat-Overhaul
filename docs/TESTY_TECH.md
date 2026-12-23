@@ -3,6 +3,13 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 26. Skok na schody, ataki z wyskoku, przewrót po lądowaniu (2026-12-23)
+- Tło: W-126, W-127, W-128 (gałąź `wip/ladowanie`, `6fdeef1`, `3fbfbb8`). Przełączniki w `er_engine.ini`: `[Jump] GroundFollow`, `LandInputQueue`
+  (wersja dev czyta je przy każdym skoku, bez restartu).
+- W logu: `jump ground follow: 1, land input queue: 1`; `jump attack landing: roll pressed at N ms of the clip, waits`, potem `comes out at N ms`
+  (topór 1200, katana 900, pałka 1033); przy toporze `landing 323702 started` w chwili przyziemienia. Brak `pressed` = klawisz przed `landInputMs`.
+- Bez gry, tylko z tabeli: przewrót i atak po lądowaniu w grupach innych niż a32 i a33.
+
 ## 25. Przeskok stóp: same skoki (2026-12-19, zastępuje 1zh)
 - Tło: W-111 (`work\analizy\przeskok_nog\reports\przyczyna_1zh.md`). Analiza: `jumps_1zh.py`, `f8_context_1zh.py` (ten folder) na nowej sesji.
 - Odczyt: płaskie skoki bez F8 → wariant C (1550 z DSR, pętla ER pod nowym ID tylko po skoku DLL); F8 tylko przy skokach z miejsca →

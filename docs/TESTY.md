@@ -5,6 +5,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
+| 26 | **Skok na schody, ataki z wyskoku, przewrót po lądowaniu** | 10 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
 | 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | gdy efekty pierwszej fazy będą gotowe (wątek Demon Prince'a) |
 | 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
@@ -16,6 +17,15 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
+
+### 26. Skok na schody, ataki z wyskoku, przewrót po lądowaniu
+- **Uruchom:** `GRACZ\uruchom\normal.bat`.
+- **Schody:** 3-4 skoki ze sprintu w górę schodów, tam gdzie wcześniej było zwolnienie i przyspieszenie. Czy tempo jest teraz równe?
+- **Wielki topór** (dwuręczny, np. Wlk. topór czarnego rycerza): 3 skoki z biegu z lekkim atakiem i 2 z mocnym. Czy cios kończy się
+  normalnym lądowaniem z toporem?
+- **Przewrót:** katana i topór, po 3 razy: atak z wyskoku, a zaraz po dotknięciu ziemi jedno krótkie wciśnięcie uniku. Postać ma sama
+  przejść w przewrót, gdy skończy się podnosić (topór ok. pół sekundy po lądowaniu, katana wcześniej). Tak samo z drugim atakiem.
+- **Oddajesz:** przy każdym z trzech punktów „dobrze” albo co jest nie tak; jeśli coś jest źle, F8 zaraz po tym.
 
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
