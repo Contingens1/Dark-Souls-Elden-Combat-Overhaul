@@ -7,6 +7,11 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 |---|---|---|---|
 | 26 | **Skok na schody, ataki z wyskoku, przewrót po lądowaniu** | 10 min | teraz |
 | 27 | **Kaiden: parowanie, riposta, cios w plecy** | 10 min | teraz |
+| 28 | **Walka z namierzeniem: czy postać już się nie zawiesza** | 10 min | teraz |
+| 29 | **Balans: Kaiden jako elita, silny atak z wyskoku** | 15 min | teraz |
+| 30 | **Blok tarczą w biegu i sprincie** | 5 min | teraz |
+| 31 | **Przewrót przy namierzeniu jak w Elden Ringu** | 5 min | teraz |
+| 32 | **Własne ognisko** | 5 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
 | 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | gdy efekty pierwszej fazy będą gotowe (wątek Demon Prince'a) |
 | 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
