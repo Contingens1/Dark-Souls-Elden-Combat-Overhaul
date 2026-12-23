@@ -4,7 +4,7 @@ Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
 ## 33. Bossowie: fale i tempo (2026-12-24, W-139, W-140)
-- Paczka `dist\mods\bossy_proba`, budowa `work\analizy\aoe\bossy_proba.py`: 11 wierszy `Bullet`, AI `236001` i `527100` w `m15_01_00_00.luabnd`, tempo ze zmiennej `ER_ENEMY_TEMPO` w `.bat` (tylko DLL deweloperska, `enemy_tempo.h`).
+- Paczka `dist\mods\bossy_proba`, budowa `work\analizy\aoe\bossy_proba.py`: 9 wierszy `Bullet` (bez Artoriasa, decyzja gracza 24.12), AI `236001` i `527100` w `m15_01_00_00.luabnd`, tempo ze zmiennej `ER_ENEMY_TEMPO` w `.bat` (tylko DLL deweloperska, `enemy_tempo.h`).
 - W logu: `config: ER_ENEMY_TEMPO=...` i po jednym wierszu `enemy tempo: think ID ... x1.15` na bossa.
 - Strojenie: `RING` (zasięg, prędkość fali), `BLAST` (czas wybuchu), `TEMPO`, `AI` w `bossy_proba.py`, potem uruchomić skrypt przy zamkniętej grze.
 - Bez zmian zostają: Nito (krzyk 14 m), Seath, kałuże Quelaag, długie zamachy Ceaselessa i Łoża Chaosu.
