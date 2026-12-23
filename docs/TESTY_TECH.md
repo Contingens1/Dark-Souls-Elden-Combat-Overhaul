@@ -3,6 +3,11 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 30. Blok tarczą w biegu i sprincie (2026-12-23)
+- `tools\upper_root_upright.py` zmienia `c0000_a00_lo`, `c0000_a0x`, `c0000_a1x` (135 klipów `050x`, `055x`, `056x`, `0510`, `0760`, `0770`): pochylenie z `Upper_Root` na `Spine`. DLL bez zmian.
+- W sprincie z tarczą tułów 36° (było 72°), w biegu 14° (było 31°), jak w oryginalnych klipach. Chód bez zmian (nadmiar 5-17° zostaje).
+- Cofnięcie: przywrócić te trzy pliki z `work\snapshots\PRZED_blok_sprint_2026-12-23`.
+
 ## 28. Zawieszenie przy namierzeniu (2026-12-23)
 - `[Fixes] LockTurnLoop=1` (0 = zachowanie gry). Log: `lock turn loop: turn clip cut by movement, no new one` = pętla przerwana (ok. 4 na minutę losowej gry); `HANG probe: frozen` nie powinno się pojawić.
 - Zostaje: do ok. 0,35 s postoju, gdy kierunek zostaje wciśnięty w chwili startu klipu obrotu (okno przerwania z TAE gry).

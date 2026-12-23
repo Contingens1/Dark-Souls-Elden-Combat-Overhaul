@@ -48,6 +48,11 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Dragonslayer Armour** (most w Undead Parish, postać na początek gry): bije o 1/5 słabiej.
 - **Oddajesz:** przy każdym „tak zostaje”, „za mocny” albo „za słaby”.
 
+### 30. Blok tarczą w biegu i sprincie
+- **Uruchom:** `GRACZ\uruchom\normal.bat`, dowolne miejsce, broń z tarczą.
+- **Zrób:** biegnij i trzymaj blok, potem to samo w sprincie. W sprincie zmień też chwyt na dwie ręce. Spójrz z boku.
+- **Oddajesz:** czy tarcza jest przed piersią i postać nie kładzie się do ziemi; czy zwykły bieg i sprint wyglądają jak dotąd.
+
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
 - **Uruchom:** `GRACZ\uruchom\demon_prince_para.bat`. Pierwszą fazę skróci zabijanie jednym ciosem (**Ctrl+Alt+4**, potem wyłącz tym samym).
