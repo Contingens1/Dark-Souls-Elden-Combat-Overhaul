@@ -7,7 +7,8 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 - Paczka `dist\mods\bossy_proba`, budowa `work\analizy\aoe\bossy_proba.py`: 9 wierszy `Bullet` (bez Artoriasa, decyzja gracza 24.12), AI `236001` i `527100` w `m15_01_00_00.luabnd`, tempo ze zmiennej `ER_ENEMY_TEMPO` w `.bat` (tylko DLL deweloperska, `enemy_tempo.h`).
 - W logu: `config: ER_ENEMY_TEMPO=...` i po jednym wierszu `enemy tempo: think ID ... x1.15` na bossa.
 - Strojenie: `RING` (zasięg, prędkość fali), `BLAST` (czas wybuchu), `TEMPO`, `AI` w `bossy_proba.py`, potem uruchomić skrypt przy zamkniętej grze.
-- Bez zmian zostają: Nito (krzyk 14 m), Seath, kałuże Quelaag, długie zamachy Ceaselessa i Łoża Chaosu.
+- Ceaseless (W-141): `chr\c5250.anibnd.dcx`, skrócone okna ciosów 3024 / 3025 / 13022 / 13023 i 13010 / 13025 (`CLIPS` w `bossy_proba.py`); 13012, 13013, 13027, 13028 nie zmierzone i bez zmian.
+- Bez zmian zostają: Nito (krzyk 14 m), Seath, kałuże Quelaag, długie zamachy Łoża Chaosu.
 
 ## 32. Własne ognisko (2026-12-23, W-138)
 - Nowe ognisko `1011967` w m10_01 (`o0200_0008`, `c1000_0009`, punkt odrodzenia `1012967`, flaga `11010968`, rozmowa `100103`) w osobnym folderze `dist\mods\ognisko_proba`; zwykła paczka nietknięta.
