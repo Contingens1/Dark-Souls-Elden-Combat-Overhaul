@@ -868,7 +868,12 @@ static int JumpDirStart() {
     if (!pos || !g_omniLastStickAt || GetTickCount() - g_omniLastStickAt > kJumpDirStickMs) return kJumpAnimMoving;
     float facing = 0.f;
     __try { facing = *reinterpret_cast<const float*>(pos + 0x04); } __except (EXCEPTION_EXECUTE_HANDLER) { return kJumpAnimMoving; }
+    // The back clip only for a stick that is itself pushed back past ER's 100 deg. The game's stick frame is the camera's,
+    // which trails the line to the target by 11-31 deg in a sideways run (W-151), so a pure left / right stick came out at
+    // 100-119 deg and every such jump took the back clip with the body turned 61-80 deg away from the target.
+    float push = 0.f;
     g_jumpDir = JumpDirection(g_omniLastStickYaw - facing, 100.f);
+    if (g_jumpDir == 1 && LockedStickYawRaw(&push)) g_jumpDir = JumpDirection(push - facing, 100.f);
     g_jumpDirYaw = WrapPi(g_omniLastStickYaw - JumpDirAngle(g_jumpDir));
     g_jumpDirClk = 0.f;
     g_jumpDirHold = true;
