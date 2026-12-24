@@ -78,7 +78,7 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Tempo:** obaj są w drugiej fazie o 15% szybsi, częściej łączą ciosy i mniej spacerują. Wielki Ornstein nie powtarza w kółko tego samego siadu.
 - **Quelaag (`M`, Quelaag's Domain):** jej wybuch ognia trafia raz, w chwili błysku. Jeden przewrót na błysk powinien wystarczyć.
 - **Ceaseless Discharge (`M`, Demon Ruins: Bonfire 1):** gdy wali ramieniem w półkę, przeturlaj się w chwili uderzenia. Leżące ramię nie powinno już ranić po przewrocie.
-- **Przy okazji, jeśli trafisz:** Zbłąkany demon, Czterej królowie, Motyl i Stonoga mają tak samo skrócone wybuchy. Artorias zostaje taki, jak go przerobiłeś.
+- **Przy okazji, jeśli trafisz:** Stray Demon, Four Kings, Moonlight Butterfly i Centipede Demon mają tak samo skrócone wybuchy. Artorias zostaje taki, jak go przerobiłeś.
 - **Oddajesz:** czy fala wygląda dobrze i czy da się ją przeturlać; czy tempo jest za duże, dobre czy za małe (osobno Smough, Ornstein, Quelaag).
 
 ### 22. Demon Prince: druga faza, Książę demonów
