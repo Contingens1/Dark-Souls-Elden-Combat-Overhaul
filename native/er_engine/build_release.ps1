@@ -25,8 +25,9 @@
 # files/movement. Both live inside files\ because the 0.5.7 updater mirrors only bin, files and setup. The .toml files
 # come from setup\Setup.ps1 -WriteConfigOnly ([Launcher] in the ini: Preset, ExtraMods = other mods loaded after ours).
 # Launcher switches "przywróć oryginał" ([Original] in the ini) that need game files, loaded before the modules:
-#   files\params\cam_er | bosses_cam_er | bosses_cam_orig = the GameParam (LockCamParam = the only change of the
-#     movement GameParam; Easy with the original camera loads none, tools\gameparam_vanilla_cam.py),
+#   files\params\cam_er | cam_orig | bosses_cam_er | bosses_cam_orig = the GameParam (ER or the game's lock-on camera,
+#     tools\gameparam_vanilla_cam.py, without or with the boss rows). Every preset loads one of them: the strong jump attack
+#     (tools\strong_jump_attacks.py), the ring and the miracle have rows of their own in it,
 #   files\player\estus | jump | estus_jump = player files with the game's Estus / jump (tools\make_original_variants.py).
 # The module folders themselves hold no GameParam.
 # -DllSource builds the DLL from another er_engine.cpp (e.g. a clean worktree of main) when the working folder holds
@@ -188,6 +189,12 @@ if ($LASTEXITCODE -ne 0) { throw 'apply_ring.py gameparam (cam_er) failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'apply_cud.py menu failed.' }
 & python -B "$root\tools\porty\apply_cud.py" gameparam --in "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx"
 if ($LASTEXITCODE -ne 0) { throw 'apply_cud.py gameparam (cam_er) failed.' }
+& python "$root\tools\gameparam_vanilla_cam.py" --src "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_orig\param\GameParam\GameParam.parambnd.dcx"
+if ($LASTEXITCODE -ne 0) { throw 'tools\gameparam_vanilla_cam.py (cam_orig) failed.' }
+# The strong jump attack clips point at rows 340-342: every GameParam variant must have them.
+$variants = 'cam_er', 'cam_orig', 'bosses_cam_er', 'bosses_cam_orig' | ForEach-Object { "$prm\$_\param\GameParam\GameParam.parambnd.dcx" }
+& python -B "$root\tools\strong_jump_attacks.py" check @variants --anibnd "$mov\chr\c0000.anibnd.dcx"
+if ($LASTEXITCODE -ne 0) { throw 'Strong jump attack clips and GameParam rows do not match - see the order in tools\strong_jump_attacks.py.' }
 # Player files with the game's Estus / jump (built from files\movement\chr, so they follow every movement change).
 & python "$root\tools\make_original_variants.py" --mod-chr "$mov\chr" --out "$out\files\player"
 if ($LASTEXITCODE -ne 0) { throw 'tools\make_original_variants.py failed.' }
@@ -320,7 +327,7 @@ if (-not $SkipInstallerTest) {
             [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Camera=0', 'Camera=1' -replace '(?m)^Estus=0', 'Estus=1' -replace '(?m)^Jump=0', 'Jump=1'))
             & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -WriteConfigOnly
             $t = [IO.File]::ReadAllText((Join-Path $pkg "$fileBase.toml"))
-            if ($t.Contains('files/params/') -or $t.IndexOf('"files/player/estus_jump"') -lt 0 -or $t.IndexOf('"files/player/estus_jump"') -gt $t.IndexOf('"files/movement"')) { throw 'Original camera / Estus / jump: wrong toml.' }
+            if (-not $t.Contains('"files/params/cam_orig"') -or $t.IndexOf('"files/player/estus_jump"') -lt 0 -or $t.IndexOf('"files/player/estus_jump"') -gt $t.IndexOf('"files/movement"')) { throw 'Original camera / Estus / jump: wrong toml.' }
             [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Camera=1', 'Camera=0' -replace '(?m)^Estus=1', 'Estus=0' -replace '(?m)^Jump=1', 'Jump=0'))
             'Installer test: OK (window builds, wrong folder rejected, launcher and config generated, preset Easy drops the bosses)'
 

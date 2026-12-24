@@ -3,6 +3,5 @@
 #pragma once
 struct JumpHitPart { int landAnim; unsigned secondMs; };
 static const JumpHitPart kJumpHitParts[] = {
-    {283711, 933},
-    {284711, 900},
+    {0, 0},  // none: every blow has one part or parts with different judge ids
 };

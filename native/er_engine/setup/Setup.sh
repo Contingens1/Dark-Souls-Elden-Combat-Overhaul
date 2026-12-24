@@ -222,9 +222,9 @@ mod_entries() {
     elif [ "$jump" = 1 ]; then player=jump; fi
     if [ "$PRESET" = Normal ]; then
         if [ "$cam" = 1 ]; then params=bosses_cam_orig; else params=bosses_cam_er; fi
-    elif [ "$cam" != 1 ]; then params=cam_er; fi
+    elif [ "$cam" = 1 ]; then params=cam_orig; else params=cam_er; fi
     [ -z "$player" ] || mod_entry _original "files/player/$player"
-    [ -z "$params" ] || mod_entry _params "files/params/$params"
+    mod_entry _params "files/params/$params"
     [ "$PRESET" != Normal ] || mod_entry _bosses files/bosses
     mod_entry '' files/movement
 }

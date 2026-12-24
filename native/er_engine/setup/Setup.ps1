@@ -41,6 +41,7 @@ function Test-Package {
     $missing = @()
     foreach ($rel in 'bin\er_engine.dll', 'bin\er_engine.ini', 'files\movement\chr\c0000.anibnd.dcx', 'files\movement\chr\c0000.esd.dcx', 'files\bosses\chr\c4100.anibnd.dcx',
                      'files\params\cam_er\param\GameParam\GameParam.parambnd.dcx', 'files\params\bosses_cam_er\param\GameParam\GameParam.parambnd.dcx',
+                     'files\params\cam_orig\param\GameParam\GameParam.parambnd.dcx',
                      'files\params\bosses_cam_orig\param\GameParam\GameParam.parambnd.dcx', 'files\player\estus_jump\chr\c0000.esd.dcx') {
         if (-not (Test-Path -LiteralPath (Join-Path $PackageDir $rel))) { $missing += $rel }
     }
@@ -213,7 +214,7 @@ function Get-Original([string]$key) { return (Get-IniValue 'Original' $key '0') 
 # Main config (bin/er_engine.dll) and the tester one (bin/er_engine_diag.dll, Launch_with_logs.bat). Mod Engine 2
 # takes a game file from the first mods entry that has it, so the order is: player files with the game's Estus /
 # jump (files/player/<variant>), the GameParam (files/params/<variant>: ER or the game's lock-on camera, with or
-# without the boss rows; none for Easy with the game's camera), the boss module, the movement module, other mods
+# without the boss rows; the strong jump attack has rows of its own in every one), the boss module, the movement module, other mods
 # last (this mod wins where both change the same file).
 function Write-Tomls {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -225,8 +226,8 @@ function Write-Tomls {
     $player = if ($estus -and $jump) { 'estus_jump' } elseif ($estus) { 'estus' } elseif ($jump) { 'jump' } else { '' }
     if ($player) { $mods.Add("    { enabled = true, name = `"er_inspired_dsr_remake_original`", path = `"files/player/$player`" },") }
     $cam = Get-Original 'Camera'
-    $params = if ($preset -eq 'Normal') { if ($cam) { 'bosses_cam_orig' } else { 'bosses_cam_er' } } elseif (-not $cam) { 'cam_er' } else { '' }
-    if ($params) { $mods.Add("    { enabled = true, name = `"er_inspired_dsr_remake_params`", path = `"files/params/$params`" },") }
+    $params = if ($preset -eq 'Normal') { if ($cam) { 'bosses_cam_orig' } else { 'bosses_cam_er' } } elseif ($cam) { 'cam_orig' } else { 'cam_er' }
+    $mods.Add("    { enabled = true, name = `"er_inspired_dsr_remake_params`", path = `"files/params/$params`" },")
     if ($preset -eq 'Normal') { $mods.Add('    { enabled = true, name = "er_inspired_dsr_remake_bosses", path = "files/bosses" },') }
     $mods.Add('    { enabled = true, name = "er_inspired_dsr_remake", path = "files/movement" },')
     $dlls = New-Object System.Collections.Generic.List[string]
