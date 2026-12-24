@@ -314,11 +314,11 @@ static void AirProbeTick();
 #if ER_DIAG == 1
 static void FallProbeTick();            // below: fall damage probe (read-only, dev builds)
 #endif
+namespace enemytempo { static void Configure(bool on); static void Tick(); }  // enemy_tempo.h: [Bosses] BossTempo
 #if ER_DIAG != 0
 // debug_panel.h: test panel (keys: er_panel.ini). Dev builds: always on; tester build (ER_DIAG=2): only with [Debug] Panel=1
 // (cheats and the arena reset change the save). Never in the release DLL.
 namespace dbgpanel { static void Tick(float dt); static void NoclipVelocity(BYTE* posData, float* out); }
-namespace enemytempo { static void Tick(); }
 static bool g_debugPanelOn = ER_DIAG == 1;
 static float g_dbgTimeScale = 1.f;  // panel slow motion / freeze: every SetAnimSpeed is multiplied by it
 #endif
@@ -1294,6 +1294,14 @@ static void LoadConfigIni() {
         char why[MAX_PATH + 96];
         b.on = ResolveBossPhase(b, GetPrivateProfileIntA("Bosses", b.iniKey, 2, iniPath), why, sizeof(why));
         Log("config: %s=%d (%s)", b.iniKey, b.on ? 1 : 0, why);
+    }
+    {
+        // 0 off, 1 on, 2 = on together with the boss module, like the second phases above. Default 0: a trial.
+        const BossPhase tempo = {"tempo", "BossTempo", "..\\files\\bosses\\chr\\c4100.anibnd.dcx", "files_c4100_v2"};
+        char why[MAX_PATH + 96];
+        const bool on = ResolveBossPhase(tempo, GetPrivateProfileIntA("Bosses", tempo.iniKey, 0, iniPath), why, sizeof(why));
+        Log("config: %s=%d (%s)", tempo.iniKey, on ? 1 : 0, why);
+        enemytempo::Configure(on);
     }
 }
 
@@ -2643,9 +2651,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
 #if ER_DIAG != 0
     if (g_debugPanelOn) dbgpanel::Tick(dt);
 #endif
-#if ER_DIAG == 1
     enemytempo::Tick();
-#endif
     if (JumpCodeOn(1)) AirAttackTick(dt);
     if (kDiag) {  // F8 = znacznik w logu (podzial testu na kroki)
         static bool f8 = false;
@@ -5665,12 +5671,11 @@ static DWORD WINAPI PadDiagThread(LPVOID) {
     }
 }
 
+#include "enemy_walk.h"
 #if ER_DIAG != 0
 #include "debug_panel.h"
 #endif
-#if ER_DIAG == 1
 #include "enemy_tempo.h"
-#endif
 
 
 // Roll-scoped Havok yaw hold around FUN_1402bb150 (RVA 0x2BB150: character physics & yaw step).
