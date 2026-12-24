@@ -5,7 +5,7 @@ DS1 needs three things (docs\\baza_wiedzy\\porty.md, "Parowanie i riposta wroga 
   1. TAE: JumpTable 5 "Parry Possible" in the attack, one frame long and ending at the hit start (vanilla BK / Silver Knight).
   2. Victim slots: 2100 parried stagger, 2510 riposte victim, 2511 riposte death.
   3. ThrowParam "Parry - PC -> X" rows with DefChrId = the character (plain and Hornet Ring).
-Called by build_ordovis.py; every step refuses to run on input that already has its change.
+Called by build_ordovis.py (and, with its own tables, by kaiden\\kaiden_parry.py); every step refuses to run on input that already has its change.
 """
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def _write(bnd, path: Path):
     tmp.replace(path)
 
 
-def apply_parry_clips(anibnd: Path, clip_dir: Path) -> dict:
+def apply_parry_clips(anibnd: Path, clip_dir: Path, clips=PARRY_CLIPS) -> dict:
     from sfbridge import load_soulsformats, read_binder, to_memory
 
     sf = load_soulsformats()
@@ -82,7 +82,7 @@ def apply_parry_clips(anibnd: Path, clip_dir: Path) -> dict:
     report = {}
     try:
         files = _entries(bnd)
-        for slot in PARRY_CLIPS:
+        for slot in clips:
             entry = files.get(f"a00_{slot}.hkx")
             if entry is None:
                 raise ValueError(f"Missing victim slot a00_{slot}.hkx in {anibnd}")
@@ -104,7 +104,7 @@ def _jt(event):
     return struct.unpack_from("<i", p)[0] if len(p) >= 4 else None
 
 
-def apply_parry_tae(anibnd: Path) -> dict:
+def apply_parry_tae(anibnd: Path, parry_windows=PARRY_WINDOWS) -> dict:
     from sfbridge import load_soulsformats, read_binder, read_file, to_memory
 
     sf = load_soulsformats()
@@ -118,7 +118,7 @@ def apply_parry_tae(anibnd: Path) -> dict:
         anims = {int(a.ID): a for a in tae.Animations}
         donor = next(e for e in anims[JT5_DONOR_ANIM].Events if int(e.Type) == 0 and _jt(e) == 5)
         params = list(bytes(donor.GetParameterBytes(False)))
-        for aid, starts in PARRY_WINDOWS.items():
+        for aid, starts in parry_windows.items():
             anim = anims[aid]
             if any(int(e.Type) == 0 and _jt(e) == 5 for e in anim.Events):
                 raise ValueError(f"{aid}: already has JumpTable 5")
@@ -139,8 +139,8 @@ def apply_parry_tae(anibnd: Path) -> dict:
     return report
 
 
-def apply_parry_gameparam(gp: Path) -> dict:
-    """Add the riposte rows; nothing else in the GameParam may change."""
+def apply_parry_gameparam(gp: Path, copies=THROW_COPIES, chr_id: int = THROW_CHR) -> dict:
+    """Add the riposte (and backstab) rows; nothing else in the GameParam may change."""
     from porty_common import load_soulsformats, open_param, read_binder, row_cells, to_memory
 
     sf = load_soulsformats()
@@ -150,18 +150,18 @@ def apply_parry_gameparam(gp: Path) -> dict:
         before = {int(f.ID): bytes(f.Bytes.ToArray()) for f in bnd.Files}
         pf, prm = open_param(sf, bnd, "ThrowParam", "ThrowParam")
         by_id = {int(r.ID): r for r in prm.Rows}
-        for src_id, new_id in THROW_COPIES.items():
+        for src_id, new_id in copies.items():
             if new_id in by_id:
                 raise ValueError(f"ThrowParam {new_id} already exists")
             row = sf.PARAM.Row(by_id[src_id])
             row.ID = new_id
-            row["DefChrId"].Value = THROW_CHR
+            row["DefChrId"].Value = chr_id
             diff = {k: v for k, v in row_cells(row).items() if row_cells(by_id[src_id]).get(k) != v}
             if set(diff) != {"DefChrId"}:
                 raise ValueError(f"ThrowParam {new_id}: unexpected changed fields {diff}")
             pos = next((i for i, x in enumerate(prm.Rows) if int(x.ID) > new_id), prm.Rows.Count)
             prm.Rows.Insert(pos, row)
-            report[new_id] = f"copy of {src_id}, DefChrId {THROW_CHR}"
+            report[new_id] = f"copy of {src_id}, DefChrId {chr_id}"
         pf.Bytes = to_memory(prm.Write())
         changed = [i for i, f in ((int(f.ID), f) for f in bnd.Files) if bytes(f.Bytes.ToArray()) != before[i]]
         if changed != [int(pf.ID)]:

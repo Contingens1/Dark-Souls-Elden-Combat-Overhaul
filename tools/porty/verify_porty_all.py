@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from porty_common import REPO, ensure_soulstruct, load_soulsformats, open_param, read_binder, read_file, row_cells  # noqa: E402
+from apply_balans import ATK_FIELDS  # noqa: E402
 from apply_drabina import LADDER  # noqa: E402
 from porty_m15 import MIRACLE, PORTS, RING  # noqa: E402
 
@@ -55,7 +56,7 @@ def check_ladder(sf, st: Path) -> None:
 def check_firesage(sf, st: Path, gp) -> None:
     import ntpath
     from apply_goal_constants import SCRIPTS
-    from c3910.apply_c3910 import GAMEPARAM, LUABND, SCENE_FILES, TABLES, base_file, manifest, sfx_entries
+    from c3910.apply_c3910 import GAMEPARAM, LUABND, SCENE_FILES, TABLES, balanced, base_file, manifest, sfx_entries
 
     m, files = "m14_01_00_00", manifest()["files"]
     chk(all(hashlib.sha256((st / rel).read_bytes()).hexdigest() == files["scene/" + rel]["sha256"] for rel in SCENE_FILES),
@@ -65,9 +66,11 @@ def check_firesage(sf, st: Path, gp) -> None:
     ok, n = True, 0
     for pname, dname, lo, hi in TABLES:
         got, want, old = ({int(r.ID): row_cells(r) for r in open_param(sf, g, pname, dname)[1].Rows if lo <= int(r.ID) <= hi} for g in (gp, src, van))
+        if pname == "AtkParam_Npc":  # the package's values with the accepted balance factor
+            want = {i: {f: str(balanced(i, f, int(v))) if f in ATK_FIELDS else v for f, v in c.items()} for i, c in want.items()}
         ok &= bool(want) and got == want and not old
         n += len(want)
-    chk(ok, f"c3910: {n} GameParam rows as in the tested package, none of their IDs used by the game")
+    chk(ok, f"c3910: {n} GameParam rows as in the tested package with the balance factor, none of their IDs used by the game")
     b = read_binder(sf.BND3, str(st / r"sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"))
     have = {int(f.ID): (ntpath.basename(str(f.Name)).lower(), bytes(f.Bytes.ToArray())) for f in b.Files}
     b.Dispose()
@@ -179,14 +182,25 @@ def main() -> int:
     from soulstruct.base.ai.luainfo import LuaInfo  # type: ignore
     from soulstruct.containers import Binder  # type: ignore
 
-    for rel in (r"map\MapStudio\m18_00_00_00.msb", r"script\m18_00_00_00.luabnd.dcx", r"chr\c4050.chrbnd.dcx", r"chr\c4050.anibnd.dcx"):
+    for rel in (r"map\MapStudio\m18_00_00_00.msb", r"chr\c4050.chrbnd.dcx", r"chr\c4050.anibnd.dcx"):
         chk(sha(st / rel) == sha(kai / rel), f"Kaiden file unchanged: {rel}")
+    # The chain adds GOAL_Kaiden405000_Battle to his script (apply_goal_constants.py): the code must be the fixed source, the
+    # debug info may differ (it holds the build path); every other entry stays as in the Kaiden stage.
+    from apply_goal_constants import SCRIPTS as GOAL_SCRIPTS, compile_lua, decompile_lua, fixed_source
+    rel = r"script\m18_00_00_00.luabnd.dcx"
+    got, base = ({str(e.name).lower(): bytes(e.data) for e in Binder.from_path(p / rel).entries} for p in (st, kai))
+    lua, src_path = GOAL_SCRIPTS["c4050"]
+    want = compile_lua(fixed_source(lua, src_path.read_text(encoding="utf-8"))[1], lua, x64=True)
+    chk(set(got) == set(base) and all(got[k] == base[k] for k in base if k != lua)
+        and decompile_lua(got[lua], lua) == decompile_lua(want, lua), f"Kaiden script = the stage + its goal constant: {rel}")
 
     gp = read_binder(sf.BND3, str(st / r"param\GameParam\GameParam.parambnd.dcx"))
     _, npc = open_param(sf, gp, "NpcParam", "NpcParam")
     rows = {int(r.ID): row_cells(r) for r in npc.Rows}
     for rid, sp4 in ((405000, "7015"), (472000, "7010"), (580000, "7009"), (581000, "7011"), (316000, "7005")):
         chk(rid in rows and rows[rid]["spEffectID4"] == sp4, f"NpcParam {rid} present, spEffectID4 = {sp4} (got {rows.get(rid, {}).get('spEffectID4')})")
+    chk([rows[405000][f] for f in ("hp", "def_phys", "def_mag", "def_fire", "def_thunder")] == ["650", "85", "64", "60", "64"],
+        "Kaiden 405000: hp 650 and the hollow soldier's defences (balance accepted 2026-12-24)")
     chk(rows[472000]["hp"] == "1100" and rows[580000]["hp"] == "520", "hp of the ports as in the source (1100 / 520)")
     chk(rows[472000]["superArmorDurability"] == "300" and rows[580000]["superArmorDurability"] == "280"
         and rows[580000]["spEffectID0"] == "5333" and rows[580000]["spEffectID1"] == "5360"
@@ -209,8 +223,12 @@ def main() -> int:
             for rid in (25810, 125810)) and not any(r.get("DefChrId") == "5810" and r.get("defAnimId") == "2500"
                                                      for r in thr_rows.values()),
         "Ordovis riposte rows 25810 / 125810 (DefChrId 5810, victim 2510) survive the chain; no backstab row, as in ER")
+    chk(all(thr_rows.get(rid, {}).get("DefChrId") == "4050" and thr_rows.get(rid, {}).get("defAnimId") == anim
+            for rid, anim in ((14050, "2500"), (114050, "2500"), (24050, "2510"), (124050, "2510"))),
+        "Kaiden backstab 14050 / 114050 and riposte 24050 / 124050 rows (DefChrId 4050) survive the chain")
     _, atk = open_param(sf, gp, "AtkParam_Npc", "AtkParam")
     atk_rows = {int(r.ID): row_cells(r) for r in atk.Rows}
+    chk(atk_rows[405000]["atkPhys"] == "278" and atk_rows[405014]["atkPhys"] == "382", "Kaiden's attacks x1.5 (405000: 185 -> 278, 405014: 255 -> 382)")
     chk(all(rid in atk_rows for rid in range(316000, 316012)), "c3160: all 12 v1 AtkParam_Npc rows (316000..316011) present")
     _, thk = open_param(sf, gp, "NpcThinkParam", "NpcThinkParam")
     thk_rows = {int(r.ID): row_cells(r) for r in thk.Rows}
