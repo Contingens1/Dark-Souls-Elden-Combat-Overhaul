@@ -44,6 +44,12 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
 
+## Nowe w 0.5.12
+
+Wersja testowa (pre-release).
+
+- **Aktualizacja ze starszej wersji:** po przejściu na 0.5.11 zostawały stare ustawienia lądowania z `bin\er_engine.ini` (np. `LandBlend=300`), więc lądowanie po ataku z wyskoku nie wyglądało tak, jak powinno. Ta aktualizacja sama je poprawia. Wartości zmienione przez Ciebie zostają. Reszta jest taka jak w 0.5.11.
+
 ## Nowe w 0.5.11
 
 Wersja testowa (pre-release).

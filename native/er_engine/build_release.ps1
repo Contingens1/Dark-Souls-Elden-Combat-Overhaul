@@ -34,7 +34,7 @@
 # uncommitted experiments; its folder must hold the headers it includes.
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
-    [string]$Version = '0.5.11',
+    [string]$Version = '0.5.12',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
@@ -367,6 +367,19 @@ if (-not $SkipInstallerTest) {
                 if (-not (Test-Path (Join-Path $pkg $f))) { throw "$f missing after the update." }
             }
             'Updater test: OK (local package installed, ini values and preset kept, toml rewritten, stale file removed, backup made, launcher untouched)'
+
+            # Update from the previous release with ITS updater: every ini value the user did not touch must end up as in this package.
+            $prev = Get-ChildItem (Split-Path $zip) -Filter "${fileBase}_v*.zip" | Where-Object { $_.BaseName -match '_v(\d+(\.\d+)+)$' -and [version]$Matches[1] -lt [version]$Version } |
+                Sort-Object { [version]($_.BaseName -replace '^.*_v') } | Select-Object -Last 1
+            if ($prev) {
+                Expand-Archive -Path $prev.FullName -DestinationPath "$tmp\prev"
+                $old = Join-Path "$tmp\prev" $prev.BaseName
+                & powershell -NoProfile -ExecutionPolicy Bypass -File "$old\setup\Update.ps1" -FromZip $zip -Yes
+                if ($LASTEXITCODE -ne 0) { throw "Update from $($prev.BaseName) failed (exit $LASTEXITCODE)." }
+                $diff = Compare-Object ([IO.File]::ReadAllLines("$out\bin\er_engine.ini")) ([IO.File]::ReadAllLines("$old\bin\er_engine.ini")) | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
+                if ($diff) { throw "After the update from $($prev.BaseName) the ini differs from this package (changed default? add it to `$ChangedDefaults in Setup.ps1):`n$($diff -join "`n")" }
+                "Update from the previous release: OK ($($prev.BaseName), untouched ini values as in this package)"
+            } else { 'Update from the previous release: no older ZIP next to the new one - skipped' }
         } else {
             "Installer test: Mod Engine 2 not found at $devModEngine2 - generation step skipped"
         }

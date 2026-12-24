@@ -44,6 +44,12 @@ An update changes only the files in the mod folder — it does not touch the gam
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
 
+## New in 0.5.12
+
+Test version (pre-release).
+
+- **Updating from an older version:** after the update to 0.5.11 the old landing settings stayed in `bin\er_engine.ini` (e.g. `LandBlend=300`), so the landing of a jump attack did not look as it should. This update corrects them by itself. Values you changed yourself are kept. Everything else is the same as in 0.5.11.
+
 ## New in 0.5.11
 
 Test version (pre-release).

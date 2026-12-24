@@ -193,6 +193,34 @@ function Set-IniValues($values) {
     [IO.File]::WriteAllText($IniPath, ($lines -join "`r`n") + "`r`n", $utf8NoBom)
 }
 
+# The updater keeps every value of the old ini, also the defaults the user never touched, so a changed default does not
+# reach people who update. Update.ps1 of the OLD version does the merge and then runs this script (-WriteConfigOnly);
+# the version it came from is the name of its backup folder. Values equal to an old default are replaced once, only when
+# coming from a version before the one named here; anything else, and any later choice, is the user's.
+# When a default in er_engine.ini changes, add a row (build_release.ps1 compares the ini after an update with the package).
+$ChangedDefaults = @(   # Section|Key, old defaults, new default, first version whose update replaces them
+    @('Jump|LandBlend', @('300'), '0', '0.5.12'),
+    @('Jump|LandRunStart', @('150', '350'), '0', '0.5.12'),
+    @('Jump|LandDashStart', @('300', '350'), '0', '0.5.12'),
+    @('Jump|LandRunBlendIn', @('100'), '350', '0.5.12'),
+    @('Jump|LandRunBlendOut', @('200'), '-1000', '0.5.12'),
+    @('Jump|LandRunRootHold', @('130', '350'), '0', '0.5.12'),
+    @('Jump|LandDropBridge', @('1'), '0', '0.5.12'),
+    @('Jump|LandSmoothRate', @('15'), '0', '0.5.12'),
+    @('Fall|DamagePercent', @('60'), '75', '0.5.12')
+)
+function Update-OldDefaults {
+    $from = Get-ChildItem -LiteralPath (Join-Path $PackageDir '_backup') -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^v\d+(\.\d+)+$' } | ForEach-Object { [version]$_.Name.Substring(1) } | Sort-Object | Select-Object -Last 1
+    if (-not $from) { return }
+    $vals = [ordered]@{}
+    foreach ($c in $ChangedDefaults) {
+        $sec, $key = $c[0].Split('|', 2)
+        if ($from -lt [version]$c[3] -and $c[1] -contains (Get-IniValue $sec $key '')) { $vals[$c[0]] = $c[2] }
+    }
+    if ($vals.Count) { Set-IniValues $vals; Write-Host "Nowe wartości domyślne (z v$from): $($vals.Keys -join ', ')" }
+}
+
 # [Launcher] Preset (Normal / Easy) and ExtraMods (other mods: folders and DLLs, full paths separated by |).
 function Get-Preset {
     if ((Get-IniValue 'Launcher' 'Preset' 'Normal') -eq 'Easy') { return 'Easy' }
@@ -332,6 +360,7 @@ if exist "%~dp0setup\Update.ps1" powershell -NoProfile -ExecutionPolicy Bypass -
 if ($WriteConfigOnly) {
     $pkg = Test-Package
     if ($pkg) { Write-Host "BŁĄD: $pkg"; exit 1 }
+    try { Update-OldDefaults } catch { Write-Host "Stare wartości domyślne zostały w ini: $($_.Exception.Message)" }
     Write-Tomls
     Write-Host "Zapisano: $TomlPath, $LogsTomlPath (preset $(Get-Preset))"
     exit 0
