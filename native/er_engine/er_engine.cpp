@@ -3638,27 +3638,40 @@ static void ChanDump(void* ctx, const char* tag, DWORD rel, DWORD now) {
 static void AirAttackChanDump(DWORD now) { ChanDump(g_airAtkCtx, "jump attack", now - g_airAtkTouchAt, now); }
 #endif
 
-// Whips carry clips of their own under the attack's id (tools/whip_jump_clips.py), played by the weapon model's own animation
-// manager: one channel, no fade. It starts the landing clip at 0 while the body is put at the swing time, so the whip was
-// still coiled when the strong attack hit (hit at 0.77 s, touchdown at 0.64 s: 17 damage only from 1.2 m, 0 from 1.7 m).
-// Chain read in the running game on 2026-12-24 (one / two hands, after a weapon change and after a warp; DZIENNIK "Bicze"):
-// ctx+0x10 = PlayerIns, *(+0x850) -> *(+0x198) -> *(+8) -> *(+0) = manager {channel count, channels}, channel layout as in
-// AnimChannels, channel+0x18 = the manager. Written only when the channel plays exactly the landing clip and has just begun.
-static float AirAttackSetWeaponTime(float t) {  // the time it had, -1 = nothing to set
-    __try {
-        auto ptr = [](const BYTE* p, size_t off) { BYTE* v = *reinterpret_cast<BYTE* const*>(p + off); return reinterpret_cast<ULONG_PTR>(v) >= 0x10000 ? v : nullptr; };
-        const size_t path[] = {0x10, 0x850, 0x198, 0x8, 0x0};
-        BYTE* p = static_cast<BYTE*>(g_airAtkCtx);
-        for (size_t off : path) if (!p || !(p = ptr(p, off))) return -1.f;
-        BYTE* ch = ptr(p, 8);
-        if (!ch || ptr(ch, 0x18) != p || ChannelAnim(ch) != g_airAtkLandAnim) return -1.f;
-        BYTE* ctrl = ptr(ch, 8);
-        if (!ctrl) return -1.f;
-        const float was = *reinterpret_cast<float*>(ctrl + 0x10);
-        if (was > 0.1f || was >= t) return -1.f;  // already set, or the landing itself starts from 0
-        *reinterpret_cast<float*>(ctrl + 0x10) = t;
-        return was;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return -1.f; }
+// Whips carry clips of their own under the attack's id (tools/whip_jump_clips.py). Every frame the game (FUN_140357b93) reads
+// the clip and its time from the animation handle kept by the player's action control and passes both to the weapon models:
+// FUN_140207090(ChrAsmModel, anim, time). The landing is started by this DLL, so that handle is dead, the game passes -1 and the
+// whip coiled at the touchdown, before the strong attack hit (touchdown 0.64 s, hit 0.77 s: 17 damage from 1.2 m, 0 from 1.7 m).
+// While the landing plays the models get its clip and time. DZIENNIK, "Bicze w ataku z wyskoku" (2026-12-24).
+using WeaponClipFn = void(__fastcall*)(BYTE* models, int anim, float time);
+static WeaponClipFn g_origWeaponClip = nullptr;
+static void __fastcall WeaponClipDetour(BYTE* models, int anim, float time) {
+    if (g_airAtkState == kAtkLand && g_airAtkCtx && anim != g_airAtkLandAnim) {
+        __try {
+            BYTE* pl = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(g_airAtkCtx) + 0x10);  // PlayerIns
+            if (reinterpret_cast<ULONG_PTR>(pl) >= 0x10000 && *reinterpret_cast<BYTE**>(pl + 0x850) == models) {
+                static DWORD logged = 0;
+                const float t = g_airAtkLandT0 + (GetTickCount() - g_airAtkLandAt) / 1000.f;
+                if (logged != g_airAtkLandAt) Log("[%7lu ms] jump attack: weapon model gets landing %d at %.3f s (the game passed %d)", GetTickCount() - g_t0, g_airAtkLandAnim, t, anim);
+                logged = g_airAtkLandAt;
+                anim = g_airAtkLandAnim;
+                time = t;
+            }
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    }
+    g_origWeaponClip(models, anim, time);
+}
+
+static void InstallWeaponClipHook() {
+    static const BYTE kPrologue[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x40};
+    auto target = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x207090;
+    if (memcmp(target, kPrologue, sizeof(kPrologue)) != 0) {
+        Log("jump attack: unexpected prologue @0x207090 (%02X %02X) - weapon models keep the game's clip", target[0], target[1]);
+        return;
+    }
+    MH_STATUS st = MH_CreateHook(target, reinterpret_cast<void*>(&WeaponClipDetour), reinterpret_cast<void**>(&g_origWeaponClip));
+    if (st == MH_OK) st = MH_EnableHook(target);
+    Log("jump attack: weapon model clip hook @0x207090: %s", MH_StatusToString(st));
 }
 
 // W-120: puts the running landing at the swing time without touching the fade counters (see AirAttackReplayNow).
@@ -3675,8 +3688,6 @@ static void AirAttackSetLandTime() {
     // "double animation"; channel dump: time written to ch1 at +16 ms, ch2 from 0 took over at +47 ms).
     if (AirAttackSetNewChannelTime(t, info, sizeof(info)) > 0)
         Log("[%7lu ms] jump attack: landing %d at the swing time:%s", now - g_t0, g_airAtkLandAnim, info);
-    const float was = AirAttackSetWeaponTime(t);
-    if (was >= 0.f) Log("[%7lu ms] jump attack: weapon model's landing %d at the swing time: %.3f->%.3f", now - g_t0, g_airAtkLandAnim, was, t);
 }
 
 
@@ -6802,6 +6813,7 @@ static DWORD WINAPI InitThread(LPVOID) {
     if (kDevDiag) DumpDecryptedText();
     InstallInputProbe();
     InstallPlayAnimProbe();
+    InstallWeaponClipHook();
     InstallRollPressHook();
     InstallChrPhysStepHook();
     if (!g_origJump) footik::Install();
