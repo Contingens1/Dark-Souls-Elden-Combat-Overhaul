@@ -44,6 +44,24 @@ An update changes only the files in the mod folder — it does not touch the gam
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
 
+## New in 0.5.11
+
+Test version (pre-release).
+
+- **Landing after a running or sprinting jump:** the legs run on in the same stride and the feet no longer snap. A sprint jump up a flight of stairs no longer slows down.
+- **Jump attacks:** the strike can hit until the end of the move, also at the moment of landing, and never hits anyone twice. The strong attack (R2) is one blow, always stronger than the light one. With a weapon that is too heavy for the character the jump attack works too, but deals only token damage.
+- **A roll or attack pressed while landing** from a jump attack is no longer lost: it comes out as soon as the character can move.
+- **Rolls while locked on** have separate forward, back, left and right animations, as in Elden Ring, and the character keeps facing the target. The old way: `DirectionalRolls=0` in section `[Roll]` of `bin\er_engine.ini`.
+- **The hang while locked on** with the target behind (the character stood still despite a held direction) is fixed at its cause.
+- **Shield block while running and sprinting:** the character no longer leans forward unnaturally.
+- **Kaiden:** can be parried and riposted, or backstabbed. He hits harder (×1.5) and has more health, but lighter armour.
+- **Ordovis:** can be parried and riposted.
+- **Firesage:** single blows are 30% stronger.
+- **Easy with the original camera:** the ring, the miracle and the strong jump attack now work with this setting too.
+- **Test panel** (only with `Launch_with_logs.bat`, off by default): a bonfire menu with warping, souls, materials, all weapons and changing the weapon level. Author: [kiki-okami](https://github.com/kiki-okami). The keys are listed in "Reporting bugs".
+
+**Known bug:** whips do not uncoil in a jump attack.
+
 ## New in 0.5.10
 
 Test version (pre-release).
@@ -242,7 +260,7 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 
 - **Knight Artorias — reworked fight with a second phase** (section "Artorias"). Early version: the second-phase effects (smoke on the sword, sparks before a strike, explosion on landing of jumps) still need checking and polishing.
 - **Free sprint:** an enemy already fighting the player (chasing or attacking them) within 40 m also disables free sprint — even without lock-on and without a hit.
-- **Roll hang:** when the character stands still after a roll despite the direction being held, the mod restores free movement (`HangRepair`, section "Settings"). The fix is based on two recorded cases — not yet verified on a real hang.
+- **Hang while locked on:** with the target behind, a character with a held direction kept starting the turn on the spot over and over and did not walk. This is a bug of the original game that rolls in any direction triggered more often; fixed at its cause (`LockTurnLoop`, section "Settings").
 
 ## Artorias *(since 0.4.0)*
 
@@ -285,13 +303,14 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 
 `bin\er_engine.ini`:
 - `OmniRoll=1` — roll in all directions when locked on (`0` = 4 directions as in DSR),
+- `DirectionalRolls=1` — while locked on, separate roll animations forward, back, left and right, the character faces the target (`0` = one roll turned toward the stick),
 - `RollBuffer=1` — dodge key buffer (`0` = off),
 - `LockOnSprint=1` — roll on key release when locked on (`0` = as in DSR: side and back rolls fire immediately on press),
 - `LockOnSprintFree=1` — sprint in every direction while locked on, work in progress (`0` = as in DSR: forward only). Tuning: `LockOnSprintTurnIn` / `LockOnSprintTurnOut` (turn speed in deg/s), `LockOnSprintTurnStart` (ms of the key hold before the turn starts),
 - `AttackFaceTarget=1` — an attack right after a roll while locked on turns the character to the target, as in Elden Ring (`0` = as in DSR: the strike goes in the roll direction),
 - `FreeOutOfCombat=1` (section `[Stamina]`) — outside combat sprinting does not use stamina; rolls, jumps and attacks always cost stamina (`0` = as in DSR). "Combat" = a locked-on target, HP loss in the last 8 s, or a weapon attack in the last 5 s.
 - `HitCancelsItem=1` (section `[Items]`) — a hit reaction interrupts drinking Estus / using an item (`0` = off; the flask may then stay in hand when knocked down),
-- `HangRepair=1` (section `[Fixes]`) — repair of a hang after a roll (`0` = off),
+- `LockTurnLoop=1` (section `[Fixes]`) — fix of the hang while locked on (`0` = the original game's behaviour),
 - `ArtoriasPhase2=2` (section `[Bosses]`) — Artorias's second phase: `2` = automatic (on in the variant Normal), `1` = on, `0` = off,
 - `GwynPhase2=2` (section `[Bosses]`) — Gwyn's second phase (in testing), values as above,
 - `CheckForUpdates=1` (section `[Update]`) — check for a new version at startup (`0` = off),
@@ -302,13 +321,12 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 
 ## Known limitations
 
-- Jump attacks: on touching the ground there is a slight jerk of the character and a small animation skip. Very long falls: the swing ends in the air and ordinary falling continues.
+- Jump attacks: whips do not uncoil. Very long falls: the swing ends in the air and ordinary falling continues.
 - Sprint in every direction while locked on (work in progress): the start is still a bit stiff, the character slows down for a moment during the turn.
 - The hang after a roll while locked on (the character stands still despite a held direction) is fixed at its cause since 0.5.8. If the character still hangs, report it with the log (see "Reporting bugs").
 - When stepping off a ledge (without a jump) the legs briefly snap to another pose. The cause is being investigated.
 - Artorias: balance tested only on NG+; the explosion on jumps still looks modest (the mechanic matters more). The transition to the second phase waits until Artorias finishes a strike that cannot be interrupted.
 - A slight slide when landing after a jump; with a weapon, hands jump to a different pose on the jump → fall transition.
-- A shield block while sprinting looks unnatural (sprint animation from ER).
 - A roll ending against a wall while locked on can occasionally freeze the character in a pose until the next action.
 
 ## Credits

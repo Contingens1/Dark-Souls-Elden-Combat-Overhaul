@@ -44,6 +44,24 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
 
+## Nowe w 0.5.11
+
+Wersja testowa (pre-release).
+
+- **Lądowanie po skoku z biegu i ze sprintu:** nogi biegną dalej tym samym krokiem, a stopy nie przeskakują. Skok ze sprintu na schody już nie zwalnia.
+- **Ataki z wyskoku:** cios trafia do końca ruchu, także w chwili lądowania, i nikogo nie trafia dwa razy. Silny atak (R2) jest jednym ciosem, zawsze mocniejszym od lekkiego. Ze zbyt ciężką bronią atak z wyskoku też działa, ale zadaje śladowe obrażenia.
+- **Przewrót i atak wciśnięte przy lądowaniu** po ataku z wyskoku nie przepadają: wychodzą, gdy tylko postać może się ruszyć.
+- **Przewrót przy namierzeniu** ma osobne animacje w przód, w tył, w lewo i w prawo, jak w Elden Ringu, a postać dalej patrzy na cel. Po staremu: `DirectionalRolls=0` w sekcji `[Roll]` w `bin\er_engine.ini`.
+- **Zawieszenie przy namierzeniu** z celem za plecami (postać stała mimo wciśniętego kierunku) jest naprawione u źródła.
+- **Blok tarczą w biegu i sprincie:** postać nie pochyla się już nienaturalnie do przodu.
+- **Kaiden:** można go sparować i dobić albo trafić w plecy. Bije mocniej (×1,5) i ma więcej życia, ale lżejszą zbroję.
+- **Ordovis:** można go sparować i dobić.
+- **Firesage:** pojedyncze ciosy mocniejsze o 30%.
+- **Easy z oryginalną kamerą:** pierścień, cud i silny atak z wyskoku działają teraz także w tym ustawieniu.
+- **Panel testowy** (tylko z `Launch_with_logs.bat`, domyślnie wyłączony): menu ognisk z teleportem, dusze, materiały, wszystkie bronie i zmiana poziomu broni. Autor: [kiki-okami](https://github.com/kiki-okami). Lista klawiszy w sekcji „Zgłaszanie błędów”.
+
+**Znany błąd:** bicze nie rozwijają się w ataku z wyskoku.
+
 ## Nowe w 0.5.10
 
 Wersja testowa (pre-release).
@@ -283,6 +301,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 
 `bin\er_engine.ini`:
 - `OmniRoll=1` — przewrót we wszystkie strony przy namierzeniu (`0` = 4 kierunki jak w DSR),
+- `DirectionalRolls=1` — przy namierzeniu osobne animacje przewrotu w przód, w tył, w lewo i w prawo, postać patrzy na cel (`0` = jeden przewrót obracany w stronę gałki),
 - `RollBuffer=1` — bufor klawisza uniku (`0` = wyłączony),
 - `LockOnSprint=1` — przy namierzeniu przewrót przy puszczeniu klawisza (`0` = jak w DSR: przewrót w bok i w tył od razu przy wciśnięciu),
 - `LockOnSprintFree=1` — sprint w każdą stronę przy namierzeniu, work in progress (`0` = jak w DSR: tylko w przód). Strojenie: `LockOnSprintTurnIn` / `LockOnSprintTurnOut` (tempo obrotu w °/s), `LockOnSprintTurnStart` (po ilu ms trzymania klawisza zaczyna się obrót),
@@ -300,13 +319,12 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 
 ## Znane ograniczenia
 
-- Ataki z wyskoku: przy dotknięciu ziemi widać lekkie szarpnięcie postaci i mały przeskok animacji. Przy bardzo długim upadku zamach kończy się w powietrzu i dalej leci zwykłe spadanie.
+- Ataki z wyskoku: bicze się nie rozwijają. Przy bardzo długim upadku zamach kończy się w powietrzu i dalej leci zwykłe spadanie.
 - Sprint w każdą stronę przy namierzeniu (work in progress): start jest jeszcze trochę sztywny, przy obrocie postać na chwilę zwalnia.
 - Zawieszenie przy namierzeniu (postać stoi mimo wciśniętego kierunku) jest naprawione u źródła. Jeśli mimo to postać zawiśnie, zgłoś to z logiem (sekcja „Zgłaszanie błędów”).
 - Przy zejściu z krawędzi (bez skoku) nogi na chwilę przeskakują do innej pozy. Przyczyna jest szukana.
 - Artorias: balans sprawdzany tylko na NG+; wybuch przy skokach wygląda jeszcze skromnie (mechanika jest ważniejsza). Przejście do drugiej fazy czeka, aż Artorias dokończy cios, którego nie da się przerwać.
 - Ślizganie przy lądowaniu po R1 i po skoku ze sprintu (patrz „Nowe w 0.5.2”); z bronią ręce przeskakują do innej pozy przy przejściu skok → spadanie.
-- Blok tarczą w sprincie wygląda nienaturalnie (animacja sprintu z ER).
 - Unik kończący się na ścianie przy namierzeniu potrafi sporadycznie zawiesić postać w pozie do następnej akcji.
 
 ## Podziękowania
