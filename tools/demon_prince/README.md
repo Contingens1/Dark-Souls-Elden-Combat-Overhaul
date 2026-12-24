@@ -11,6 +11,7 @@ author's computer in `work/demon_prince/noc_2026-12-24/`, which git ignores. The
 | Dry checks before starting the game | `narz/kontrola.py`, `narz/flagi_kont.py`, `narz/zgodnosc2.py`, `narz/tae_lista.py`, `narz/wolne_id.py` |
 | Whole fight, hands off | `narz/start.sh` (starts the game only while this session holds it), `narz/kolejka.sh` (waits for the game, two fights), `narz/pelny.sh` (order of kills, victory or death), `narz/faza1.py`, `narz/faza2.py`, `narz/zwyciestwo.py`, `narz/smierc.py`, `narz/odruch.py` (a player who answers every attack with one roll) |
 | Lab build, one attack at a time | `narz/lab_build.py`, `narz/lab_start.sh`, `narz/lab.py`, `narz/przewrot.py` (does one roll avoid it), `narz/zasieg.py` (reach), `narz/trucizna.py`, `narz/plomien_ciala.py` |
+| Dodging a meteor | `narz/meteor_punkt.py`: reads the flying bullets from memory, finds the fixed landing points of a demon without a target, puts the player there: standing and one roll with four leads |
 | Combined test pack | `narz/wspolna.py` (`kolizje` lists ID collisions, `buduj` puts our steps on top of the other packs' files, `sprawdz` proves nothing of theirs changed), `narz/inni.py` (Firesage and Kaiden in the same pack), `narz/test7b.py` |
 | Finding the effect that paints the screen | `narz/kolory.py` (false colours), `narz/zolte.py`, `narz/zolte2.py`, `narz/podmien.py` (swap in the running game) |
 | Pictures | `narz/nagraj.py`, `narz/arkusz.py`, `narz/siatka.py`, `narz/zestaw.py` (DS3 beside ours), `narz/klipy.py` (which clip when), `narz/obok.py` |

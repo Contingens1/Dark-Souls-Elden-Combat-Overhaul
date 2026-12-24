@@ -120,12 +120,7 @@ def run(plan=(), rec=None, sec=12.4):
         out.append(o)
     return T, out, H, P
 
-LAT = .0; lat = []; g.warp(p, *PARK, 0.0); time.sleep(1)
-for i in range(3):
-    t = time.time(); k = threading.Thread(target=roll, args=("DA"[i % 2],)); k.start()
-    while time.time() - t < 1 and not 690 <= (g.anim(p) or 0) < 730: time.sleep(.002)
-    lat.append(time.time() - t); k.join(); time.sleep(1.4)
-LAT = sorted(lat)[1]; say("key press -> roll animation", [round(v, 3) for v in lat])
+LAT = .11   # key press -> roll animation, measured here in 18 rolls: 0.100-0.121 s
 for i in range(2):
     g.warp(p, *PARK, 0.0); T, *_ = run(); LOG["maps"].append(dict(land=T.land, blast=T.blast)); save(); say(f"map {i}: {len(T.land)} landings, {len(T.blast)} blasts")
     for l in T.land: say("   ", l["t"], l["q"], "seen from", l["t0"], "way", l["way"])
