@@ -5,7 +5,6 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 26 | **Skok ze sprintu: czy po lądowaniu nogi biegną dalej bez zacięcia** | 3 min | teraz |
 | 32 | **Własne ognisko** | 5 min | teraz |
 | 33 | **Bossowie: uczciwe fale, szybsze tempo** | 20 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
@@ -20,13 +19,7 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 
 ## TERAZ
 
-**Do wydania potrzebny jest już tylko test 26.** Testy 32 i 33 to propozycje: mogą poczekać na następne wydanie.
-
-### 26. Skok ze sprintu: lądowanie bez zacięcia nóg
-- **Uruchom:** `GRACZ\uruchom\normal.bat`, broń ta sama co ostatnio.
-- **Zrób:** po 3-4 skoki ze sprintu na schody i po płaskim, sprint trzymaj dalej po lądowaniu. Potem 2-3 skoki ze zwykłego biegu i 2-3 wciśnięte od razu po rozpoczęciu sprintu.
-- **Zmiana:** po lądowaniu nogi mają biec dalej tym samym krokiem, bez chwilowego zastygnięcia i bez zaczynania sprintu od nowa.
-- **Oddajesz:** „dobrze” albo po którym skoku jest źle, wtedy F8 zaraz po nim.
+**Do wydania nie brakuje już żadnego testu na laptopie.** Testy 32 i 33 to propozycje: mogą poczekać na następne wydanie. Po przebudowie paczki na PC wystarczy krótkie sprawdzenie Kaidena.
 
 ### 32. Własne ognisko (próba, do decyzji)
 - **Uruchom:** `GRACZ\uruchom\ognisko_proba.bat` (zwykła gra z jednym dodanym ogniskiem; `normal.bat` bez zmian).

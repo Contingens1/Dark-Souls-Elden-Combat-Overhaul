@@ -4,6 +4,7 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 24.12, **26 (skok ze sprintu: lądowanie bez zacięcia nóg, wersja po poprawce):** dobrze (gracz).
 - 24.12, **27 (Kaiden: parowanie, riposta):** podoba się (gracz). Parowanie dość łatwe, ale da się nie trafić (parę razy spudłował); zostaje.
 - 24.12, **30 (blok tarczą w biegu i sprincie):** ok (gracz).
 - 24.12, **31 (przewrót przy namierzeniu):** „całkiem spoko” (gracz).
