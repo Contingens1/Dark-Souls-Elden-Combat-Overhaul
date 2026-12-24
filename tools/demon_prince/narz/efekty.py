@@ -58,7 +58,7 @@ def laser_beam(i, k=1.0):                     # f650202 #05-#08: a thin straight
     # cards hung on the mouth (they follow its place, not its turn), a second bullet event for the picture (the game stays silent while a continuous one runs).
     e = Effect(i, .8, flying=True)
     W = ((1.5 * k, C0, 1.1, 1), (.85 * k, (1, .72, .30), 1.7, 1), (.45 * k, (1, .92, .62), 2.4, 1))   # as wide as the damage (radius 0.75 m); brightness by eye against obrazy/laser_grubosc.jpg (GUESS), a third of it was a pale see-through streak
-    for w, rgb, g, al in W: e.trail(.75, 50034, w, .16, rgb, al, gain=g, fade=(100, 40))
+    for w, rgb, g, al in W: e.trail(.75, 50034, w, .10, rgb, al, gain=g, fade=(100, 40))
     return e
 def laser_ground(i, k=1.0, q=1.0):                   # f650204: flash, thrown embers and sparks, a short tongue of fire, dust. Damage window of the same bullet: see c5020_bullets
     e = Effect(i, 1.5)

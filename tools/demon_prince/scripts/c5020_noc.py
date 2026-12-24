@@ -12,9 +12,11 @@ RISE = {"dist": 60.0, "shootInterval": 0.0, "gravityInRange": 0.0, "gravityOutRa
 OVERRIDE = {
     # OURS: the ground fire hurts 0.25 s instead of 1.4 s and 1.2 m instead of 1.5 m, otherwise one roll cannot cross the burning line.
     # The beam is the trail of the bullets that hurt; one hit per pass (shared list, 1.5 s; two passes = two hits, checked in the lab).
-    502000: {"sfxId_Bullet": FX["laser_beam"], "HitBulletID": 502001, "initVellocity": 140.0, "maxVellocity": 140.0, "minVellocity": 140.0, "shootInterval": 0.05, "life": 0.6, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.5},
+    502000: {"sfxId_Bullet": FX["laser_beam"], "HitBulletID": 502001, "initVellocity": 280.0, "maxVellocity": 280.0, "minVellocity": 280.0, "shootInterval": 0.05, "life": 0.6, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.5},
     502001: {"atkId_Bullet": 502055, "sfxId_Bullet": FX["laser_ground"], "life": 0.25, "hitRadius": 1.20, "hitRadiusMax": 1.20, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.0},
-    502003: {"sfxId_Bullet": FX["laser_beam"], "HitBulletID": 502004, "initVellocity": 140.0, "maxVellocity": 140.0, "minVellocity": 140.0, "life": 0.6, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.5},
+    # OURS: radius 0.75 like the sweep and like the picture (1.5 m wide); the port had 0.95. DS3: a ray of 0.1 m and a burst of 1.5 m on the floor.
+    # Reach: read from the DS3 files (narz/promien_ds3.py): the mouth points at the floor 14-21 m ahead, 5020140 could fly 50 m; the leap 3025 is 30 m there too. Nothing to change.
+    502003: {"hitRadius": 0.75, "sfxId_Bullet": FX["laser_beam"], "HitBulletID": 502004, "initVellocity": 280.0, "maxVellocity": 280.0, "minVellocity": 280.0, "life": 0.6, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.5},
     502010: {**RISE, "atkId_Bullet": 502042, "sfxId_Bullet": FX["orb"], "life": 7.0, "hitRadius": 0.9, "dmgHitRecordLifeTime": 1.5, "HitBulletID": -1},
     # Meteors: thrown up from the raised mouth, then they fall on the player (DS3 5021100 -> 5021102 -> 5021103).
     502012: {**NONE, "sfxId_Bullet": FX["orb_shot"], "HitBulletID": 502017, "life": 1.30, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 14.0, "gravityOutRange": 14.0, "initVellocity": 26.0, "maxVellocity": 26.0, "minVellocity": 5.0,
