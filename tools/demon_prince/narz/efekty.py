@@ -57,7 +57,7 @@ def laser_beam(i, k=1.0):                     # f650202 #05-#08: a thin straight
     # Finite life: the trail outlives its bullet, so the pieces overlap from the mouth to the floor (an endless one was cut off when the bullet died). Tried and dropped:
     # cards hung on the mouth (they follow its place, not its turn), a second bullet event for the picture (the game stays silent while a continuous one runs).
     e = Effect(i, .8, flying=True)
-    W = ((1.3 * k, C0, .42, .8), (.62 * k, HOT, .55, .9), (.24 * k, (1, .85, .60), .8, 1))   # about three pieces overlap: gains are a third of the wanted light
+    W = ((1.5 * k, C0, 1.1, 1), (.85 * k, (1, .72, .30), 1.7, 1), (.45 * k, (1, .92, .62), 2.4, 1))   # as wide as the damage (radius 0.75 m); brightness by eye against obrazy/laser_grubosc.jpg (GUESS), a third of it was a pale see-through streak
     for w, rgb, g, al in W: e.trail(.75, 50034, w, .16, rgb, al, gain=g, fade=(100, 40))
     return e
 def laser_ground(i, k=1.0, q=1.0):                   # f650204: flash, thrown embers and sparks, a short tongue of fire, dust. Damage window of the same bullet: see c5020_bullets
@@ -196,7 +196,7 @@ def aura(i, life=None, k=1.0):                # f650250: four sparing layers, th
 # ---------- toxic (phase one, the extinguished demon) ----------
 # DS3 f650290 / 291 / 293 / 296 / 298 / 299 (narz/ds3_lista.py): dull mauve smoke (.50,.35,.50), alpha blended at brightness 0.5, under a cloud of additive specks and dots of the same hue at 2.5-3 and more.
 # Sizes, lives and rates follow DS3; TOX / TG brightness on DSR is a GUESS by eye. The v7 set was nearly white: many additive smoke layers stacked.
-TOX, TOX2, TG, MIST = (.74, .54, .80), (.46, .33, .52), (.88, .62, 1), (.66, .47, 1)
+TOX, TOX2, TG, MIST, HEART = (.80, .58, .78), (.50, .36, .50), (1, .74, .98), (.88, .58, .88), (1, .84, .98)
 def tox_smoke(e, emit, life, size, speed, a=.5, **k):
     """one card of dull smoke and one of thin glowing mist per tick: alpha-blended smoke alone takes the red of Demon Ruins and turns dark, additive cards alone (v7) burn out to white"""
     emit = (emit[0], 1, emit[2]) if isinstance(emit[1], (int, float)) and emit[1] <= 2 else emit; m = dict(k); m.setdefault("emitter", cone(speed, 60)); m.setdefault("move", accel(-.6))
@@ -207,21 +207,21 @@ def tox_dots(e, emit, life, speed, size=.075, gain=2.6, **k): e.part(20016, emit
 def tox_cloud(i, life=3.5):                   # f650293: the cloud left by the short spit; seen exactly as long as bullet 502022 hurts (3.5 s, 1.8 m)
     e = Effect(i, life + .4); on = [(0, 0), (.1, 1), (.85, 1), (1, 0)]; em = life - 1.1; ball = sphere(1.0, ("r", .2, .7), 90)
     e.light(life, 5, TG, [(0, 0), (.1, .35), (.8, .3), (1, 0)]); e.card(life, 20029, [(0, 1.5), (.2, 3.4), (1, 4.0)], TG, on, gain=.32, pos=(0, .5, 0))
-    tox_smoke(e, (em, 2, .10), 1.4, [(0, 1.3), (1, 3.6)], 0, .60, emitter=ball, pos=(0, .5, 0)); tox_specks(e, (em, 1, .167), 1.4, [(0, 1.0), (1, 3.2)], 0, 4.5, emitter=ball, pos=(0, .5, 0))
+    e.card(life, 20029, [(0, .8), (.2, 1.8), (1, 2.1)], HEART, on, gain=.55, pos=(0, .5, 0)); tox_smoke(e, (em, 2, .10), 1.4, [(0, 1.3), (1, 3.6)], 0, .60, emitter=ball, pos=(0, .5, 0)); tox_specks(e, (em, 1, .167), 1.4, [(0, 1.0), (1, 3.2)], 0, 4.5, emitter=ball, pos=(0, .5, 0))
     tox_dots(e, (em + .2, 3, .067), 1.3, 0, emitter=sphere(1.5, ("r", .2, .9), 90), pos=(0, .6, 0)); return e
 def tox_stream(i, life=1.2):                  # f650296: the breath that sweeps along the floor
     e = Effect(i, life + .9, flying=True); on = [(0, .3), (.15, 1), (.85, 1), (1, 0)]
-    e.card(life, 20029, [(0, 1.2), (1, 3.2)], TG, on, gain=.42); tox_smoke(e, (life, 2, .067), .7, [(0, 1.1), (1, 3.1)], ("r", .3, 1.4), .85); tox_specks(e, (life, 1, .067), .8, [(0, 1.0), (1, 2.8)], ("r", .3, 1.2), 5.0)
+    e.card(life, 20029, [(0, 1.0), (1, 2.8)], HEART, on, gain=.50); tox_smoke(e, (life, 2, .067), .7, [(0, 1.1), (1, 3.1)], ("r", .3, 1.4), .85); tox_specks(e, (life, 1, .067), .8, [(0, 1.0), (1, 2.8)], ("r", .3, 1.2), 5.0)
     tox_dots(e, (life, 2, .05), .9, ("r", .4, 2.2)); return e
 def tox_burst(i):                             # f650299: the eruption of the line blasts
-    e = Effect(i, 2.6); e.light(.5, 9, TG, [(0, 1), (.3, .9), (1, 0)]); e.card(.4, 20029, [(0, 1.0), (1, 7)], TG, [(0, 1), (.25, 1), (1, 0)], gain=.60, pos=(0, .6, 0))
+    e = Effect(i, 2.6); e.light(.5, 9, TG, [(0, 1), (.3, .9), (1, 0)]); e.card(.4, 20029, [(0, 1.0), (1, 7)], TG, [(0, 1), (.25, 1), (1, 0)], gain=.60, pos=(0, .6, 0)); e.card(.45, 20029, [(0, .8), (1, 3.2)], HEART, [(0, 1), (.3, 1), (1, 0)], gain=1.1, pos=(0, .6, 0))
     tox_smoke(e, (.1, 4, .033), 1.1, [(0, 1.2), (1, 3.75)], 0, .6, emitter=cone(("r", 2, 7), 55), move=accel(1, -.7)); tox_specks(e, (.1, 2, .033), 1.0, [(0, 1.2), (1, 3.75)], 0, 5.5, emitter=cone(("r", 2, 6), 50), move=accel(1, -.7))
     tox_dots(e, (.1, 14, .033), 1.7, 0, .09, 3.2, emitter=cone(("r", 3, 10), 60), move=accel(2.5, -.4)); stones(e, (.067, 3, .033), 1.2, .16, ("r", 3, 6.5)); return e
 def tox_mouth(i, life=1.0):                   # f650290: fumes at the mouth before the breath
     e = Effect(i, life + .8); tox_smoke(e, (life, 2, .10), .8, [(0, .6), (1, 2.1)], ("r", .4, 1.4), .55); tox_specks(e, (life, 1, .15), .7, [(0, .4), (1, 1.6)], ("r", .3, 1.0), 3.5)
     tox_dots(e, (life, 2, .067), .8, ("r", .5, 2)); e.card(life, 20029, [(0, .4), (1, 1.6)], TG, [(0, 0), (.6, 1), (1, 0)], gain=.35); return e
 def tox_glob(i):                              # f650291 / f650298: the lobbed glob and the streak along the floor
-    e = Effect(i, None, flying=True); on = [(0, 1), (1, 1)]; e.light(None, 4, TG, [(0, .35), (1, .35)]); e.card(None, 20029, 1.5, TG, on, gain=.45)
+    e = Effect(i, None, flying=True); on = [(0, 1), (1, 1)]; e.light(None, 4, TG, [(0, .35), (1, .35)]); e.card(None, 20029, 1.5, TG, on, gain=.45); e.card(None, 20029, .75, HEART, on, gain=.6)
     tox_smoke(e, (None, 2, .067), .8, [(0, .8), (1, 2.2)], ("r", .2, .9), .55); tox_specks(e, (None, 1, .10), .8, [(0, .7), (1, 2.0)], ("r", .2, .8), 4.0); tox_dots(e, (None, 2, .05), .9, ("r", .3, 1.8), move=accel(-.3)); return e   # no wobble here: vanilla has no endless flying cluster with action 84
 
 

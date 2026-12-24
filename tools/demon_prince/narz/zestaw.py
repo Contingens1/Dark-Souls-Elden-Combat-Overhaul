@@ -4,7 +4,7 @@ H = Path(__file__).resolve().parents[1]; w = int(sys.argv[2]) // 6; h = w * 9 //
 for r, a in enumerate(A):
     name, x = a.split("="); ref, ours = x.split("|"); P = []
     if ref:
-        f, c, idx = ref.split(":"); im = Image.open(H / "ref" / (f + ".jpg")); c = int(c); tw = {3: 402, 4: 302}[c]; th = tw * 9 // 16
+        f, c, idx = ref.split(":"); im = Image.open(H / "ref" / (f + ".jpg")); c = int(c); tw = 448 if f.startswith("ds") else {3: 402, 4: 302}[c]; th = tw * 9 // 16
         for i in map(int, idx.split(",")): P.append((im.crop((i % c * tw, i // c * th, (i % c + 1) * tw - 2, (i // c + 1) * th - 2)), "DS3"))
     else: P += [(Image.new("RGB", (16, 9)), "no DS3 frame")] * 3
     d, ms = ours.split(":"); F = {int(f.stem): f for f in (H / "obrazy" / d).glob("*.jpg") if f.stem.isdigit()}

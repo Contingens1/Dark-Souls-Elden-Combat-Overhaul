@@ -27,18 +27,18 @@ OVERRIDE = {
     502014: {"sfxId_Bullet": FX["meteor_hit"], "life": 0.25, "hitRadius": 1.5, "hitRadiusMax": 3.2, "spreadTime": 0.20, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.0},
     # Slams: DS3 has 0.3 s, 4.5 m, grown in 0.15 s (5020191 / 5020206); here only the 0.15 s of growth, because the body hit starts 0.17 s earlier (3022) and one roll protects 0.43 s.
     # With 0.25 s the danger lasted 2.33-2.75 s of 3022 = 0.42 s, no margin: in the fight a roll that passed the claw was hit by the ring (-423 at +2.755).
-    # Full radius is reached 0.03 s before the end: grown over the whole life it died short of it (lab: a player 5 m away was hit, 6 m not; with the DS3 0.3 s also at 6 m).
-    502025: {"life": 0.15, "hitRadius": 2.0, "hitRadiusMax": 4.5, "spreadTime": 0.12},
+    # Lab: a standing player is hit at 5 m, not at 6 m (at 6 m only with a longer life); the flames of the picture end before 6 m too. spreadTime 0.12 changed nothing.
+    502025: {"life": 0.15, "hitRadius": 2.0, "hitRadiusMax": 4.5, "spreadTime": 0.15},
     502026: {"sfxId_Bullet": FX["wave"], "sfxId_Hit": FX["orb_hit"]},
 }
 # id: (judge, name, template, fields)
 NEW = {
     502004: (None, "laser_final_blast", 6310, {**STILL, "atkId_Bullet": 502041, "sfxId_Bullet": FX["laser_blast"], "life": 0.30, "hitRadius": 1.8, "hitRadiusMax": 2.6, "spreadTime": 0.2, "dmgHitRecordLifeTime": 1.0}),
-    # OURS: it stops homing 9 m away instead of 5 and scatters over 12 m instead of 8, so that running on is enough (GUESS).
+    # Homing stops 5 m away, scatter 8 m, both from DS3. Tried 9 / 12 m: in two fights 0 and 1 of 12 fell where the player could see them (before: 5 hits of 12), the special attack vanished.
     # OURS: the falling rock itself does not hurt, its burst does: otherwise one meteor hit twice (0.02-0.04 s apart in the fight).
     502017: (None, "meteor_fall", 6300, {"atkId_Bullet": 0, "sfxId_Bullet": FX["meteor"], "sfxId_Hit": -1, "sfxId_Flick": -1, "HitBulletID": 502014, "life": 8.0, "dist": 300.0, "shootInterval": 0.0, "gravityInRange": 0.0, "gravityOutRange": 0.0,
-             "hormingStopRange": 9.0, "initVellocity": 4.0, "accelInRange": 20.0, "accelOutRange": 28.0, "maxVellocity": 22.0, "minVellocity": 4.0, "accelTime": 1.2, "homingBeginDist": 0.6, "hitRadius": 1.0, "hitRadiusMax": -1.0, "spreadTime": 0.0,
-             "hormingOffsetRange": 12.0, "dmgHitRecordLifeTime": 1.0, "numShoot": 1, "homingAngle": 50, "shootAngle": 0, "shootAngleInterval": 0, "shootAngleXZ": 0, "lockShootLimitAng": 180, "EmittePosType": 0, "isPenetrate": 0, "isPenetrateMap": 0, "isUseSharedHitList": 0}),
+             "hormingStopRange": 5.0, "initVellocity": 4.0, "accelInRange": 20.0, "accelOutRange": 28.0, "maxVellocity": 22.0, "minVellocity": 4.0, "accelTime": 1.2, "homingBeginDist": 0.6, "hitRadius": 1.0, "hitRadiusMax": -1.0, "spreadTime": 0.0,
+             "hormingOffsetRange": 8.0, "dmgHitRecordLifeTime": 1.0, "numShoot": 1, "homingAngle": 50, "shootAngle": 0, "shootAngleInterval": 0, "shootAngleXZ": 0, "lockShootLimitAng": 180, "EmittePosType": 0, "isPenetrate": 0, "isPenetrateMap": 0, "isUseSharedHitList": 0}),
     502066: (None, "orb_volley", 6300, {"atkId_Bullet": 502042, "sfxId_Bullet": FX["orb_shot"], "sfxId_Hit": FX["orb_hit"], "sfxId_Flick": -1, "HitBulletID": -1, "life": 4.0, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 7.0, "gravityOutRange": 7.0,
              "hormingStopRange": 1.0, "initVellocity": 22.0, "maxVellocity": 22.0, "minVellocity": 16.0, "hitRadius": 0.7, "hitRadiusMax": -1.0, "spreadTime": 0.0, "hormingOffsetRange": 2.0, "dmgHitRecordLifeTime": 1.5, "numShoot": 4, "homingAngle": 6,
              "shootAngle": -6, "shootAngleInterval": 4, "shootAngleXZ": 0, "lockShootLimitAng": 180, "EmittePosType": 0, "isPenetrate": 0, "isPenetrateMap": 0, "isUseSharedHitList": 1}),
