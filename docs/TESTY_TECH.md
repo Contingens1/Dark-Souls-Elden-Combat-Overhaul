@@ -6,7 +6,8 @@ Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem 
 ## 33. Bossowie: fale i tempo (2026-12-24, W-139, W-140)
 - Paczka `dist\mods\bossy_proba`, budowa `work\analizy\aoe\bossy_proba.py`: 9 wierszy `Bullet` (bez Artoriasa, decyzja gracza 24.12), AI `236001` i `527100` w `m15_01_00_00.luabnd`, tempo ze zmiennej `ER_ENEMY_TEMPO` w `.bat` (tylko DLL deweloperska, `enemy_tempo.h`).
 - W logu: `config: ER_ENEMY_TEMPO=...` i po jednym wierszu `enemy tempo: think ID ... x1.15` na bossa.
-- Strojenie: `RING` (zasięg, prędkość fali), `BLAST` (czas wybuchu), `TEMPO`, `AI` w `bossy_proba.py`, potem uruchomić skrypt przy zamkniętej grze.
+- Strojenie: `RING` (zasięg, prędkość fali), `DOME` (kopuła ognia i pierścień pocisków o tej samej prędkości), `BLAST` (czas wybuchu), `TEMPO`, `AI` w `bossy_proba.py`, potem uruchomić skrypt przy zamkniętej grze.
+- Dwie wersje (W-142): `bossy_proba` = fala (Quelaag 14 m/s, Stray 16 m/s, Four Kings 16 m/s), `bossy_proba_b` (`bossy_proba.py --b`) = wybuch 0,25 s z obrazem w pełnym rozmiarze po 0,2 s. Obie mają własną kopię `sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx`, więc po przebudowie portów trzeba je zbudować od nowa.
 - Ceaseless (W-141): `chr\c5250.anibnd.dcx`, skrócone okna ciosów 3024 / 3025 / 13022 / 13023 i 13010 / 13025 (`CLIPS` w `bossy_proba.py`); 13012, 13013, 13027, 13028 nie zmierzone i bez zmian.
 - Bez zmian zostają: Nito (krzyk 14 m), Seath, kałuże Quelaag, długie zamachy Łoża Chaosu.
 

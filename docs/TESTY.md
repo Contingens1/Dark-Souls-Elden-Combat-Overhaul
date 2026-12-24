@@ -25,6 +25,8 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 
 ## TERAZ
 
+**Do wydania potrzebne są tylko testy 26, 27, 28, 30 i 31**, wszystkie z `GRACZ\uruchom\normal.bat`, można je zrobić za jednym razem. Testy 29, 32 i 33 to propozycje: mogą poczekać na następne wydanie.
+
 ### 26. Skok na schody, ataki z wyskoku, przewrót po lądowaniu
 - **Uruchom:** `GRACZ\uruchom\normal.bat`.
 - **Schody:** 3-4 skoki ze sprintu w górę schodów, tam gdzie wcześniej było zwolnienie i przyspieszenie. Czy tempo jest teraz równe?
@@ -76,10 +78,10 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Uruchom:** `GRACZ\uruchom\bossy_proba.bat` (zwykła gra ze zmienionymi bossami; `normal.bat` bez zmian). Zwykła postać, szybki albo średni przewrót.
 - **Ornstein i Smough, druga faza (najważniejsze):** gdy zostaje sam Smough albo sam wielki Ornstein, czekaj na wyskok i siad. Zamiast stojącej kuli rozchodzi się po ziemi fala piorunów. Przeturlaj się, gdy do Ciebie dochodzi, w bok, do tyłu i przez nią.
 - **Tempo:** obaj są w drugiej fazie o 15% szybsi, częściej łączą ciosy i mniej spacerują. Wielki Ornstein nie powtarza w kółko tego samego siadu.
-- **Quelaag (`M`, Quelaag's Domain):** jej wybuch ognia trafia raz, w chwili błysku. Jeden przewrót na błysk powinien wystarczyć.
+- **Quelaag (`M`, Quelaag's Domain), dwie wersje jej wybuchu do porównania:** `bossy_proba.bat` = ogień rozchodzi się od niej po ziemi i rani tam, gdzie właśnie jest jego brzeg (przeturlaj się, gdy do Ciebie dochodzi); `bossy_proba_b.bat` = jeden krótki wybuch od razu w pełnym rozmiarze (przeturlaj się na błysk). Reszta gry jest w obu taka sama.
 - **Ceaseless Discharge (`M`, Demon Ruins: Bonfire 1):** gdy wali ramieniem w półkę, przeturlaj się w chwili uderzenia. Leżące ramię nie powinno już ranić po przewrocie.
-- **Przy okazji, jeśli trafisz:** Stray Demon, Four Kings, Moonlight Butterfly i Centipede Demon mają tak samo skrócone wybuchy. Artorias zostaje taki, jak go przerobiłeś.
-- **Oddajesz:** czy fala wygląda dobrze i czy da się ją przeturlać; czy tempo jest za duże, dobre czy za małe (osobno Smough, Ornstein, Quelaag).
+- **Przy okazji, jeśli trafisz:** Stray Demon i Four Kings mają te same dwie wersje co Quelaag. Moonlight Butterfly i Centipede Demon mają w obu krótki wybuch. Artorias zostaje taki, jak go przerobiłeś.
+- **Oddajesz:** czy obraz zgrywa się z obrażeniami; która wersja u Quelaag zostaje; czy fala wygląda dobrze i czy da się ją przeturlać; czy tempo jest za duże, dobre czy za małe (osobno Smough, Ornstein, Quelaag).
 
 ### 22. Demon Prince: druga faza, Książę demonów
 Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
