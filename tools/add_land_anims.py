@@ -33,6 +33,8 @@ dropped), so with LandRunStart / LandDashStart = 0 the landing looks and times a
 Re-encoding goes through soulstruct-havok's spline compressor (as the boss ports): median bone rotation change 0.06
 deg, worst 4.6 deg on skirt / dummy bones. --no-trim keeps the whole clips.
 
+Run tools/extend_land_anims.py afterwards (and after add_jump_dirs.py): it lengthens 904 / 916-918 (W-143).
+
 Works on mod files only. Default target: the main mod's files (dist/mods/c0000_er_engine/files/chr); a
 file missing there (c0000_a00_lo) is taken from the main mod (dist/mods/c0000_er_engine/files/chr). Re-running
 replaces the entries it added.

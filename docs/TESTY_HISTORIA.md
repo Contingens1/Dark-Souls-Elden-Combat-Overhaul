@@ -4,6 +4,12 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 24.12, **27 (Kaiden: parowanie, riposta):** podoba się (gracz). Parowanie dość łatwe, ale da się nie trafić (parę razy spudłował); zostaje.
+- 24.12, **30 (blok tarczą w biegu i sprincie):** ok (gracz).
+- 24.12, **31 (przewrót przy namierzeniu):** „całkiem spoko” (gracz).
+- 24.12, **29 (balans: Kaiden, Firesage, silny atak z wyskoku):** bez gry, gracz przyjął same liczby.
+- 24.12, **28 (zawieszenie przy namierzeniu):** nie da się sprawdzić na żądanie, zdarzało się bardzo rzadko i raczej na bossach. Zostaje w „Przy zwykłej grze”.
+- 24.12, **26 (skoki, ataki z wyskoku, przewrót po lądowaniu):** tempo po skoku ze sprintu równe, reszta pobieżnie w porządku (gracz). Animacja po skoku ze sprintu zacinała się; poprawka w nowym teście 26.
 - 19.12, **23 (parowanie i riposta Ordovisa, paczka `pary_ordovis`):** działa (gracz). Parowanie wchodzi „dość łatwo”, jak zwykle w DS1; zgrania reakcji z ripostą gracz nie oceniał osobno, nic nie rzuciło się w oczy.
 - 14.12, **21 (panel testowy: napisy i menu klawiszy):** działa; gracz przestawił klawisze w menu na same cyfry i przyjął je jako domyślne, dźwięk domyślnie wyłączony.
   Bez oceny: czy przy otwartym menu klawisze sterują też postacią.

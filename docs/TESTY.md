@@ -5,12 +5,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| 26 | **Skok na schody, ataki z wyskoku, przewrót po lądowaniu** | 10 min | teraz |
-| 27 | **Kaiden: parowanie, riposta, cios w plecy** | 10 min | teraz |
-| 28 | **Walka z namierzeniem: czy postać już się nie zawiesza** | 10 min | teraz |
-| 29 | **Balans: Kaiden jako elita, silny atak z wyskoku** | 15 min | teraz |
-| 30 | **Blok tarczą w biegu i sprincie** | 5 min | teraz |
-| 31 | **Przewrót przy namierzeniu jak w Elden Ringu** | 5 min | teraz |
+| 26 | **Skok ze sprintu: czy po lądowaniu nogi biegną dalej bez zacięcia** | 3 min | teraz |
 | 32 | **Własne ognisko** | 5 min | teraz |
 | 33 | **Bossowie: uczciwe fale, szybsze tempo** | 20 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
@@ -25,21 +20,13 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 
 ## TERAZ
 
-**Do wydania potrzebne są tylko testy 26, 27, 28, 30 i 31**, wszystkie z `GRACZ\uruchom\normal.bat`, można je zrobić za jednym razem. Testy 29, 32 i 33 to propozycje: mogą poczekać na następne wydanie.
-Wszystko za jednym razem, po kolei: `normal.bat` (26, 27, 28, 30, 31) → `balans_proba.bat` (29) → `ognisko_proba.bat` (32) → `bossy_proba.bat` i `bossy_proba_b.bat` (33).
+**Do wydania potrzebny jest już tylko test 26.** Testy 32 i 33 to propozycje: mogą poczekać na następne wydanie.
 
-### 26. Skok na schody, ataki z wyskoku, przewrót po lądowaniu
-- **Uruchom:** `GRACZ\uruchom\normal.bat`.
-- **Schody:** 3-4 skoki ze sprintu w górę schodów, tam gdzie wcześniej było zwolnienie i przyspieszenie. Czy tempo jest teraz równe?
-- **Wielki topór** (dwuręczny, np. Wlk. topór czarnego rycerza): 3 skoki z biegu z lekkim atakiem i 2 z mocnym. Czy cios kończy się
-  normalnym lądowaniem z toporem?
-- **Przewrót:** katana i topór, po 3 razy: atak z wyskoku, a zaraz po dotknięciu ziemi jedno krótkie wciśnięcie uniku. Postać ma sama
-  przejść w przewrót, gdy skończy się podnosić (topór ok. pół sekundy po lądowaniu, katana wcześniej). Tak samo z drugim atakiem.
-- **Za ciężka broń** (czerwony × na ikonie, np. Wielki młot demona jedną ręką): 2-3 ataki z wyskoku. Zamach ma być pełny, obrażenia prawie zerowe.
-- **Silny atak z wyskoku** (Shift + LPM w locie) ciężką bronią albo kosą, w stojącego przeciwnika: 3-4 razy. Każdy trafiony cios ma zabrać tyle samo życia.
-- Biczy na razie nie oceniaj: w skoku się nie rozwijają, to znany błąd.
-- **Oddajesz:** przy każdym z czterech punktów „dobrze” albo co jest nie tak; jeśli coś jest źle, F8 zaraz po tym.
-
+### 26. Skok ze sprintu: lądowanie bez zacięcia nóg
+- **Uruchom:** `GRACZ\uruchom\normal.bat`, broń ta sama co ostatnio.
+- **Zrób:** po 3-4 skoki ze sprintu na schody i po płaskim, sprint trzymaj dalej po lądowaniu. Potem 2-3 skoki ze zwykłego biegu i 2-3 wciśnięte od razu po rozpoczęciu sprintu.
+- **Zmiana:** po lądowaniu nogi mają biec dalej tym samym krokiem, bez chwilowego zastygnięcia i bez zaczynania sprintu od nowa.
+- **Oddajesz:** „dobrze” albo po którym skoku jest źle, wtedy F8 zaraz po nim.
 ### 27. Kaiden: parowanie, riposta, cios w plecy
 - **Uruchom:** `GRACZ\uruchom\normal.bat` (parowanie jest już w zwykłej paczce). W grze `M`, ostatnia pozycja listy (Firelink Altar), `Enter`; Kaiden stoi na schodach przed mgłą Gwyna.
 - Weź małą tarczę albo sztylet do parowania. Sparuj go kilka razy różnymi atakami i zadaj ripostę, potem kilka razy dźgnij w plecy.
@@ -162,7 +149,7 @@ mod działa (przy namierzeniu przewrót w każdą stronę). Pełne kroki: [TESTY
 
 ## Przy zwykłej grze
 - Gwyn (Kiln): przy wbiciu miecza ostrze idzie teraz łukiem do pionu (przed wbiciem lekko do przodu). Jeśli wygląda źle, napisz.
-- Postać stoi mimo wciśniętego kierunku: **przytrzymaj gałkę jeszcze ok. 2 s, potem F8**, dopiero potem unik
+- Postać stoi mimo wciśniętego kierunku (zdarzało się rzadko, głównie na bossach przy namierzeniu): **przytrzymaj gałkę jeszcze ok. 2 s, potem F8**, dopiero potem unik
   (przy trzymanej gałce log sam zapisuje stan postaci).
 - Coś innego jest nie tak: F8 i napisz mniej więcej godzinę.
 - F8 działa w `normal.bat` / `easy.bat` i w paczce wydania przez `Launch_with_logs.bat`.

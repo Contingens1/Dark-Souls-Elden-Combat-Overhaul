@@ -727,6 +727,7 @@ static float g_landRunStartSec = 0.f, g_landDashStartSec = 0.f;      // clip tim
 static int g_landStandAnim = 909;  // [Jump] LandStandAnim: standing landing clip (W-111; 0 = none)
 static DWORD g_landRunHoldMs = 450, g_landDashHoldMs = 500;          // hand-over to the game's locomotion
 static float g_landRunBlendInSec = 0.35f, g_landRunBlendOutSec = -1.f;
+static bool g_landKeepMoving = true;  // [Jump] LandKeepMoving (LandRunPlay)
 static DWORD g_landRunRootHoldMs = 0;    // [Jump] LandRunRootHold: velocity set by the DLL while the landing blends in
 static bool g_landDropBridge = false;    // [Jump] LandDropBridge: speed bridge after the hand-over (see g_lrBridge)
 static float g_landSmoothStep = 0.f;     // [Jump] LandSmoothRate (cm/s per physics step, 0 = off): see g_lrBridge
@@ -1218,6 +1219,8 @@ static void LoadConfigIni() {
     g_landRunBlendInSec = GetPrivateProfileIntA("Jump", "LandRunBlendIn", 350, iniPath) / 1000.f;
     // signed: -1000 = -1.0, the value the game itself passes when it ends layers 7/23 (GetPrivateProfileInt is UINT)
     g_landRunBlendOutSec = static_cast<int>(GetPrivateProfileIntA("Jump", "LandRunBlendOut", -1000, iniPath)) / 1000.f;
+    g_landKeepMoving = GetPrivateProfileIntA("Jump", "LandKeepMoving", 1, iniPath) != 0;
+    Log("config: LandKeepMoving=%d", g_landKeepMoving ? 1 : 0);
     g_landRunRootHoldMs = static_cast<DWORD>(GetPrivateProfileIntA("Jump", "LandRunRootHold", 0, iniPath));
     g_landDropBridge = GetPrivateProfileIntA("Jump", "LandDropBridge", 0, iniPath) != 0;
     g_landSmoothStep = GetPrivateProfileIntA("Jump", "LandSmoothRate", 0, iniPath) / 100.f;
@@ -3625,9 +3628,9 @@ static void ChanDump(void* ctx, const char* tag, DWORD rel, DWORD now) {
             if (reinterpret_cast<ULONG_PTR>(ctrl) >= 0x10000) { lt = *reinterpret_cast<float*>(ctrl + 0x10); wt = *reinterpret_cast<float*>(ctrl + 0x14); }
             int* res = *reinterpret_cast<int**>(ch + 0x20);
             const bool rok = reinterpret_cast<ULONG_PTR>(res) >= 0x10000;
-            if (w < 780) w += sprintf_s(buf + w, sizeof(buf) - w, " | ch%d a%d,%d g%u s%d t%.3f w%.2f f%.2f/%.2f", i, rok ? res[0] : -1, rok ? res[1] : -1, gen,
+            if (w < 780) w += sprintf_s(buf + w, sizeof(buf) - w, " | ch%d a%d,%d g%u s%d t%.3f w%.2f f%.2f/%.2f k%d", i, rok ? res[0] : -1, rok ? res[1] : -1, gen,
                                         *reinterpret_cast<int*>(ch + 0x4C), lt, wt, *reinterpret_cast<float*>(ch + 0x60),
-                                        *reinterpret_cast<float*>(ch + 0x5C));
+                                        *reinterpret_cast<float*>(ch + 0x5C), ch[0x48]);
         }
         Log("[%7lu ms] %s chans +%lu:%s", now - g_t0, tag, rel, buf);
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
@@ -4765,9 +4768,26 @@ static void LocoProbeTick(void* p3) {
 }
 #endif
 
+// W-143 (2026-12-24; player: "after a sprint jump he slows down for a moment, then the animation starts from zero").
+// The game stops a clip while it fades out (FUN_14043f270 takes each frame's step back) unless its channel has the byte
+// +0x48. The channel gets it at the clip's start from ctx2+0x1485 (FUN_14043a900), which the game's movement states set
+// in the frame they start a walk / run / guard-walk clip, so a run goes on under the next clip; the flush clears it. Our
+// landing got it only when such a clip happened to start in the same frame: 905 -> sprint 17 of 21 times without, so for
+// the 0.5 s blend the legs were a still pose mixed into the sprint. The landing clips are strides, so they ask for it as
+// the game's own movement clips do.
+constexpr int kAnimCtxKeepMoving = 0x1485;
 static void LandRunPlay(float t) {
     unsigned long long out[2] = {};
     for (int layer : {7, 23}) g_origPlayAnim(g_lrCtx, out, g_lrAnim, layer, 0, FloatBits(g_landRunBlendInSec), 0);
+#if ER_DIAG == 1
+    g_landKeepMoving = GetPrivateProfileIntA("Jump", "LandKeepMoving", 1, g_iniFile) != 0;  // A/B in one session
+#endif
+    if (BYTE* ctx2 = AnimLayerRecord(g_lrCtx, 0)) __try {
+        const BYTE was = ctx2[kAnimCtxKeepMoving];
+        if (g_landKeepMoving) ctx2[kAnimCtxKeepMoving] = 1;
+        Log("[%7lu ms] land-to-run: keep moving while fading out %d (the game's own flag %d)", GetTickCount() - g_t0,
+            ctx2[kAnimCtxKeepMoving], was);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {}
     for (int layer : {7, 23})
         if (BYTE* rec = AnimLayerRecord(g_lrCtx, layer)) __try {
             *reinterpret_cast<float*>(rec + 0x5C) = t;
@@ -4823,7 +4843,12 @@ struct StridePhase { int anim; float minus, plus, len; };
 constexpr StridePhase kLocoStride[] = {
     {500, 0.332f, 0.716f, 0.733f}, {501, 0.697f, 0.362f, 0.733f}, {502, 0.705f, 0.298f, 0.733f}, {503, 0.404f, 0.007f, 0.733f},
     {510, 0.281f, 0.000f, 0.567f}, {515, 0.263f, 0.007f, 0.533f}, {517, 0.263f, 0.007f, 0.533f}, {519, 0.263f, 0.007f, 0.533f},
-    {520, 0.343f, 0.727f, 0.733f}, {522, 0.343f, 0.727f, 0.733f}, {524, 0.343f, 0.727f, 0.733f}};
+    {520, 0.343f, 0.727f, 0.733f}, {522, 0.343f, 0.727f, 0.733f}, {524, 0.343f, 0.727f, 0.733f},
+    // the game has three sets of run / sprint clips, chosen by the weapon and the grip: 500-503 / 510 above, 550-553 / 760
+    // and 560-563 / 770 (missing until W-143: the sprint after a landing then started at its frame 0)
+    {550, 0.332f, 0.717f, 0.733f}, {551, 0.696f, 0.361f, 0.733f}, {552, 0.706f, 0.297f, 0.733f}, {553, 0.404f, 0.007f, 0.733f},
+    {560, 0.382f, 0.797f, 0.800f}, {561, 0.760f, 0.383f, 0.800f}, {562, 0.783f, 0.365f, 0.800f}, {563, 0.456f, 0.785f, 0.800f},
+    {760, 0.281f, 0.000f, 0.567f}, {770, 0.335f, 0.048f, 0.633f}};
 // Landing clips: one foot crossing and the half stride after it (904: the clip ends before the next crossing, half stride
 // of 500, the run it was cut to lead into; 918 likewise 503).
 struct LandStride { int anim; bool plus; float at, half; };
@@ -4856,12 +4881,15 @@ static void LandRunStrideSync() {
     __try {
         BYTE* chans = AnimChannels(g_lrCtx);
         if (!chans) return;
-        float landT = -1.f;  // the fading landing clip stands still (the game stops the time of a channel it fades out)
+        float landT = -1.f;
+        bool moving = false;  // the fading landing clip goes on (LandKeepMoving); without the flag it stands still
         for (int i = 0; i < 16; i++) {
             BYTE* ch = chans + i * 0x78;
             BYTE* ctrl = *reinterpret_cast<BYTE**>(ch + 8);
-            if (*reinterpret_cast<int*>(ch + 0x4C) == 3 && ChannelAnim(ch) % 10000 == g_lrSyncAnim && reinterpret_cast<ULONG_PTR>(ctrl) >= 0x10000)
+            if (*reinterpret_cast<int*>(ch + 0x4C) == 3 && ChannelAnim(ch) % 10000 == g_lrSyncAnim && reinterpret_cast<ULONG_PTR>(ctrl) >= 0x10000) {
                 landT = *reinterpret_cast<float*>(ctrl + 0x10);
+                moving = ch[0x48] != 0;
+            }
         }
         if (landT < 0.f) return;
         for (int i = 0; i < 16; i++) {
@@ -4872,7 +4900,7 @@ static void LandRunStrideSync() {
             const int anim = ChannelAnim(ch);
             float* lt = reinterpret_cast<float*>(ctrl + 0x10);
             float t = 0.f;
-            if (*lt > 0.1f || !LocoTimeForLanding(g_lrSyncAnim, landT + *lt, anim % 10000, &t)) continue;
+            if (*lt > 0.1f || !LocoTimeForLanding(g_lrSyncAnim, moving ? landT : landT + *lt, anim % 10000, &t)) continue;
             g_lrSyncDone[i] = gen;
             Log("[%7lu ms] land-to-run: stride of %d at %.3f s -> locomotion %d on channel %d %.3f -> %.3f s", GetTickCount() - g_t0,
                 g_lrSyncAnim, landT, anim, i, *lt, t);
