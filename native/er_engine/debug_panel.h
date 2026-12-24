@@ -73,22 +73,13 @@ constexpr int kBossFlags[] = {
     11500880, 11510880, 11200880};                               // ports: Devonia (m15_00), Godfrey (m15_01), Ordovis (m12_00)
 constexpr float kNoclipSpeed = 8.0f;  // m/s for PageUp / PageDown
 
-static BYTE* Base() { return reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)); }
-
-static bool Valid(const void* p) { return reinterpret_cast<ULONG_PTR>(p) > 0x10000; }
+using enemies::Base; using enemies::Valid; using enemies::MapData; using enemies::ForEachEnemy; using enemies::WriteAnimSpeed;  // enemy_walk.h
 
 static BYTE* Player() {
     __try {
         BYTE* w = *reinterpret_cast<BYTE**>(Base() + 0x1C77E50);
         BYTE* p = Valid(w) ? *reinterpret_cast<BYTE**>(w + 0x68) : nullptr;
         return Valid(p) ? p : nullptr;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
-}
-
-static BYTE* MapData(BYTE* chr) {
-    __try {
-        BYTE* m = *reinterpret_cast<BYTE**>(chr + 0x68);
-        return Valid(m) ? m : nullptr;
     } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
 }
 
@@ -275,35 +266,6 @@ static void Fail(const wchar_t* onScreen, const char* fmt, ...) {
     ReportText(msg, 200, 300);
 }
 
-// Visit every EnemyIns of WorldChrMan (vtEnemy only; same walk as ScanEnemyAggro).
-template <class F> static int ForEachEnemy(F fn) {
-    int n = 0;
-    __try {
-        ULONG_PTR vtEnemy = reinterpret_cast<ULONG_PTR>(Base()) + kEnemyInsVtableRva;
-        BYTE* w = *reinterpret_cast<BYTE**>(Base() + 0x1C77E50);
-        if (!Valid(w)) return 0;
-        int blocks = *reinterpret_cast<int*>(w + 0x28);
-        BYTE* arr = *reinterpret_cast<BYTE**>(w + 0x30);
-        if (blocks <= 0 || blocks > 64 || !Valid(arr)) return 0;
-        for (int b = 0; b < blocks; b++) {
-            BYTE* blk = arr + b * 0xE8;
-            int cnt = *reinterpret_cast<int*>(blk + 0x48);
-            BYTE* ent = *reinterpret_cast<BYTE**>(blk + 0x50);
-            if (cnt <= 0 || cnt > 2048 || !Valid(ent)) continue;
-            for (int i = 0; i < cnt; i++) {
-                BYTE* chr = *reinterpret_cast<BYTE**>(ent + i * 0x38);
-                if (!Valid(chr)) continue;
-                __try {
-                    if (*reinterpret_cast<ULONG_PTR*>(chr) != vtEnemy) continue;
-                    fn(chr);
-                    ++n;
-                } __except (EXCEPTION_EXECUTE_HANDLER) {}
-            }
-        }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    return n;
-}
-
 static void SetFlagBits(BYTE* chr, int off, DWORD bits, bool on) {
     __try {
         if (on) *Dw(chr, off) |= bits; else *Dw(chr, off) &= ~bits;
@@ -472,14 +434,6 @@ static int g_slowLevel = 0;
 static bool g_frozen = false;
 static int g_stepFrames = 0;
 static bool g_timeDirty = false;  // some character still has a speed other than 1
-
-static void WriteAnimSpeed(BYTE* chr, float s) {
-    __try {
-        BYTE* map = MapData(chr);
-        BYTE* anim = map ? *reinterpret_cast<BYTE**>(map + 0x18) : nullptr;
-        if (Valid(anim)) *reinterpret_cast<float*>(anim + 0xA8) = s;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {}
-}
 
 static void TimeSlower() {
     if (g_frozen) g_frozen = false;  // Insert always gets time moving again
