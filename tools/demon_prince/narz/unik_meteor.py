@@ -1,5 +1,5 @@
 """unik_meteor.py PAIRS [DIST] [LEAD] - lab: does one roll avoid the first meteor of 3012? Meteors fall with a random offset, so standing and rolling runs alternate;
-the roll is pressed LEAD s before the mean impact time of the standing runs so far. The rolling runs are recorded (obrazy/um_N) to show that a meteor did land on the player."""
+the roll is pressed LEAD s before the mean impact time of the standing runs so far. Before it the demon needs a target: lab.py setup 12, lab.py cel 4 (a frozen demon without one throws the meteors nowhere). The rolling runs are recorded (obrazy/um_N) to show that a meteor did land on the player."""
 import math, sys, threading, time; from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent)); import mem, lab, dsr_drive as d
 n = int(sys.argv[1]); D = float(sys.argv[2]) if len(sys.argv) > 2 else 34.0; lead = float(sys.argv[3]) if len(sys.argv) > 3 else .17; SEC = 7.6; O = Path(__file__).resolve().parents[1] / "obrazy"
@@ -18,6 +18,7 @@ def run(key=None, at=0, rec=None):
     if r: r.wait()
     return H, [s for s in seen if s[0] > at - .3]
 for i in range(n):
-    H, _ = run(); print(f"standing {i}: {H or 'no hit'}", flush=True); T += [H[0][0]] if H else []
+    H, _ = run(rec=f"um_s{i}" if i == 0 else None); print(f"standing {i}: {H or 'no hit'}", flush=True); T += [H[0][0]] if H else []
+    if not T and i: print("no meteor reached the standing player twice: the demon has no target, stopping"); break
     if not T: continue
     at = sum(T) / len(T) - lead; k = "AD"[i % 2]; H, A = run(k, at, f"um_{i}"); print(f"   roll {k} at {at:.2f}: {H or 'clean'} | player anims {A}", flush=True)
