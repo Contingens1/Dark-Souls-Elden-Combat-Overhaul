@@ -1,6 +1,7 @@
 """Firesage (c3910, Elden Ring fire prelate as a staff mage) in place of the Demon Firesage, with its intro cutscene scn140199.
 
   python -B tools\\porty\\c3910\\apply_c3910.py gameparam --in <GameParam> --out <GameParam>
+  python -B tools\\porty\\c3910\\apply_c3910.py balance   --in <GameParam> --out <GameParam>
   python -B tools\\porty\\c3910\\apply_c3910.py sfx       --in <CommonEffects> --out <CommonEffects>
   python -B tools\\porty\\c3910\\apply_c3910.py files     --out <files dir>
 
@@ -11,7 +12,8 @@ Every input is checked first: the zip against its manifest.json, the BASE files 
 A changed BASE therefore stops the build; rebuild and export the cutscene then (sources\\, see README.md).
 
 gameparam / sfx only add (an existing row / entry with other content = error) and are idempotent. The rows carry their final
-HP, souls and poise, so this step runs after apply_balans.py. `files` copies the five whole files nobody else provides.
+HP, souls and poise, so this step runs after apply_balans.py. `balance` (after gameparam) sets the accepted attack values,
+absolute against the package rows, so it can be repeated. `files` copies the five whole files nobody else provides.
 """
 from __future__ import annotations
 
@@ -28,8 +30,9 @@ PORTY_DIR = Path(__file__).resolve().parents[1]
 if str(PORTY_DIR) not in sys.path:
     sys.path.insert(0, str(PORTY_DIR))
 
+from apply_balans import ATK_FIELDS, _get as get_cell, _set as set_cell  # noqa: E402
 from apply_rows_gameparam import apply_rows  # noqa: E402
-from porty_common import REPO, load_soulsformats, read_binder, to_memory  # noqa: E402
+from porty_common import REPO, load_soulsformats, open_param, read_binder, to_memory  # noqa: E402
 from sfbridge import net_bytes  # noqa: E402
 
 EXPORT = REPO / r"gemini\firesage-remo-v5"
@@ -118,6 +121,37 @@ def apply_sfx(in_path: Path, out_path: Path) -> dict:
     return {"added": added, "already_present": same, "total": len(ordered)}
 
 
+# Accepted by the player 2026-12-24 (try-out pack balans_proba). Only blows that land once per cast (measured 2026-12-23, casts 3000,
+# 3002, 3006): projectile, fire waves, close blast, three staff swings. Rain, fan, triple shot and the second hit of 3007 stay.
+# The factor is not measured in any game: an ordinary blow takes about 22 % HP instead of 14, the original Demon Firesage 32 %.
+ATTACK_FACTOR = {rid: 1.3 for rid in (391010, 391012, 391015, 391017, 391018, 391019)}
+
+
+def balanced(rid: int, field: str, value: int) -> int:
+    return int(round(value * ATTACK_FACTOR[rid])) if rid in ATTACK_FACTOR and field in ATK_FIELDS else value
+
+
+def apply_balance(in_path: Path, out_path: Path) -> dict:
+    sf = load_soulsformats()
+    base, src = read_binder(sf.BND3, str(in_path)), read_binder(sf.BND3, str(base_file(GAMEPARAM)))
+    f, p = open_param(sf, base, "AtkParam_Npc", "AtkParam")
+    rows = {int(r.ID): r for r in p.Rows}
+    raw = {int(r.ID): r for r in open_param(sf, src, "AtkParam_Npc", "AtkParam")[1].Rows}
+    rep: dict = {"out": str(out_path), "rows": {}}
+    for rid in ATTACK_FACTOR:
+        require(rid in rows, f"AtkParam_Npc {rid} missing: run the gameparam step first")
+        for name in ATK_FIELDS:
+            set_cell(sf, rows[rid], name, balanced(rid, name, int(get_cell(raw[rid], name))))
+        rep["rows"][rid] = [int(get_cell(rows[rid], name)) for name in ATK_FIELDS]
+    f.Bytes = to_memory(p.Write())
+    tmp = out_path.with_name(out_path.name + ".tmp")
+    base.Write(str(tmp))
+    base.Dispose()
+    src.Dispose()
+    tmp.replace(out_path)
+    return rep
+
+
 def copy_files(out: Path) -> dict:
     m = manifest()
     with zipfile.ZipFile(PACK) as z:
@@ -133,7 +167,7 @@ def copy_files(out: Path) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=("gameparam", "sfx", "files"))
+    ap.add_argument("step", choices=("gameparam", "balance", "sfx", "files"))
     ap.add_argument("--in", dest="in_path", type=Path)
     ap.add_argument("--out", dest="out_path", type=Path, required=True)
     a = ap.parse_args()
@@ -143,7 +177,8 @@ def main() -> int:
         else:
             require(a.in_path is not None, "--in is required")
             src, dst = a.in_path.resolve(), a.out_path.resolve()
-            rep = apply_sfx(src, dst) if a.step == "sfx" else apply_rows(src, dst, base_file(GAMEPARAM), TABLES)
+            rep = (apply_sfx(src, dst) if a.step == "sfx" else apply_balance(src, dst) if a.step == "balance"
+                   else apply_rows(src, dst, base_file(GAMEPARAM), TABLES))
     except GuardError as e:
         print(f"ERROR (guard): {e}", file=sys.stderr)
         return 2

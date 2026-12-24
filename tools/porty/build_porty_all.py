@@ -172,6 +172,8 @@ def main() -> int:
     print("== Firesage (c3910 / m14_01): rows, effects, chr, cutscene scn140199 and the map files")
     fire = sc / "c3910" / "apply_c3910.py"
     py(fire, "gameparam", "--in", gpo, "--out", gpo)
+    if not a.no_balans:
+        py(fire, "balance", "--in", gpo, "--out", gpo)
     py(fire, "sfx", "--in", so, "--out", so)
     py(fire, "files", "--out", out)
 

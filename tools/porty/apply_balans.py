@@ -3,9 +3,10 @@
 Why: ports carry spEffectID4 = 7015 (late-game area scaling: HP x2.7, damage x2.5, defence x3.0). In Sen's Fortress and
 Anor Londo the vanilla enemies use 7009 (HP x2.0, dmg x1.9, def x2.33) and 7010 (x2.1, x2.0, x2.46), so re-pointing the
 scaling effect is the game's own way to make the boss fit the region without touching the ported attack rows.
-Optional extra trims: --hp-factor-<port>, --atk-factor-<port> (absolute against --src, so re-running gives the same bytes).
+Accepted balance values (BALANCE) and optional extra trims --hp-factor-<port>, --atk-factor-<port> are absolute against --src (the
+ports' rows before this step), so re-running gives the same bytes.
 
-Only the NpcParam row of each port (spEffectID4, hp, getSoul) and its AtkParam_Npc rows (atkPhys/atkMag/atkFire/atkThun)
+Only the NpcParam row of each port (spEffectID4, hp, defences, getSoul) and its AtkParam_Npc rows (atkPhys/atkMag/atkFire/atkThun)
 are written. Every other row stays byte-identical.
 
   python -B tools\\porty\\apply_balans.py --in <GameParam> --out <GameParam> [--src <finished GameParam of the ports>]
@@ -22,8 +23,9 @@ from porty_common import REPO, load_soulsformats, open_param, read_binder, to_me
 
 DEFAULT_SRC = REPO / r"gemini\goldfrey_port\poc_mod\files\param\GameParam\GameParam.parambnd.dcx"  # has c4720 and c5800
 
-# port: (NpcParam id, AtkParam_Npc id range, area scaling SpEffect). Kaiden is not here: his place is not decided yet.
+# port: (NpcParam id, AtkParam_Npc id range, area scaling SpEffect)
 PORTS = {
+    "c4050": (405000, (405000, 405014), 7015),  # Kaiden, Kiln: same scaling as in his own rows; strength see BALANCE
     "c4720": (472000, (472000, 472034), 7010),  # Godfrey, Anor Londo: vanilla enemies there use 7010
     "c5800": (580000, (580000, 580015), 7009),  # Devonia, Sen's Fortress: vanilla enemies there use 7009
     # Ordovis, Darkroot Garden: every vanilla enemy within 23-34 m of his spot (c2330 233001) and the whole area group up to
@@ -33,6 +35,13 @@ PORTS = {
     # Burg Black Knight uses 7004 (x1.4), Parish tower Black Knight (279001) uses 7005 (HP x1.5, dmg x1.5, def x1.8).
     # 7005 puts c3160 slightly above area scale as a demanding main-path miniboss/boss (~900 HP with 95% greatshield).
     "c3160": (316000, (316000, 316011), 7005),
+}
+# Accepted by the player 2026-12-24 (try-out pack balans_proba): NpcParam fields and the attack factor against --src.
+# Kaiden is an elite, the counterpart of a Black Knight in lighter armour. His rows came with the Black Knight's defences
+# (128 / 85 / 95 / 106); these are the hollow soldier's (NpcParam 254000). HP and factor are not measured in any game: they put
+# him between the two Black Knights of the Kiln (7 Claymore hits against 5 and 11, blows of 36 / 47 % against 24 / 34 and 56 / 75 %).
+BALANCE = {
+    "c4050": ({"hp": 650, "def_phys": 85, "def_mag": 64, "def_fire": 60, "def_thunder": 64}, 1.5),
 }
 # P-11 poise overrides (player decision 2026-12-10): boss-grade poise durability, recovery correction, and SA damage-anim effects.
 # Devonia previously had knight effects (spEffectID0=0, spEffectID1=5364) which allowed flinch on heavy hits even with poise > 0.
@@ -112,9 +121,12 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
             report["ports"][port] = "NpcParam row missing in --in: skipped"
             continue
         s, b = src_npc[npc_id], base_npc[npc_id]
-        hp = int(round(int(_get(s, "hp")) * hp_factor.get(port, 1.0)))
+        fixed, atk_base = BALANCE.get(port, ({}, 1.0))
+        hp = int(round(int(fixed.get("hp", _get(s, "hp"))) * hp_factor.get(port, 1.0)))
+        atk_k = atk_base * atk_factor.get(port, 1.0)
         _set(sf, b, "spEffectID4", area_sp)
-        _set(sf, b, "hp", hp)
+        for f, v in {**fixed, "hp": hp}.items():
+            _set(sf, b, f, v)
         if port in souls:
             _set(sf, b, "getSoul", souls[port])
         p_cfg = dict(POISE_DEFAULTS.get(port, {}))
@@ -127,7 +139,7 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
         for rid in range(lo, hi + 1):
             if rid in base_atk and rid in src_atk:
                 for f in ATK_FIELDS:
-                    _set(sf, base_atk[rid], f, int(round(int(_get(src_atk[rid], f)) * atk_factor.get(port, 1.0))))
+                    _set(sf, base_atk[rid], f, int(round(int(_get(src_atk[rid], f)) * atk_k)))
                 if (port == "c4720"
                         and int(_get(base_atk[rid], "hit0_DmyPoly1")) == 300
                         and int(_get(base_atk[rid], "hit0_DmyPoly2")) == 301):
@@ -146,7 +158,7 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
                                  "sa_rec": round(float(_get(b, "superArmorRecoverCorrection")), 2),
                                  "sp0": int(_get(b, "spEffectID0")), "sp1": int(_get(b, "spEffectID1")),
                                  "think": thk_applied,
-                                 "atk_rows": n, "axe_hitbox_fixed": axe_fixed, "atk_factor": atk_factor.get(port, 1.0)}
+                                 "atk_rows": n, "axe_hitbox_fixed": axe_fixed, "atk_factor": atk_k}
 
     bf_npc.Bytes = to_memory(bp_npc.Write())
     bf_atk.Bytes = to_memory(bp_atk.Write())
