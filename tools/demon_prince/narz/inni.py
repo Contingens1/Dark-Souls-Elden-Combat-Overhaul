@@ -10,7 +10,8 @@ if who == "firesage":
     old = g.flag(11410410, 11410099); log("flags before", old); g.set_flag(11410410, False); g.set_flag(11410099); warp(str(L / "warp.py"), "Demon Ruins: Bonfire", "2"); b = find(); assert b, "Firesage is not on the map"
     log("Firesage", g.hp(b), [round(v, 1) for v in g.pos(b)]); g.warp(g.player(), 148.1, -341.0, 95.5, 0.0)
 else:
-    warp(str(L / "firelink_altar.py")); b = None
+    warp(str(L / "firelink_altar.py")); b = None; time.sleep(3)
+    v = [float(x) for x in (L.parent / "analizy/schody_sprint/er_panel_pos.kaiden.txt").read_text().split()[:4]]; g.warp(g.player(), *v[:3], v[3] if len(v) > 3 else 0.0)   # he stands 400 m from the bonfire and loads only when the player is near
     for _ in range(50):   # the map may still be loading when the warp script ends
         b = find()
         if b and g.hp(b)[0]: break
