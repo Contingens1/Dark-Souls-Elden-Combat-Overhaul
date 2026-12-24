@@ -26,6 +26,7 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 ## TERAZ
 
 **Do wydania potrzebne są tylko testy 26, 27, 28, 30 i 31**, wszystkie z `GRACZ\uruchom\normal.bat`, można je zrobić za jednym razem. Testy 29, 32 i 33 to propozycje: mogą poczekać na następne wydanie.
+Wszystko za jednym razem, po kolei: `normal.bat` (26, 27, 28, 30, 31) → `balans_proba.bat` (29) → `ognisko_proba.bat` (32) → `bossy_proba.bat` i `bossy_proba_b.bat` (33).
 
 ### 26. Skok na schody, ataki z wyskoku, przewrót po lądowaniu
 - **Uruchom:** `GRACZ\uruchom\normal.bat`.
@@ -80,7 +81,7 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 - **Tempo:** obaj są w drugiej fazie o 15% szybsi, częściej łączą ciosy i mniej spacerują. Wielki Ornstein nie powtarza w kółko tego samego siadu.
 - **Quelaag (`M`, Quelaag's Domain), dwie wersje jej wybuchu do porównania:** `bossy_proba.bat` = ogień rozchodzi się od niej po ziemi i rani tam, gdzie właśnie jest jego brzeg (przeturlaj się, gdy do Ciebie dochodzi); `bossy_proba_b.bat` = jeden krótki wybuch od razu w pełnym rozmiarze (przeturlaj się na błysk). Reszta gry jest w obu taka sama.
 - **Ceaseless Discharge (`M`, Demon Ruins: Bonfire 1):** gdy wali ramieniem w półkę, przeturlaj się w chwili uderzenia. Leżące ramię nie powinno już ranić po przewrocie.
-- **Przy okazji, jeśli trafisz:** Stray Demon i Four Kings mają te same dwie wersje co Quelaag. Moonlight Butterfly i Centipede Demon mają w obu krótki wybuch. Artorias zostaje taki, jak go przerobiłeś.
+- **Przy okazji, jeśli trafisz:** Stray Demon i Four Kings mają te same dwie wersje co Quelaag. Moonlight Butterfly i Centipede Demon mają w obu krótki wybuch; u Moonlight Butterfly zwróć uwagę, czy obrażenia wchodzą razem z błyskiem (tego jednego nie udało się obejrzeć). Artorias zostaje taki, jak go przerobiłeś.
 - **Oddajesz:** czy obraz zgrywa się z obrażeniami; która wersja u Quelaag zostaje; czy fala wygląda dobrze i czy da się ją przeturlać; czy tempo jest za duże, dobre czy za małe (osobno Smough, Ornstein, Quelaag).
 
 ### 22. Demon Prince: druga faza, Książę demonów
