@@ -3638,6 +3638,29 @@ static void ChanDump(void* ctx, const char* tag, DWORD rel, DWORD now) {
 static void AirAttackChanDump(DWORD now) { ChanDump(g_airAtkCtx, "jump attack", now - g_airAtkTouchAt, now); }
 #endif
 
+// Whips carry clips of their own under the attack's id (tools/whip_jump_clips.py), played by the weapon model's own animation
+// manager: one channel, no fade. It starts the landing clip at 0 while the body is put at the swing time, so the whip was
+// still coiled when the strong attack hit (hit at 0.77 s, touchdown at 0.64 s: 17 damage only from 1.2 m, 0 from 1.7 m).
+// Chain read in the running game on 2026-12-24 (one / two hands, after a weapon change and after a warp; DZIENNIK "Bicze"):
+// ctx+0x10 = PlayerIns, *(+0x850) -> *(+0x198) -> *(+8) -> *(+0) = manager {channel count, channels}, channel layout as in
+// AnimChannels, channel+0x18 = the manager. Written only when the channel plays exactly the landing clip and has just begun.
+static float AirAttackSetWeaponTime(float t) {  // the time it had, -1 = nothing to set
+    __try {
+        auto ptr = [](const BYTE* p, size_t off) { BYTE* v = *reinterpret_cast<BYTE* const*>(p + off); return reinterpret_cast<ULONG_PTR>(v) >= 0x10000 ? v : nullptr; };
+        const size_t path[] = {0x10, 0x850, 0x198, 0x8, 0x0};
+        BYTE* p = static_cast<BYTE*>(g_airAtkCtx);
+        for (size_t off : path) if (!p || !(p = ptr(p, off))) return -1.f;
+        BYTE* ch = ptr(p, 8);
+        if (!ch || ptr(ch, 0x18) != p || ChannelAnim(ch) != g_airAtkLandAnim) return -1.f;
+        BYTE* ctrl = ptr(ch, 8);
+        if (!ctrl) return -1.f;
+        const float was = *reinterpret_cast<float*>(ctrl + 0x10);
+        if (was > 0.1f || was >= t) return -1.f;  // already set, or the landing itself starts from 0
+        *reinterpret_cast<float*>(ctrl + 0x10) = t;
+        return was;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return -1.f; }
+}
+
 // W-120: puts the running landing at the swing time without touching the fade counters (see AirAttackReplayNow).
 static void AirAttackSetLandTime() {
     if (g_airAtkTimeTicks <= 0) return;
@@ -3652,6 +3675,8 @@ static void AirAttackSetLandTime() {
     // "double animation"; channel dump: time written to ch1 at +16 ms, ch2 from 0 took over at +47 ms).
     if (AirAttackSetNewChannelTime(t, info, sizeof(info)) > 0)
         Log("[%7lu ms] jump attack: landing %d at the swing time:%s", now - g_t0, g_airAtkLandAnim, info);
+    const float was = AirAttackSetWeaponTime(t);
+    if (was >= 0.f) Log("[%7lu ms] jump attack: weapon model's landing %d at the swing time: %.3f->%.3f", now - g_t0, g_airAtkLandAnim, was, t);
 }
 
 
