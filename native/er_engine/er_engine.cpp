@@ -3125,6 +3125,8 @@ static void DrinkStageAfterPlayAnim(void* ctx, int anim, int layer) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
+#include "map_signals.h"
+
 static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, char a5, int a6, int a7) {
     {
         void* ret = nullptr;
@@ -3135,6 +3137,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     // player's jump air mode and the attack speed-up (Gemini code review #1, 10.12: 18 of 37 air mode ends, 553 of
     // 1286 attack speed-ups in the dev logs).
     const bool isPlayer = ctx && (ctx == g_playerAnimCtx || ctx == g_rollCtx);
+    if (isPlayer) mapsignals::OnAnim(a3);
     bool keepLanding = JumpCodeOn(2) && isPlayer && (LandRunOnPlayAnim(ctx, a3, a4) | LandStandOnPlayAnim(ctx, a3, a4));
     if (kDiag && a3 >= 0) LogFirstUse(a3, a4);
     if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); AirProbeOnPlayAnim(ctx, a3, a4, isPlayer); }
