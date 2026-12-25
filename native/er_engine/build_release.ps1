@@ -267,9 +267,9 @@ if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 -WriteConfigOnly failed (exit $LASTE
 $mainToml = [IO.File]::ReadAllText("$out\$fileBase.toml")
 $logsToml = [IO.File]::ReadAllText("$out\${fileBase}_logs.toml")
 if (-not $mainToml.Contains('"bin/er_engine.dll"') -or -not $logsToml.Contains('"bin/er_engine_diag.dll"')) { throw 'Generated tomls lack the DLL entries.' }
-foreach ($c in $layers.content) {
-    $at = $mainToml.IndexOf("`"files/bosses/$c`"")
-    if ($at -lt 0 -or $at -gt $mainToml.IndexOf('"files/movement"')) { throw "Generated toml: files/bosses/$c must be there, before files/movement (preset Normal)." }
+foreach ($l in $layers.layers | Where-Object { -not $_.none }) {   # with every option on: all folders but the mixes for options that are off
+    $at = $mainToml.IndexOf("`"$($l.path)`"")
+    if ($at -lt 0 -or $at -gt $mainToml.IndexOf('"files/movement"')) { throw "Generated toml: $($l.path) must be there, before files/movement (preset Normal)." }
 }
 # Linux setup (experimental): bash needs LF line endings and no BOM.
 $sh = [IO.File]::ReadAllText("$PSScriptRoot\setup\Setup.sh", [Text.Encoding]::UTF8)
