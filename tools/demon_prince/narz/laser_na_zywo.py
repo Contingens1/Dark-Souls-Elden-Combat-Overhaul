@@ -26,4 +26,5 @@ def tick():
             else: g.set_flag(P.clip(3015 if f == "s" else 3014))
         held[k] = on
     w.after(30, tick)
-show(); tick(); w.mainloop()
+w.update_idletasks(); hw = u.GetParent(w.winfo_id()) or w.winfo_id(); u.SetWindowLongW(hw, -20, u.GetWindowLongW(hw, -20) | 0x08000000 | 0x80 | 0x20)   # never takes the keyboard from the game, clicks go through
+show(); w.after(300, lambda: d.main("focus")); tick(); w.mainloop()
