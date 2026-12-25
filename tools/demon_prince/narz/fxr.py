@@ -137,11 +137,11 @@ class Effect:
     def _group(self, life, delay, body, pos, rot, kids=None):
         self.layers.append(group(life, delay, body, act(79, [e0()] if kids is None else kids), (1, 1, 1), 1, a1(), transform(pos, rot)))
 
-    def light(self, life, radius, rgb, alpha, delay=0, pos=(0, 0, 0)):
+    def light(self, life, radius, rgb, alpha, delay=0, pos=(0, 0, 0), dsr=(1, 1, 1, 10, 10, 10)):   # dsr = the six remaster fields, the same in all 245 vanilla lights
         L = life or 1.0; rows = [{"Time": f(t * L), **{c: f(v) for c, v in zip("RGBA", (*rgb, a))}} for t, a in alpha]
         s = "ColorSequenceNode19" if life else "ColorSequenceNode20"; one = lambda v: seq11([{"Time": "0", "Value": f(v)}])
         rad = seq11([{"Time": f(t * L), "Value": f(v)} for t, v in radius]) if isinstance(radius, list) else one(radius)
-        self._group(life, delay, act(24, [seq11(rows, "ColorTick", s), seq11(rows, "ColorTick", s), rad, integer(1), flt(0), one(0), one(1), one(1), one(1), one(10), one(10), one(10), integer(0)]), pos, (0, 0, 0))
+        self._group(life, delay, act(24, [seq11(rows, "ColorTick", s), seq11(rows, "ColorTick", s), rad, integer(1), flt(0), one(0), *map(one, dsr), integer(0)]), pos, (0, 0, 0))
 
     def card(self, life, tex, size, rgb, alpha, gain=1, blend=0, orient=1, spin=None, play=None, delay=0, pos=(0, 0, 0), rot=(0, 0, 0), tall=1.0, depth=0):
         a = template(59, "f0020166.ffx.xml"); L = life or 1.0; self.tex.add(tex); word(a, TextureID=tex, OrientationMode=orient, BlendMode=blend, Unk1=depth)

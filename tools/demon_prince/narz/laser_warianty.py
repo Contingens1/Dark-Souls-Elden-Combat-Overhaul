@@ -1,0 +1,86 @@
+"""laser_warianty.py [lab] - four stronger looks of the Demon Prince laser, for the player to choose from. Only pictures: bullets, damage and timing stay.
+A set = the seven laser effects of the pack (SLOTS); variant V has the IDs 200000540 + 10 * V + slot, so all of them fit into one lab pack and laser_plansza.py switches them in the running game.
+"lab" packs everything into the lab overlay; each variant is also kept as its own files: work/laser/<letter>/f<pack ID>.ffx (ready to be built in under the shipped IDs).
+Rule: the solid core is 1.5 m wide = the damage; around it only soft glow, thin sparks. Flames on the ground are gone when the damage is (0.25-0.30 s, fading out by 0.5 s); what stays longer is a dark red
+cooling spot, embers and smoke. [DS3] = layer taken from f650201-204 with its sizes and times, [OWN] = our addition, amounts by eye (GUESS)."""
+import shutil, sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
+from efekty import *
+import pakuj
+SLOTS = dict(charge=200000500, mouth=200000501, beam=200000502, ground=200000503, charge_short=200000527, mouth_short=200000528, blast=200000530)
+COOL = [(0, (1, .85, .55)), (.12, (1, .52, .18)), (.4, (.75, .16, .04)), (1, (.30, .04, .01))]   # white-hot rock cooling down
+FADE = [(0, 1), (.93, 1), (1, 0)]; SWELL = [(0, 0), (.25, .5), (.96, 1), (1, 0)]
+def disc(e, life, size, rgb, alpha, gain, tex=20029, y=.07, scale=1): e.part(tex, (.033, 1, .033), life, size, rgb, alpha, gain=gain, orient=2, rot=FLAT, pos=(0, y, 0), scale=scale)
+
+# ---------- pieces ----------
+def core(e, hot=1.0):                      # the solid part: 1.5 m, saturated to its edge (the shipped one fades out at about 1 m)
+    for w, rgb, g in ((1.7, C0, 1.5), (1.15, (1, .66, .24), 2.2), (.65, (1, .92, .62), 3.4 * hot)): e.trail(.75, 50034, w, .10, rgb, 1, gain=g, fade=(100, 40))
+def halo(e, *L):
+    for w, g in L: e.trail(.75, 50034, w, .10, C1, 1, gain=g, fade=(100, 40))
+def fibres(e, w=2.6, g=1.3): e.trail(.75, 20024, w, .10, HOT, 1, gain=g, fade=(100, 40))                     # [DS3] f650202 #08: thin glowing streaks along the beam
+def flash(e, size=10, g=1.8):                                                                              # [DS3] f650202 #09-#10: 0.3 s, ball 10 m, flare 75-100 m
+    e.card(.35, 51005, [(0, size * .15), (.3, size), (1, size * .2)], C0, [(0, 1), (.5, .9), (1, 0)], gain=g); e.card(.35, 20029, [(0, 1), (.3, size * .55), (1, 1)], HOT, [(0, 1), (1, 0)], gain=2.4)
+    e.card(.4, 20028, [(0, 75), (.3, 100), (1, 38)], C0, [(0, 1), (.4, 1), (1, 0)], gain=2.6, tall=.05)
+def source(e, life, k=1.0, g=1.0):                                                                         # [DS3] f650202 #11-#12: the burning point and its long flare
+    e.card(life, 20028, [(t, 44 * v) for t, v in pulse(.8, 1, life, .2)], C0, FADE, gain=1.8 * g, tall=.03); e.card(life, 20012, [(t, k * v) for t, v in pulse(4.4, 5.6, life, .2)], HOT, FADE, gain=3.2 * g)
+    e.card(life, 20029, [(t, k * v) for t, v in pulse(2.4, 3.0, life, .134)], HOT, FADE, gain=2.4 * g)
+def spit(e, life):                                                                                         # [DS3] f650202 #13-#14: fire and smoke around the mouth
+    flames(e, (life - .4, 2, .05), .4, [(0, .8), (1, 2.4)], ("r", 4, 9), emitter=cone(("r", 4, 9), 40), rot=(0, 0, 0), gain=2.2); smoke(e, (life - .5, 1, .1), 1.1, [(0, .6), (1, 3)], 1.3, alpha=[(0, 0), (.2, .4), (1, 0)])
+def inhale(e, life, r=4.0, n=4):                                                                           # [DS3] f650201 #05-#06: sparks drawn into the mouth (gain 18.8 there)
+    e.part(20016, (life - .4, n, .033), .55, .17, HOT, [(0, 0), (.3, 1), (1, 1)], gain=5, tall=3.6, orient=4, spin=None, rate=None, emitter=sphere(r, -r * 1.8, 0), attached=True)
+    e.part(20033, (life - .5, 1, .1), .9, [(0, 1), (1, .05)], (1, .55, .24), [(0, 0), (.4, 1), (1, 1)], gain=9, attached=True, scale=("r", 4, 6.5))
+def spark_rain(e, n, v=(6, 13), size=.13, g=9): embers(e, (.067, n, .033), 1.1, size, ("r", *v), emitter=cone(("r", *v), 55), move=accel(g), gain=5.5)
+def rocks(e, n, size=.28, v=(5, 10)): stones(e, (.067, n, .033), 1.3, size, ("r", *v))
+def burst(e, h=2.6, g=1.1, n=1, life=.5):                                                                  # [DS3] f650204 #07-#08: the row of fire balls behind the beam; DS3 1.5 s (it hurts that long there), here 0.5 s
+    e.part(20021, (.033, n, .033), life, [(0, h * .45), (.35, h * .95), (1, h)], (1, .86, .66), [(0, 1), (.5, .9), (1, 0)], gain=g, tall=1.15, emitter=cone(("r", 1, 2.5), 25), move=accel(0), rot=UP, pos=(0, h * .35, 0), play=(4, 40), scale=("r", .8, 1.2), spin=("r", -.4, .4))
+def seam(e, life=2.2, w=2.4, g=1.6):                                                                       # [OWN] molten spot that cools: white, orange, dark red
+    disc(e, life, [(0, w * .8), (.1, w), (1, w * .9)], COOL, [(0, 1), (.4, .7), (1, 0)], g); disc(e, life, [(0, w * .9), (1, w * 1.15)], COOL, [(0, 1), (.5, .8), (1, 0)], g * 1.3, tex=20043, y=.09, scale=("r", .8, 1.2))
+
+# ---------- the four looks ----------
+def set_a(k):                              # A: DS3 as it is: flash, long flare, glow, thin streaks, fire balls in the wake, light everywhere
+    def charge(i, L): e = Effect(i, L); e.light(L, 9, LIT, SWELL); e.card(L, 20029, pulse(3.4, 4.4, L), C0, SWELL, gain=1.1); e.card(L, 20029, pulse(1.1, 1.5, L), HOT, SWELL, gain=2.4); e.card(L, 20028, [(t, s * 25) for t, s in pulse(.75, 1, L)], C0, SWELL, gain=1.8, tall=.05); inhale(e, L); return e
+    def mouth(i, L): e = Effect(i, L); e.light(L, 20, LIT, FADE); e.light(L, 14, LIT, FADE, pos=(0, 0, 6)); flash(e); source(e, L); e.card(L, 20007, pulse(6.5, 7.5, L, .3), C1, FADE, gain=.42); spit(e, L); return e
+    def beam(i): e = Effect(i, .8, flying=True); core(e); halo(e, (3.8, .55)); fibres(e); return e
+    def ground(i, big=False):
+        e = Effect(i, 1.6); e.light(.6, 12, LIT, [(0, 1), (.65, 1), (1, 0)], pos=(0, 1, 0)); disc(e, .6, [(0, 2.2), (1, 3.4)], HOT, [(0, 1), (1, 0)], 1.4 if not big else .8); disc(e, 1.4, [(0, 2.6), (1, 5)], C1, [(0, .7), (1, 0)], .7, tex=20004)
+        burst(e, 3.0 if big else 2.4); spark_rain(e, 3); rocks(e, 1); smoke(e, (.067, 1, .033), 1.5, [(0, .9), (1, 3)], ("r", 1, 2.5), alpha=[(0, 0), (.15, .4), (1, 0)]); return e
+    return charge, mouth, beam, ground
+def set_b(k):                              # B: a small sun: wide soft glow around the beam and the mouth, blinding white; little fire
+    def charge(i, L): e = Effect(i, L); e.light(L, 12, LIT, SWELL); g = [(0, 0), (.3, .35), (1, 1)]; e.card(L, 20007, [(0, 1), (1, 10)], C1, SWELL, gain=.6); e.card(L, 20029, [(0, .4), (.5, 2.2), (.96, 5), (1, 1)], C0, SWELL, gain=1.8); e.card(L, 20029, [(0, .2), (.5, 1), (.96, 2.4), (1, .4)], (1, .92, .7), SWELL, gain=3); e.card(L, 20012, [(0, 1), (1, 9)], HOT, g, gain=3); return e
+    def mouth(i, L): e = Effect(i, L); e.light(L, 20, LIT, FADE); e.light(L, 20, LIT, FADE, pos=(0, 0, 8)); flash(e, 13, 1.5); source(e, L, 1.5); e.card(L, 20007, pulse(15, 17, L, .3), C1, FADE, gain=.38); e.card(L, 20007, pulse(8, 9, L, .2), C0, FADE, gain=.55); return e
+    def beam(i): e = Effect(i, .8, flying=True); core(e, 1.5); halo(e, (3.2, .8), (6.0, .42), (10.0, .2)); return e
+    def ground(i, big=False):
+        e = Effect(i, 1.4); e.light(.6, 14, LIT, [(0, 1), (.65, 1), (1, 0)], pos=(0, 1.5, 0)); q = .5 if big else 1; e.card(.45, 20007, [(0, 5), (1, 8)], C1, [(0, 1), (1, 0)], gain=.5 * q, pos=(0, 1, 0)); disc(e, .5, [(0, 3), (1, 7)], C0, [(0, 1), (1, 0)], .8 * q)
+        disc(e, .7, [(0, 1.8), (1, 2.6)], (1, .9, .65), [(0, 1), (.4, .8), (1, 0)], 1.6 * q); e.card(.35, 20012, [(0, 7), (1, 3)], HOT, [(0, 1), (1, 0)], gain=1.6 * q, pos=(0, .5, 0)); spark_rain(e, 2); return e
+    return charge, mouth, beam, ground
+def set_c(k):                              # C: the ground breaks: fire shoots up, stones and sparks fly, a molten seam and black smoke stay
+    def charge(i, L): e = Effect(i, L); e.light(L, 9, LIT, SWELL); e.card(L, 20029, pulse(2.6, 3.4, L), C0, SWELL, gain=1.2); e.card(L, 20029, pulse(1.0, 1.4, L), HOT, SWELL, gain=2.4); flames(e, (L - .5, 2, .05), .5, [(0, 1.8), (1, .4)], -5, emitter=sphere(2.6, -5, 0), move=accel(0), gain=2, attached=True); inhale(e, L, 5, 5); smoke(e, (L - .5, 1, .1), 1.0, [(0, .8), (1, 2.6)], 1.2, alpha=[(0, 0), (.3, .4), (1, 0)]); return e
+    def mouth(i, L): e = Effect(i, L); e.light(L, 18, LIT, FADE); flash(e, 8, 1.6); source(e, L); spit(e, L); embers(e, (L - .4, 3, .05), .8, .12, ("r", 5, 12), emitter=cone(("r", 5, 12), 35), rot=(0, 0, 0), move=accel(5), gain=5.5); return e
+    def beam(i): e = Effect(i, .8, flying=True); core(e); halo(e, (3.2, .5)); e.part(20016, (None, 2, .017), .5, .13, HOT, [(0, 1), (.6, 1), (1, 0)], gain=5, tall=2.4, orient=4, spin=None, rate=None, emitter=sphere(.6, ("r", 1, 4), 60), move=accel(6)); return e
+    def ground(i, big=False):
+        e = Effect(i, 2.6); e.light(.6, 12, LIT, [(0, 1), (.65, 1), (1, 0)], pos=(0, 1, 0)); flames(e, (.067, 2, .033), .5, [(0, 1.0), (.4, 2.4), (1, 2.0)], 0, emitter=cone(("r", 6, 12), 18), move=accel(4), gain=2.6, tall=1.8); burst(e, 3.6 if big else 2.8, 1.0)
+        seam(e, 2.4, 3.0 if big else 2.4, .9 if big else 1.5); spark_rain(e, 6, (8, 17), .15); rocks(e, 3, .34, (6, 12)); smoke(e, (.067, 1, .033), 2.4, [(0, 1.0), (1, 4.2)], ("r", 1.5, 3.5), alpha=[(0, 0), (.15, .6), (1, 0)]); return e
+    return charge, mouth, beam, ground
+def set_d(k):                              # D: everything: the sun of B, the ground of C, plus rings running off the beam
+    a, b, c = set_a(k), set_b(k), set_c(k)
+    def charge(i, L):
+        e = b[0](i, L); inhale(e, L, 5.5, 5); e.card(L, 20028, [(t, s * 30) for t, s in pulse(.75, 1, L)], C0, SWELL, gain=1.8, tall=.045); e.part(20004, (L - .4, 1, .28), .4, [(0, 7), (1, .4)], C0, [(0, 0), (.5, 1), (1, 1)], gain=1.6, scale=1, attached=True); return e
+    def mouth(i, L): e = b[1](i, L); spit(e, L); return e
+    def beam(i): e = Effect(i, .8, flying=True); core(e, 1.5); halo(e, (3.4, .75), (7.0, .32)); fibres(e, 2.8, 1.4); e.part(20004, (None, 1, .033), .28, [(0, 1.6), (1, 4.4)], C0, [(0, .8), (1, 0)], gain=1.3, orient=2, scale=1); return e
+    def ground(i, big=False): e = c[3](i, big); q = .5 if big else 1; e.card(.45, 20007, [(0, 4), (1, 7)], C1, [(0, 1), (1, 0)], gain=.45 * q, pos=(0, 1, 0)); disc(e, 1.2, [(0, 2.6), (1, 5)], C1, [(0, .7), (1, 0)], .7 * q, tex=20004, y=.11); return e
+    return charge, mouth, beam, ground
+SETS = dict(A=set_a, B=set_b, C=set_c, D=set_d)
+def effects(letter, ids):
+    """the seven effects of one variant under the given IDs (dict slot -> ID)"""
+    charge, mouth, beam, ground = SETS[letter](1)
+    return [charge(ids["charge"], 2.1), mouth(ids["mouth"], 6.5), beam(ids["beam"]), ground(ids["ground"]), charge(ids["charge_short"], 1.65), mouth(ids["mouth_short"], 1.3), ground(ids["blast"], True)]
+def lab_ids(letter): v = "ABCD".index(letter); return {s: 200000540 + 10 * v + n for n, s in enumerate(SLOTS)}
+def light_tests():                         # which field makes a light stronger? 535 as shipped, the others one change each
+    T = []
+    for i, (rgb, r, dsr) in enumerate(((LIT, 15, (1, 1, 1, 10, 10, 10)), (tuple(8 * c for c in LIT), 15, (1, 1, 1, 10, 10, 10)), (LIT, 15, (1, 1, 1, 80, 80, 80)), (LIT, 15, (8, 8, 8, 10, 10, 10)), (LIT, 40, (1, 1, 1, 10, 10, 10)))):
+        e = Effect(200000535 + i, 3.0); e.light(3.0, r, rgb, [(0, 1), (.9, 1), (1, 0)], pos=(0, 3, 0), dsr=dsr); e.card(3.0, 20029, .5, HOT, [(0, 1), (1, 1)], gain=2, pos=(0, 3, 0)); T.append(e)
+    return T
+if __name__ == "__main__":
+    H = Path(__file__).resolve().parents[1]; L = [e for v in SETS for e in effects(v, lab_ids(v))] + light_tests(); pakuj.pack(L, pakuj.LAB, pakuj.LAB, H / "work/laser/lab")
+    import fxr
+    for v in SETS: fxr.build_all(effects(v, SLOTS), H / "work/laser" / v)
+    print("kept:", {v: len(list((H / "work/laser" / v).glob("*.ffx"))) for v in SETS})
