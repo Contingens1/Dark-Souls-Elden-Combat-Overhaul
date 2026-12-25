@@ -5,10 +5,10 @@ H = Path(__file__).resolve().parents[1]; O = H / "obrazy"; F = lambda s, b=False
 W, HH = 640, 332; COLS = (("ładowanie", "s", 1750), ("wiązka z boku", "s", 2500), ("uderzenie w ziemię", "i", 2583))
 SIX = (("1. ładowanie", "s", 1750), ("2. wystrzał", "s", 2166), ("3. wiązka z boku", "s", 2500), ("4. uderzenie w ziemię", "i", 2583), ("5. omiatanie, widok gracza", "f", 4500), ("6. koniec omiatania", "f", 8875))
 TXT = {"DS3": ("DS3", "Oryginał (z nagrania).\nTo wzór, inne miejsce\ni inna kamera."), "now": ("Teraz", "Laser, który masz\nw paczce. Odrzucony:\nza słaby."),
-       "A": ("A", "Jak w DS3: błysk przy\nwystrzale, światło na\nziemi i na demonie, kule\nognia w miejscu trafienia.\nZ danych DS3."),
-       "B": ("B", "Małe słońce: najjaśniejszy,\nszeroka poświata, oślepiający\nbłysk w pysku, prawie bez\nognia na ziemi.\nMój pomysł."),
-       "C": ("C", "Rozrywa ziemię: słup ognia,\nkamienie, iskry, dym\ni skała, która jeszcze\nchwilę się żarzy.\nMój pomysł na bazie DS3."),
-       "D": ("D", "Wszystko naraz: blask z B\ni ziemia z C, do tego\npierścienie biegnące\npo wiązce.")}
+       "A": ("A", "Jak w DS3: błysk przy\nwystrzale, światło na\nziemi i na demonie, kule\nognia w miejscu trafienia.\nRozmiary i czasy z DS3,\njasność dobrana w grze."),
+       "B": ("B", "Małe słońce: najjaśniejszy,\nszeroka poświata, oślepiający\nbłysk w pysku, prawie bez\nognia na ziemi.\nDodatek, tego nie ma w DS3."),
+       "C": ("C", "Rozrywa ziemię: słup ognia,\nkamienie, iskry, dym\ni skała, która jeszcze\nchwilę się żarzy.\nOgień jak w DS3, reszta\nto dodatek."),
+       "D": ("D", "Wszystko naraz: blask z B\ni ziemia z C, do tego\npierścienie biegnące\npo wiązce. W większości\ndodatek.")}
 def near(v, n, ms): return Image.open(min((O / "lw" / f"{v}_{n}").glob("*.jpg"), key=lambda f: abs(int(f.stem) - ms)))
 def tile(sheet, c, r): im = Image.open(H / "ref" / sheet); return im.crop((605 * c, 340 * r, 605 * c + 592, 340 * r + 336))
 DS3 = [("laser_hd1.jpg", 0, 0), ("laser_hd1.jpg", 0, 1), ("laser_hd2.jpg", 0, 1)]

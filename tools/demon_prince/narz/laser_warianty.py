@@ -14,11 +14,11 @@ def disc(e, life, size, rgb, alpha, gain, tex=20029, y=.07, scale=1): e.part(tex
 # ---------- pieces ----------
 def lamp(e, life, radius, power, alpha=None, pos=(0, 0, 0)): e.light(life, radius, tuple(power * c for c in LIT), alpha or FADE, pos=pos)   # DS3 colour; measured in the lab: power 1 (DS3, every vanilla light) cannot be seen in this red cave, 8 lights the floor and the demon like DS3
 def core(e, sec=.10, hot=1.0):             # the solid part: 1.5 m, saturated to its edge (the shipped one fades out at about 1 m); a soft ball rides on the head and rests at the hit, so that the beam has no square end
-    for w, rgb, g in ((1.7, C0, 1.5), (1.15, (1, .66, .24), 2.2), (.65, (1, .92, .62), 3.4 * hot)): e.trail(.75, 50034, w, sec, rgb, 1, gain=g, fade=(100, 40))
-    t = .10 + 1.8 * sec; on = [(0, 1), (.85, .9), (1, 0)]; q = .05 / sec * 1.2; e.card(t, 20029, [(0, 2.6), (1, 3.4)], C0, on, gain=1.3 * q); e.card(t, 20029, [(0, 1.8), (1, 1.9)], (1, .9, .6), on, gain=2.4 * q)   # it must outlive the trail (0.05 s of flight + sec); q: several of them lie on each other at the hit
+    for w, rgb, g in ((1.7, C0, 1.5), (1.15, (1, .66, .24), 2.2), (.65, (1, .92, .62), 3.4 * hot)): e.trail(.75, 50034, w, sec, rgb, 1, gain=g, fade=(95, 85))   # even brightness from end to end: with 90 / 10 every new shot was a visible step in the beam
+    t = .10 + 1.8 * sec; on = [(0, 1), (.85, .9), (1, 0)]; q = .85; e.card(t, 20029, [(0, 2.6), (1, 3.4)], C0, on, gain=1.3 * q); e.card(t, 20029, [(0, 1.8), (1, 1.9)], (1, .9, .6), on, gain=2.4 * q)   # it must outlive the trail (0.05 s of flight + sec); q: several of them lie on each other at the hit
 def halo(e, sec, *L):
-    for w, g in L: e.trail(.75, 50034, w, sec, C1, 1, gain=g, fade=(100, 40))
-def fibres(e, sec=.10, w=3.0, g=1.1): e.trail(.75, 33, w, sec, HOT, 1, gain=g, fade=(100, 40))              # [DS3] f650202 #08: glowing streaks along the beam (texture 33: a band of wisps)
+    for w, g in L: e.trail(.75, 50034 if w < 4 else 20007, w, sec, C1, 1, gain=g if w < 4 else 1.4 * g, fade=(95, 85))   # the wide ones use a soft disc: no straight end
+def fibres(e, sec=.10, w=3.0, g=1.1): e.trail(.75, 33, w, sec, HOT, 1, gain=g, fade=(95, 60))              # [DS3] f650202 #08: glowing streaks along the beam (texture 33: a band of wisps)
 def hit(e, k=1.0, q=1.0): e.card(.3, 20029, [(0, 4.2 * k), (1, 5.5 * k)], C0, [(0, 1), (1, 0)], gain=1.1 * q, pos=(0, .3, 0)); e.card(.2, 20029, [(0, 2.4 * k), (1, 2.0 * k)], (1, .9, .6), [(0, 1), (.5, .9), (1, 0)], gain=2.2 * q, pos=(0, .3, 0))   # at full strength in its first frame
 def flash(e, size=10, g=1.8):                                                                              # [DS3] f650202 #09-#10: 0.3 s, ball 10 m, flare 75-100 m
     e.card(.35, 51005, [(0, size * .15), (.3, size), (1, size * .2)], C0, [(0, 1), (.5, .9), (1, 0)], gain=g); e.card(.35, 20029, [(0, 1), (.3, size * .55), (1, 1)], HOT, [(0, 1), (1, 0)], gain=2.4)
@@ -41,7 +41,7 @@ def seam(e, life=2.2, w=2.4, g=1.6):                                            
 # ---------- the four looks ----------
 def set_a():                               # A: DS3 as it is: light on everything, flash and long flare, streaks, a row of fire balls in the wake
     def charge(i, L): e = Effect(i, L); lamp(e, L, 14, 3, SWELL); e.card(L, 20029, pulse(3.4, 4.4, L), C0, SWELL, gain=1.1); e.card(L, 20029, pulse(1.1, 1.5, L), HOT, SWELL, gain=2.4); e.card(L, 20028, [(t, s * 25) for t, s in pulse(.75, 1, L)], C0, SWELL, gain=1.8, tall=.05); inhale(e, L); return e
-    def mouth(i, L): e = Effect(i, L); lamp(e, L, 26, 3.4); flash(e); source(e, L); e.card(L, 20007, pulse(6.5, 7.5, L, .3), C1, FADE, gain=.42); spit(e, L); return e
+    def mouth(i, L): e = Effect(i, L); lamp(e, L, 26, 2.8); flash(e); source(e, L); e.card(L, 20007, pulse(6.5, 7.5, L, .3), C1, FADE, gain=.42); spit(e, L); return e
     def beam(i, sec): e = Effect(i, .8, flying=True); core(e, sec); halo(e, sec, (3.8, .5)); fibres(e, sec); return e
     def ground(i, big=False):
         e = Effect(i, 1.6); lamp(e, .3, 13, 1.8 if big else 1.0, [(0, 1), (.4, .9), (1, 0)], pos=(0, 1.5, 0)); hit(e, 1, .55 if big else .4); burst(e, 2.4 if big else 2.1); spark_rain(e, 3); rocks(e, 1)
@@ -49,7 +49,7 @@ def set_a():                               # A: DS3 as it is: light on everythin
     return charge, mouth, beam, ground
 def set_b():                               # B: a small sun: wide soft glow around the beam and the mouth, blinding white; hardly any fire
     def charge(i, L): e = Effect(i, L); lamp(e, L, 22, 4.5, [(0, 0), (.3, .2), (.96, 1), (1, 0)]); e.card(L, 20007, [(0, 1), (1, 10)], C1, SWELL, gain=.6); e.card(L, 20029, [(0, .4), (.5, 2.2), (.96, 5), (1, 1)], C0, SWELL, gain=1.8); e.card(L, 20029, [(0, .2), (.5, 1), (.96, 2.4), (1, .4)], (1, .92, .7), SWELL, gain=3); e.card(L, 20012, [(0, 1), (1, 9)], HOT, [(0, 0), (.3, .35), (1, 1)], gain=3); return e
-    def mouth(i, L): e = Effect(i, L); lamp(e, L, 34, 4.6); flash(e, 14, 1.6); source(e, L, 1.6); e.card(L, 20007, pulse(17, 19, L, .3), C1, FADE, gain=.42); e.card(L, 20007, pulse(9, 10, L, .2), C0, FADE, gain=.6); return e
+    def mouth(i, L): e = Effect(i, L); lamp(e, L, 34, 3.8); flash(e, 14, 1.6); source(e, L, 1.6); e.card(L, 20007, pulse(17, 19, L, .3), C1, FADE, gain=.42); e.card(L, 20007, pulse(9, 10, L, .2), C0, FADE, gain=.6); return e
     def beam(i, sec): e = Effect(i, .8, flying=True); core(e, sec, 1.5); halo(e, sec, (3.2, .8), (6.0, .45), (11.0, .24)); return e
     def ground(i, big=False):
         e = Effect(i, 1.4); q = .5 if big else .32; lamp(e, .3, 18, 2.4 if big else 1.3, [(0, 1), (.4, .9), (1, 0)], pos=(0, 2, 0)); hit(e, 1.25, q); e.card(.4, 20007, [(0, 8), (1, 11)], C1, [(0, 1), (1, 0)], gain=.5 * q, pos=(0, 1, 0)); e.card(.3, 20012, [(0, 9), (1, 5)], HOT, [(0, 1), (1, 0)], gain=2 * q, pos=(0, .5, 0)); spark_rain(e, 2); return e
