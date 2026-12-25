@@ -1,0 +1,42 @@
+{
+  "_comment": "Build-time split of the release files into options (tools/launcher/split_package.py). Every file of files/bosses must belong to exactly one option or to one shared entry; an unknown file stops the build. Option ids are those of native/er_engine/setup/options.json.",
+  "options": {
+    "artorias":     {"files": ["chr/c4100.*", "script/m12_01_00_00.luabnd.dcx"], "note": "files_c4100_v2",
+                     "params": {"npcparam.param": "410000", "speffectvfxparam.param": "220-231,241"}},
+    "capra":        {"files": ["chr/c2240.*"]},
+    "gaping":       {"files": ["chr/c5260.*", "script/m10_00_00_00.luabnd.dcx"]},
+    "centipede":    {"files": ["chr/c5200.*"]},
+    "gwyn":         {"files": ["chr/c5370.*", "event/m18_00_00_00.emevd.dcx"], "note": "files_c5370_p2",
+                     "params": {"npcparam.param": "537000", "speffectvfxparam.param": "206-208"}},
+    "asylum":       {"files": ["chr/c2232.*", "sfx/FRPG_SfxBnd_m18_01.ffxbnd.dcx"]},
+    "stray":        {"files": ["chr/c2230.*"]},
+    "kaiden":       {"files": ["chr/c4050.*", "map/MapStudio/m18_00_00_00.msb"]},
+    "gwynfrey":     {"files": ["chr/c4720.*", "sound/frpg_c4720.*", "map/MapStudio/m15_01_00_00.msb",
+                               "event/m15_01_00_00.emevd.dcx", "script/m15_01_00_00.luabnd.dcx"]},
+    "devonia":      {"files": ["chr/c5800.*", "sound/frpg_c5800.*", "map/MapStudio/m15_00_00_00.msb",
+                               "event/m15_00_00_00.emevd.dcx", "script/m15_00_00_00.luabnd.dcx", "obj/o5402.objbnd.dcx"]},
+    "ordovis":      {"files": ["chr/c5810.*", "sound/frpg_c5810.*", "map/MapStudio/m12_00_00_01.msb",
+                               "event/m12_00_00_00.emevd.dcx", "script/m12_00_00_00.luabnd.dcx"]},
+    "dragonslayer": {"files": ["chr/c3160.*", "sound/frpg_c3160.*", "map/MapStudio/m10_01_00_00.msb",
+                               "event/m10_01_00_00.emevd.dcx", "script/m10_01_00_00.luabnd.dcx", "remo/scn100198.*"]},
+    "firesage":     {"files": ["chr/c3910.*", "map/MapStudio/m14_01_00_00.msb", "event/m14_01_00_00.emevd.dcx",
+                               "script/m14_01_00_00.luabnd.dcx", "remo/scn140199.*"]}
+  },
+  "shared_files": {
+    "effects": {"files": ["sfx/FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"], "any": ["gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage"]}
+  },
+  "shared_scripts": {
+    "script/m18_00_00_00.luabnd.dcx": {"gwyn": ["537000_battle.lua"], "kaiden": []},
+    "script/m18_01_00_00.luabnd.dcx": {"asylum": ["223200_battle.lua"], "stray": ["223000_battle.lua"]}
+  },
+  "params": {
+    "base": "bosses_cam_er",
+    "camera": {"lockcamparam.param": "*"},
+    "ready": [
+      {"path": "bosses_cam_er", "off": []},
+      {"path": "bosses_cam_orig", "off": ["camera"]},
+      {"path": "cam_er", "off": "bosses"},
+      {"path": "cam_orig", "off": "all"}
+    ]
+  }
+}

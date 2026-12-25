@@ -4,12 +4,15 @@
 # configs (.toml) and a launch script into the mod folder, and PRINTS the line to paste into Steam.
 #
 # It never writes into the game folder, the Proton prefix or Steam's own config - only inside this package folder.
-# Needs only bash + coreutils + grep/sed/awk/find. No sudo.
+# Needs only bash + coreutils + grep/sed/awk/find and python3 (standard library). No sudo.
 #
-# Usage:  bash setup/Setup.sh [--me2 DIR] [--steam DIR] [--coop DIR] [--verbose] [--help]
+# Usage:  bash setup/Setup.sh [--me2 DIR] [--steam DIR] [--coop DIR] [--preset NAME] [--on A,B] [--off C,D]
+#                            [--options] [--verbose] [--help]
 #   --me2 DIR    folder with modengine2_launcher.exe (a Mod Engine 2 build with Dark Souls Remastered support)
 #   --steam DIR  Steam root to use instead of auto-detection
 #   --coop DIR   extracted Seamless Co-op (the folder with SeamlessCoop/ds1sc.dll); adds the co-op launch variant
+#   --preset NAME  Normal, Easy, OriginalBosses or Movement (saved in bin/er_engine.ini)
+#   --on / --off   single options, names separated by commas, e.g. --off gwyn,estus; --options lists them all
 #   --verbose    also list the files written and the folders found
 #
 # Launch options in Steam (this script prints the line with the full path; run it again after a mod update):
@@ -36,6 +39,10 @@ REMEMBER="$SETUP_DIR/modengine2_path_linux.txt"
 
 ME2_ARG=''
 STEAM_ARG=''
+PRESET_ARG=''
+ON_ARG=''
+OFF_ARG=''
+LIST=0
 COOP_ARG=''
 VERBOSE=0
 while [ $# -gt 0 ]; do
@@ -43,6 +50,10 @@ while [ $# -gt 0 ]; do
         --me2)   [ $# -ge 2 ] || { echo "Brak wartosci dla --me2 / missing value for --me2"; exit 1; }; ME2_ARG="$2"; shift 2 ;;
         --steam) [ $# -ge 2 ] || { echo "Brak wartosci dla --steam / missing value for --steam"; exit 1; }; STEAM_ARG="$2"; shift 2 ;;
         --coop)  [ $# -ge 2 ] || { echo "Brak wartosci dla --coop / missing value for --coop"; exit 1; }; COOP_ARG="$2"; shift 2 ;;
+        --preset) [ $# -ge 2 ] || { echo "Brak wartosci dla --preset / missing value for --preset"; exit 1; }; PRESET_ARG="$2"; shift 2 ;;
+        --on)    [ $# -ge 2 ] || { echo "Brak wartosci dla --on / missing value for --on"; exit 1; }; ON_ARG="$2"; shift 2 ;;
+        --off)   [ $# -ge 2 ] || { echo "Brak wartosci dla --off / missing value for --off"; exit 1; }; OFF_ARG="$2"; shift 2 ;;
+        --options) LIST=1; shift ;;
         --verbose) VERBOSE=1; shift ;;
         -h|--help) sed -n '2,/^set -e/p' "$SELF" | sed '$d;s/^# \{0,1\}//'; exit 0 ;;
         *) echo "Nieznana opcja / unknown option: $1 (try --help)"; exit 1 ;;
@@ -62,7 +73,7 @@ case "$(basename "$PKG_DIR")" in
     *_v[0-9]*) version="${PKG_DIR##*_v}" ;;
 esac
 missing=()
-for rel in bin/er_engine.dll bin/er_engine.ini files/movement files/bosses; do
+for rel in bin/er_engine.dll bin/er_engine.ini files/movement files/bosses setup/layers.json setup/options.json setup/linux_config.py; do
     [ -e "$PKG_DIR/$rel" ] || missing+=("$rel")
 done
 if [ ${#missing[@]} -gt 0 ]; then
@@ -75,6 +86,8 @@ if [ -e "$PKG_DIR/DarkSoulsRemastered.exe" ]; then
     say "ERROR: the mod is unpacked inside the game folder. Move it elsewhere (e.g. ~/Games) and run this again."
     exit 1
 fi
+command -v python3 >/dev/null 2>&1 || { say "BLAD: potrzebny jest python3. / ERROR: python3 is needed."; exit 1; }
+if [ "$LIST" = 1 ]; then python3 -B "$SETUP_DIR/linux_config.py" show; exit 0; fi
 HAVE_DIAG=0
 [ -f "$PKG_DIR/bin/er_engine_diag.dll" ] && HAVE_DIAG=1
 
@@ -204,38 +217,16 @@ find_game() {
 }
 
 # --- Writing the mod files ---------------------------------------------------------------------------
-ini_value() {   # section key default  (bin/er_engine.ini, CRLF or LF)
-    local v=''
-    v=$(awk -F= -v sec="[$1]" -v key="$2" '{sub(/\r$/,"")} /^\[/{s=$0} s==sec && $1==key{gsub(/[ \t]/,"",$2); print $2; exit}' "$PKG_DIR/bin/er_engine.ini" 2>/dev/null) || true
-    printf '%s' "${v:-$3}"
-}
-
-mod_entry() { printf '    { enabled = true, name = "er_inspired_dsr_remake%s", path = "%s" },\n' "$1" "$2"; }
-
-# The same entries in the same order as Write-Tomls in Setup.ps1 (Mod Engine 2 takes a file from the first entry
-# that has it). Other mods ([Launcher] ExtraMods) are Windows paths set by Setup.bat and are not used here.
-mod_entries() {
-    local estus jump cam player='' params=''
-    estus=$(ini_value Original Estus 0); jump=$(ini_value Original Jump 0); cam=$(ini_value Original Camera 0)
-    if [ "$estus" = 1 ] && [ "$jump" = 1 ]; then player=estus_jump
-    elif [ "$estus" = 1 ]; then player=estus
-    elif [ "$jump" = 1 ]; then player=jump; fi
-    if [ "$PRESET" = Normal ]; then
-        if [ "$cam" = 1 ]; then params=bosses_cam_orig; else params=bosses_cam_er; fi
-    elif [ "$cam" = 1 ]; then params=cam_orig; else params=cam_er; fi
-    [ -z "$player" ] || mod_entry _original "files/player/$player"
-    mod_entry _params "files/params/$params"
-    [ "$PRESET" != Normal ] || mod_entry _bosses files/bosses
-    mod_entry '' files/movement
-}
+# Presets and options: setup/linux_config.py holds the same rules as the Windows window (setup/lib/Core.ps1). It prints the
+# "mods" lines for the choices in bin/er_engine.ini.
+config() { python3 -B "$SETUP_DIR/linux_config.py" "$@"; }
 
 write_toml() {   # file dll-relative-path [ds1sc.dll, loaded before the mod's DLL]
-    local ver='' PRESET
+    local ver=''
     [ -n "$version" ] && ver=" v$version"
-    PRESET=$(ini_value Launcher Preset Normal); [ "$PRESET" = Easy ] || PRESET=Normal
     cat > "$1" <<EOF
 # $MOD_NAME$ver - Mod Engine 2 configuration (Dark Souls Remastered).
-# Generated by Setup.sh (preset $PRESET). Paths are relative to this file.
+# Generated by Setup.sh ($CHOICE). Paths are relative to this file.
 [modengine]
 debug = false
 external_dlls = [
@@ -247,7 +238,7 @@ ${3:+    \"$3\",
 enabled = true
 loose_params = false
 mods = [
-$(mod_entries)
+$MOD_ENTRIES
 ]
 
 [extension.scylla_hide]
@@ -426,6 +417,12 @@ else
 fi
 
 # Files (inside the mod folder only)
+if [ -n "$PRESET_ARG$ON_ARG$OFF_ARG" ]; then
+    config set ${PRESET_ARG:+--preset "$PRESET_ARG"} ${ON_ARG:+--on "$ON_ARG"} ${OFF_ARG:+--off "$OFF_ARG"} || exit 1
+fi
+MOD_ENTRIES="$(config entries | tr -d '\r')" || exit 1
+CHOICE="$(config show | sed -n '1{s/\r$//;p}')"
+info "$CHOICE"
 write_toml "$TOML_MAIN" "bin/er_engine.dll"
 info "Zapisano / written: $TOML_MAIN"
 if [ "$HAVE_DIAG" = 1 ]; then

@@ -1,0 +1,541 @@
+<!-- Launcher window (Setup.ps1). Texts come from texts.json / options.json at run time (Window.ps1), colours from the theme
+     table in Window.ps1. All graphics are drawn here: no images, nothing taken from a game or from another mod. -->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ER-Inspired DSR Remake" Width="1000" Height="650" MinWidth="880" MinHeight="540"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0,0,0,1"/>
+  </WindowChrome.WindowChrome>
+  <Window.Resources>
+    <SolidColorBrush x:Key="Bg" Color="#14120F"/>
+    <SolidColorBrush x:Key="Side" Color="#0F0D0B"/>
+    <SolidColorBrush x:Key="Panel" Color="#1C1915"/>
+    <SolidColorBrush x:Key="PanelHi" Color="#26211B"/>
+    <SolidColorBrush x:Key="Line" Color="#3A3329"/>
+    <SolidColorBrush x:Key="Text" Color="#EAE3D4"/>
+    <SolidColorBrush x:Key="Muted" Color="#A89F8D"/>
+    <SolidColorBrush x:Key="Gold" Color="#C9A562"/>
+    <SolidColorBrush x:Key="GoldHi" Color="#E9CD8C"/>
+    <SolidColorBrush x:Key="Accent" Color="#9A4A1B"/>
+    <SolidColorBrush x:Key="AccentHi" Color="#B85D26"/>
+    <SolidColorBrush x:Key="AccentText" Color="#FFF3E0"/>
+    <SolidColorBrush x:Key="Glow" Color="#C4561A"/>
+    <SolidColorBrush x:Key="Good" Color="#8FB573"/>
+    <SolidColorBrush x:Key="Warn" Color="#E3A650"/>
+    <SolidColorBrush x:Key="Bad" Color="#E07A5F"/>
+    <FontFamily x:Key="Serif">Palatino Linotype, Georgia, Times New Roman</FontFamily>
+
+    <Style TargetType="ToolTip">
+      <Setter Property="Background" Value="{DynamicResource PanelHi}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="Padding" Value="10,6"/>
+      <Setter Property="MaxWidth" Value="420"/>
+    </Style>
+
+    <Style x:Key="Focus">
+      <Setter Property="Control.Template">
+        <Setter.Value><ControlTemplate><Rectangle Margin="-3" StrokeThickness="1.5" Stroke="{DynamicResource GoldHi}" RadiusX="4" RadiusY="4"/></ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Buttons -->
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource PanelHi}"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Gold}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{DynamicResource Accent}"/>
+      <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Gold}"/>
+      <Setter Property="FontFamily" Value="{StaticResource Serif}"/>
+      <Setter Property="FontSize" Value="19"/>
+      <Setter Property="Padding" Value="40,8,40,7"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" CornerRadius="3" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentHi}"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource GoldHi}"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.35"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="LinkButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Gold}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <TextBlock x:Name="t" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" Background="Transparent" Padding="2,3"/>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="t" Property="Foreground" Value="{DynamicResource GoldHi}"/>
+                <Setter TargetName="t" Property="TextDecorations" Value="Underline"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="t" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="ChromeButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="Width" Value="44"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource PanelHi}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Navigation, language and other pick-one buttons -->
+    <Style x:Key="NavItem" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="GroupName" Value="nav"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="b" Background="Transparent" Padding="22,10,12,10">
+              <Grid>
+                <Rectangle x:Name="mark" Width="3" Margin="-22,-10,0,-10" HorizontalAlignment="Left" Fill="{DynamicResource Gold}" Visibility="Collapsed"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource GoldHi}"/>
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource Panel}"/>
+                <Setter TargetName="mark" Property="Visibility" Value="Visible"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="LangItem" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="GroupName" Value="lang"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="b" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="Transparent" Padding="5,2" Margin="3,0"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource GoldHi}"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Gold}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PresetCard" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="preset"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid>
+              <Border x:Name="b" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4"/>
+              <Border x:Name="g" CornerRadius="4" Opacity="0" IsHitTestVisible="False">
+                <Border.Background>
+                  <RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX="0.95" RadiusY="0.75">
+                    <GradientStop Offset="0" Color="#55C4561A"/>
+                    <GradientStop Offset="1" Color="#00C4561A"/>
+                  </RadialGradientBrush>
+                </Border.Background>
+              </Border>
+              <ContentPresenter Margin="16,18,14,16"/>
+              <Path x:Name="tick" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0"
+                    Data="M0,6 L5,11 L14,0" Stroke="{DynamicResource GoldHi}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="{DynamicResource PanelHi}"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Muted}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Gold}"/>
+                <Setter TargetName="b" Property="BorderThickness" Value="1.5"/>
+                <Setter TargetName="g" Property="Opacity" Value="1"/>
+                <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- On / off switch -->
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid Background="Transparent">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border x:Name="track" Width="36" Height="20" CornerRadius="10" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Muted}" BorderThickness="1" VerticalAlignment="Center">
+                <Ellipse x:Name="dot" Width="12" Height="12" HorizontalAlignment="Left" Margin="3,0" Fill="{DynamicResource Muted}"/>
+              </Border>
+              <ContentPresenter Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="track" Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Gold}"/>
+                <Setter TargetName="dot" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="dot" Property="Fill" Value="{DynamicResource GoldHi}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource GoldHi}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Header that folds the options out -->
+    <Style x:Key="FoldHeader" TargetType="ToggleButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border x:Name="b" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4" Padding="16,12">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Path x:Name="arrow" Data="M0,0 L6,6 L0,12" Stroke="{DynamicResource Gold}" StrokeThickness="2" VerticalAlignment="Center" Margin="2,0,16,0" RenderTransformOrigin="0.5,0.5"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource PanelHi}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="arrow" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90"/></Setter.Value></Setter>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{DynamicResource Side}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource GoldHi}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="Padding" Value="8,6"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Gold}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ListBox">
+      <Setter Property="Background" Value="{DynamicResource Side}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="b" Background="Transparent" Padding="10,7"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Panel}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource PanelHi}"/><Setter Property="Foreground" Value="{DynamicResource GoldHi}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Thin scroll bar -->
+    <Style x:Key="ScrollPage" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Rectangle Fill="Transparent"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Style.Triggers>
+        <Trigger Property="Orientation" Value="Vertical">
+          <Setter Property="Width" Value="10"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ScrollBar">
+                <Grid Background="Transparent">
+                  <Track x:Name="PART_Track" IsDirectionReversed="True">
+                    <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource ScrollPage}"/></Track.DecreaseRepeatButton>
+                    <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource ScrollPage}"/></Track.IncreaseRepeatButton>
+                    <Track.Thumb>
+                      <Thumb>
+                        <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource Line}" CornerRadius="3" Margin="2,0"/></ControlTemplate></Thumb.Template>
+                      </Thumb>
+                    </Track.Thumb>
+                  </Track>
+                </Grid>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="H1" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Serif}"/>
+      <Setter Property="FontSize" Value="24"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+    </Style>
+    <Style x:Key="H2" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Serif}"/>
+      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="Foreground" Value="{DynamicResource GoldHi}"/>
+    </Style>
+    <Style x:Key="Small" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="LineHeight" Value="18"/>
+    </Style>
+    <Style x:Key="Box" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource Panel}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Padding" Value="18,16"/>
+      <Setter Property="Margin" Value="0,0,0,14"/>
+    </Style>
+  </Window.Resources>
+
+  <Border x:Name="Root" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="212"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+
+      <!-- Left side: name of the mod, pages, bonfire -->
+      <Border Grid.RowSpan="2" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
+        <Grid>
+          <Canvas x:Name="Bonfire" Width="150" Height="170" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26" IsHitTestVisible="False">
+            <Ellipse Width="230" Height="190" Canvas.Left="-40" Canvas.Top="20" Opacity="0.34">
+              <Ellipse.Fill>
+                <RadialGradientBrush>
+                  <GradientStop Offset="0" Color="#C4561A"/>
+                  <GradientStop Offset="1" Color="#00000000"/>
+                </RadialGradientBrush>
+              </Ellipse.Fill>
+            </Ellipse>
+            <!-- flames -->
+            <Path Fill="{DynamicResource Glow}" Opacity="0.55" Data="M75,60 C82,80 104,92 102,122 C101,142 90,150 75,150 C60,150 48,142 48,122 C48,104 62,100 64,84 C70,90 72,98 71,104 C80,92 79,74 75,60 Z"/>
+            <Path Fill="{DynamicResource GoldHi}" Opacity="0.75" Data="M76,96 C80,108 91,114 90,130 C89,142 84,149 75,149 C66,149 60,142 61,131 C62,121 69,118 70,109 C74,112 75,116 74,120 C78,113 78,104 76,96 Z"/>
+            <!-- sword -->
+            <Path Stroke="{DynamicResource Text}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.8" Data="M75,18 L75,30 M64,33 L86,33"/>
+            <Path Fill="{DynamicResource Text}" Opacity="0.8" Data="M73,35 L77,35 L76.4,132 L75,138 L73.6,132 Z"/>
+            <Ellipse Width="5" Height="5" Canvas.Left="72.5" Canvas.Top="12.5" Fill="{DynamicResource Text}" Opacity="0.8"/>
+            <!-- ash -->
+            <Path Fill="{DynamicResource Line}" Data="M22,156 C36,146 50,148 62,144 C74,140 92,142 102,147 C114,150 122,150 130,156 Z"/>
+            <Path Stroke="{DynamicResource Muted}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.6" Data="M44,152 L62,146 M90,146 L108,152 M56,154 L70,150 M84,151 L96,155"/>
+            <!-- sparks -->
+            <Ellipse Width="2.6" Height="2.6" Canvas.Left="98" Canvas.Top="66" Fill="{DynamicResource GoldHi}" Opacity="0.8"/>
+            <Ellipse Width="2" Height="2" Canvas.Left="50" Canvas.Top="78" Fill="{DynamicResource GoldHi}" Opacity="0.7"/>
+            <Ellipse Width="1.8" Height="1.8" Canvas.Left="108" Canvas.Top="42" Fill="{DynamicResource Glow}"/>
+            <Ellipse Width="1.6" Height="1.6" Canvas.Left="42" Canvas.Top="48" Fill="{DynamicResource Glow}"/>
+          </Canvas>
+          <StackPanel>
+            <StackPanel Margin="22,24,14,24">
+              <TextBlock Text="ER-Inspired" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{DynamicResource GoldHi}"/>
+              <TextBlock Text="DSR Remake" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{DynamicResource Text}" Margin="0,-4,0,0"/>
+              <TextBlock x:Name="VersionText" Foreground="{DynamicResource Muted}" FontSize="12" Margin="1,4,0,0"/>
+            </StackPanel>
+            <RadioButton x:Name="NavPlay" Style="{StaticResource NavItem}" IsChecked="True"/>
+            <RadioButton x:Name="NavMods" Style="{StaticResource NavItem}"/>
+            <!-- PLACE FOR THE GRAPHICS MODS CATALOGUE: its page is NavCatalog + PageCatalog. Both stay hidden until
+                 setup\lib\CatalogPage.ps1 exists and defines Add-CatalogPage (see the end of Window.ps1). -->
+            <RadioButton x:Name="NavCatalog" Style="{StaticResource NavItem}" Visibility="Collapsed"/>
+            <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Title bar: language, minimise, close -->
+      <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Height="38" Panel.ZIndex="5">
+        <RadioButton x:Name="LangPl" Style="{StaticResource LangItem}" Content="PL" VerticalAlignment="Center"/>
+        <RadioButton x:Name="LangEn" Style="{StaticResource LangItem}" Content="EN" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <Button x:Name="BtnMin" Style="{StaticResource ChromeButton}"><Path Data="M0,0 L10,0" Stroke="{DynamicResource Muted}" StrokeThickness="1.4"/></Button>
+        <Button x:Name="BtnClose" Style="{StaticResource ChromeButton}"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource Muted}" StrokeThickness="1.4"/></Button>
+      </StackPanel>
+
+      <!-- Page: play -->
+      <ScrollViewer x:Name="PagePlay" Grid.Column="1" VerticalScrollBarVisibility="Auto" Margin="0,38,2,0" Focusable="False">
+        <StackPanel Margin="28,0,26,20">
+          <TextBlock x:Name="PlayTitle" Style="{StaticResource H1}" Margin="0,0,0,16"/>
+          <UniformGrid x:Name="Cards" Rows="1" Margin="-6,0"/>
+          <Border x:Name="CustomBar" Visibility="Collapsed" BorderBrush="{DynamicResource Gold}" BorderThickness="0,0,0,0" Background="{DynamicResource PanelHi}" CornerRadius="4" Padding="16,9" Margin="0,14,0,0">
+            <DockPanel>
+              <Button x:Name="BtnBack" DockPanel.Dock="Right" Padding="12,5" VerticalAlignment="Center"/>
+              <TextBlock x:Name="CustomText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+            </DockPanel>
+          </Border>
+          <WrapPanel x:Name="Summary" Margin="0,16,0,14"/>
+          <ToggleButton x:Name="Fold" Style="{StaticResource FoldHeader}">
+            <DockPanel>
+              <TextBlock x:Name="FoldCount" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="FoldText" FontSize="14" VerticalAlignment="Center"/>
+            </DockPanel>
+          </ToggleButton>
+          <StackPanel x:Name="OptionsPanel" Visibility="Collapsed" Margin="0,6,0,0"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Page: other mods -->
+      <Grid x:Name="PageMods" Grid.Column="1" Margin="28,38,26,18" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock x:Name="ModsTitle" Style="{StaticResource H1}" Margin="0,0,0,8"/>
+        <TextBlock x:Name="ModsIntro" Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Small}" Margin="0,0,0,14"/>
+        <ListBox x:Name="ModsList" Grid.Row="2" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+        <TextBlock x:Name="ModsEmpty" Grid.Row="2" Style="{StaticResource Small}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <StackPanel Grid.Row="2" Grid.Column="1" Margin="14,0,0,0">
+          <Button x:Name="BtnAddDir" Margin="0,0,0,8"/>
+          <Button x:Name="BtnAddDll" Margin="0,0,0,20"/>
+          <Button x:Name="BtnUp" Margin="0,0,0,8"/>
+          <Button x:Name="BtnDown" Margin="0,0,0,20"/>
+          <Button x:Name="BtnDel"/>
+        </StackPanel>
+        <TextBlock x:Name="ModsNote" Grid.Row="3" Grid.ColumnSpan="2" TextWrapping="Wrap" LineHeight="18" MinHeight="58" Margin="0,14,0,0"/>
+      </Grid>
+
+      <!-- Page: catalogue of graphics mods (empty, see NavCatalog) -->
+      <Grid x:Name="PageCatalog" Grid.Column="1" Margin="28,38,26,18" Visibility="Collapsed"/>
+
+      <!-- Page: settings -->
+      <ScrollViewer x:Name="PageSettings" Grid.Column="1" VerticalScrollBarVisibility="Auto" Margin="0,38,2,0" Visibility="Collapsed" Focusable="False">
+        <StackPanel Margin="28,0,26,20">
+          <TextBlock x:Name="SetTitle" Style="{StaticResource H1}" Margin="0,0,0,14"/>
+          <Border Style="{StaticResource Box}">
+            <StackPanel>
+              <TextBlock Text="Mod Engine 2" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="Me2Intro" Style="{StaticResource Small}" Margin="0,4,0,10"/>
+              <DockPanel>
+                <Button x:Name="BtnFind" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+                <Button x:Name="BtnBrowse" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+                <TextBox x:Name="Me2Path"/>
+              </DockPanel>
+              <TextBlock x:Name="Me2Status" TextWrapping="Wrap" Margin="0,10,0,0"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Box}">
+            <StackPanel>
+              <TextBlock x:Name="StartTitle" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+              <CheckBox x:Name="ChkUpdate" Style="{StaticResource Switch}" Margin="0,5"/>
+              <CheckBox x:Name="ChkShortcut" Style="{StaticResource Switch}" Margin="0,5"/>
+              <CheckBox x:Name="ChkShortcutWindow" Style="{StaticResource Switch}" Margin="28,5,0,5"/>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Box}">
+            <StackPanel>
+              <TextBlock x:Name="CoopTitle" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="CoopText" Style="{StaticResource Small}" Margin="0,4,0,10"/>
+              <WrapPanel><Button x:Name="BtnCoop" Margin="0,0,8,0"/><Button x:Name="BtnCoopHelp"/></WrapPanel>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Box}" Margin="0">
+            <StackPanel>
+              <TextBlock x:Name="TestTitle" Style="{StaticResource H2}"/>
+              <TextBlock x:Name="TestText" Style="{StaticResource Small}" Margin="0,4,0,10"/>
+              <CheckBox x:Name="ChkPanel" Style="{StaticResource Switch}" Margin="0,0,0,12"/>
+              <WrapPanel><Button x:Name="BtnLogs" Margin="0,0,8,0"/><Button x:Name="BtnIni" Margin="0,0,8,0"/><Button x:Name="BtnFolder"/></WrapPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Bottom bar -->
+      <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="28,13,26,13">
+        <DockPanel>
+          <Button x:Name="BtnPlay" DockPanel.Dock="Right" Style="{StaticResource PlayButton}"/>
+          <Button x:Name="BtnSave" DockPanel.Dock="Right" Margin="0,0,12,0" Padding="18,7"/>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse x:Name="DotMe2" Width="8" Height="8" Margin="0,1,9,0" VerticalAlignment="Center" Fill="{DynamicResource Muted}"/>
+              <TextBlock x:Name="LineMe2"/>
+              <Button x:Name="BtnFixMe2" Style="{StaticResource LinkButton}" Margin="10,-3,0,-3" Visibility="Collapsed"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+              <Ellipse x:Name="DotGame" Width="8" Height="8" Margin="0,1,9,0" VerticalAlignment="Center" Fill="{DynamicResource Muted}"/>
+              <TextBlock x:Name="LineGame" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

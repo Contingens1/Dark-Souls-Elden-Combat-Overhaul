@@ -34,7 +34,7 @@ function Show-Box([string]$text, [string]$buttons = 'OK', [string]$icon = 'Infor
     $owner = New-Object System.Windows.Forms.Form
     $owner.TopMost = $true
     $owner.ShowInTaskbar = $false
-    try { return [string][System.Windows.Forms.MessageBox]::Show($owner, $text, "$ModName - aktualizacja", $buttons, $icon) }
+    try { return [string][System.Windows.Forms.MessageBox]::Show($owner, $text, "$ModName - $(L 'aktualizacja' 'update')", $buttons, $icon) }
     finally { $owner.Dispose() }
 }
 
@@ -48,6 +48,11 @@ function Get-IniValue([string]$path, [string]$section, [string]$key, [string]$de
     }
     return $default
 }
+
+# Language of the launcher window ([Launcher] Language: pl, en, auto = as Windows).
+$lang = Get-IniValue $IniPath 'Launcher' 'Language' 'auto'
+if ($lang -ne 'pl' -and $lang -ne 'en') { $lang = if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'pl') { 'pl' } else { 'en' } }
+function L([string]$pl, [string]$en) { if ($lang -eq 'pl') { return $pl } else { return $en } }
 
 # New ini text with the values the user had in the old one (same section and key). New keys keep defaults.
 function Merge-Ini([string]$oldPath, [string]$newPath) {
@@ -88,7 +93,7 @@ if (-not $FromZip) {
         # the JSON array as one pipeline object, foreach below walks its elements.
         $list = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=30" -Headers $headers -TimeoutSec 6
     } catch {
-        if ($Manual) { [void](Show-Box "Nie udało się sprawdzić aktualizacji (brak sieci albo GitHub niedostępny).`n$($_.Exception.Message)" 'OK' 'Warning') }
+        if ($Manual) { [void](Show-Box ((L 'Nie udało się sprawdzić aktualizacji (brak sieci albo GitHub niedostępny).' 'Could not check for updates (no network or GitHub is not available).') + "`n$($_.Exception.Message)") 'OK' 'Warning') }
         exit 0
     }
     $rel = $null; $remote = $null; $asset = $null
@@ -99,15 +104,21 @@ if (-not $FromZip) {
         if ($v -and $a -and (-not $remote -or $v -gt $remote)) { $rel = $r; $remote = $v; $asset = $a }
     }
     if (-not $remote -or $remote -le $local -or -not $asset) {
-        if ($Manual) { [void](Show-Box "Masz najnowszą wersję ($Version).") }
+        if ($Manual) { [void](Show-Box (L "Masz najnowszą wersję ($Version)." "You have the newest version ($Version).")) }
         exit 0
     }
     # No change list in the window (player decision 2026-12-13): it is on GitHub and in the package's README.
-    $q = "Dostępna jest nowa wersja moda: $($rel.tag_name) (masz v$Version).`n`n" +
-         "Co się zmieniło: w pliku README.md oraz na GitHubie:`nhttps://github.com/$Repo/releases`n`n" +
-         "Pobrać i zainstalować teraz? ($([int]($asset.size / 1MB)) MB)`n" +
-         "Zmieniane są tylko pliki w folderze moda; Twoje ustawienia z bin\er_engine.ini zostają, a obecna wersja trafia do _backup.`n`n" +
-         "Nie = zagraj na obecnej wersji (pytanie wróci przy następnym uruchomieniu)."
+    $mb = [int]($asset.size / 1MB)
+    $q = L ("Dostępna jest nowa wersja moda: $($rel.tag_name) (masz v$Version).`n`n" +
+            "Co się zmieniło: w pliku README.md oraz na GitHubie:`nhttps://github.com/$Repo/releases`n`n" +
+            "Pobrać i zainstalować teraz? ($mb MB)`n" +
+            "Zmieniane są tylko pliki w folderze moda; Twoje ustawienia zostają, a obecna wersja trafia do _backup.`n`n" +
+            "Nie = zagraj na obecnej wersji (pytanie wróci przy następnym uruchomieniu).") `
+           ("A new version of the mod is available: $($rel.tag_name) (you have v$Version).`n`n" +
+            "What changed: in README_en.md and on GitHub:`nhttps://github.com/$Repo/releases`n`n" +
+            "Download and install it now? ($mb MB)`n" +
+            "Only files in the mod folder change; your settings stay, and the current version goes to _backup.`n`n" +
+            "No = play the current version (the question comes back at the next start).")
     if ((Show-Box $q 'YesNo' 'Question') -ne 'Yes') { exit 0 }
 }
 
@@ -116,23 +127,23 @@ $tmp = Join-Path ([IO.Path]::GetTempPath()) ('er_remake_update_' + [Guid]::NewGu
 $backup = ''
 $copied = $false
 try {
-    if (Get-Process -Name DarkSoulsRemastered -ErrorAction SilentlyContinue) { throw 'Dark Souls Remastered jest uruchomiony. Zamknij grę i uruchom launcher ponownie.' }
+    if (Get-Process -Name DarkSoulsRemastered -ErrorAction SilentlyContinue) { throw (L 'Dark Souls Remastered jest uruchomiony. Zamknij grę i uruchom launcher ponownie.' 'Dark Souls Remastered is running. Close the game and start the launcher again.') }
     New-Item -ItemType Directory -Force $tmp | Out-Null
     $zip = Join-Path $tmp 'package.zip'
     if ($FromZip) {
         Copy-Item -LiteralPath $FromZip $zip
     } else {
-        Write-Host "Pobieranie $($asset.name)..."
+        Write-Host ((L 'Pobieranie' 'Downloading') + " $($asset.name)...")
         Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -Headers @{ 'User-Agent' = 'ER-Inspired-DSR-Remake-updater' } -UseBasicParsing -TimeoutSec 300
-        if ((Get-Item $zip).Length -ne [long]$asset.size) { throw 'Pobrany plik ma zły rozmiar (przerwane pobieranie?).' }
+        if ((Get-Item $zip).Length -ne [long]$asset.size) { throw (L 'Pobrany plik ma zły rozmiar (przerwane pobieranie?).' 'The downloaded file has a wrong size (interrupted download?).') }
         if ([string]$asset.digest -match '^sha256:([0-9a-fA-F]{64})$' -and (Get-FileHash $zip -Algorithm SHA256).Hash -ne $Matches[1].ToUpper()) {
-            throw 'Suma kontrolna pobranego pliku się nie zgadza.'
+            throw (L 'Suma kontrolna pobranego pliku się nie zgadza.' 'The checksum of the downloaded file does not match.')
         }
     }
     $ex = Join-Path $tmp 'x'
     Expand-Archive -LiteralPath $zip -DestinationPath $ex
     $new = Get-ChildItem -LiteralPath $ex -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'bin\er_engine.dll') } | Select-Object -First 1
-    if (-not $new -or -not (Test-Path -LiteralPath (Join-Path $new.FullName 'setup\Setup.ps1'))) { throw 'Archiwum nie wygląda na paczkę tego moda.' }
+    if (-not $new -or -not (Test-Path -LiteralPath (Join-Path $new.FullName 'setup\Setup.ps1'))) { throw (L 'Archiwum nie wygląda na paczkę tego moda.' 'The archive does not look like a package of this mod.') }
     $newDir = $new.FullName
 
     # Backup of the current version (only the latest backup is kept).
@@ -176,12 +187,12 @@ try {
     }
     Get-ChildItem -LiteralPath $newDir -File | Copy-Item -Destination $PackageDir -Force
     # The package's .toml files load the default preset; write them again from the kept [Launcher] choices
-    # (preset, other mods). The new Setup.ps1 does it; on failure the package defaults stay (preset Normal).
+    # (preset, options, other mods). The new Setup.ps1 does it; on failure the package defaults stay (preset Normal).
     try {
         & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PackageDir 'setup\Setup.ps1') -WriteConfigOnly | Out-Null
     } catch {}
     $newVer = (Get-Content -LiteralPath (Join-Path $newDir 'setup\Update.ps1') -Raw) -replace '(?s).*?\$Version = ''([^'']+)''.*', '$1'
-    [void](Show-Box "Zaktualizowano do v$newVer. Poprzednia wersja jest w folderze _backup\v$Version.`nGra uruchomi się teraz z nową wersją.")
+    [void](Show-Box (L "Zaktualizowano do v$newVer. Poprzednia wersja jest w folderze _backup\v$Version.`nGra uruchomi się teraz z nową wersją." "Updated to v$newVer. The previous version is in the folder _backup\v$Version.`nThe game now starts with the new version."))
     exit 0
 } catch {
     $err = $_.Exception.Message
@@ -192,10 +203,10 @@ try {
                 if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src $PackageDir -Recurse -Force }
             }
             Get-ChildItem -LiteralPath $backup -File | Copy-Item -Destination $PackageDir -Force
-            $err += "`nPrzywrócono poprzednią wersję."
-        } catch { $err += "`nNie udało się przywrócić poprzedniej wersji - skopiuj ręcznie zawartość _backup\v$Version do folderu moda." }
+            $err += "`n" + (L 'Przywrócono poprzednią wersję.' 'The previous version was put back.')
+        } catch { $err += "`n" + (L "Nie udało się przywrócić poprzedniej wersji - skopiuj ręcznie zawartość _backup\v$Version do folderu moda." "The previous version could not be put back - copy the contents of _backup\v$Version into the mod folder by hand.") }
     }
-    [void](Show-Box "Aktualizacja nie powiodła się: $err`n`nGra uruchomi się na obecnej wersji." 'OK' 'Warning')
+    [void](Show-Box ((L "Aktualizacja nie powiodła się: $err`n`nGra uruchomi się na obecnej wersji." "The update failed: $err`n`nThe game starts with the current version.")) 'OK' 'Warning')
     exit 1
 } finally {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
