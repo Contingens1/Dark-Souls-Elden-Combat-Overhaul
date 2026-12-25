@@ -12,7 +12,7 @@ def panels(*rows):
     fc.append("".join(R) + (f"vstack=inputs={len(R)}" if len(R) > 1 else "null") + "[o]"); return views, ";".join(fc)
 THEMES = dict(   # title, note, films, start s, length s, hurts, layout, variants (film name, id, name, description, ds3)
     laser=("Demon Prince: laser z boku", "U góry wiązka, na dole pysk i miejsce trafienia.", 1.6, 2.6, [[2.1, 3.33]], panels([("p", (20, 310, 843, 670), 640, 280)], [("p", (1090, 260, 1567, 680), 320, 280), ("i", (90, 270, 567, 690), 320, 280)]), LAS),
-    laser_gracz=("Demon Prince: długi laser z oczu gracza", "Omiatanie na boki, gracz stoi 26 m przed demonem.", 1.6, 8.4, [[2.6, 9.07]], panels([("f", (200, 60, 1520, 802), 640, 360)]), [n for n in LAS if n != "D"]))
+    laser_gracz=("Demon Prince: długi laser z oczu gracza", "Omiatanie na boki, gracz stoi 26 m przed demonem.", 1.6, 8.4, [[2.6, 9.07]], panels([("f", (200, 60, 1520, 802), 640, 360)]), LAS))
 DS3 = dict(laser=("laser_hd1.jpg", 2, [(0, 1)]), laser_gracz=("laser_hd2.jpg", 2, [(0, 0)]), meteor=("meteory_651.4_0.25s.jpg", 3, [(2, 0), (0, 1)]), salwa=("kule_640.6_0.4s.jpg", 3, [(1, 2)]), odskok=("fala_skoku_178.4_0.2s.jpg", 3, [(0, 1), (0, 2)]), przemiana=("przemiana_152_1.5s.jpg", 4, [(1, 3), (2, 3)]),
            pazury=("ds102.jpg", 3, [(1, 2), (2, 2)]), trucizna=("ds76.jpg", 3, [(1, 3), (2, 3)]), trucizna_linia=("ds76.jpg", 3, [(2, 2)]), trucizna_oddech=("ds76.jpg", 3, [(0, 3)]))   # still pictures from the recording of DS3: sheet, columns, tiles (column, row); there is no frame sequence of it
 def ds3(theme):
