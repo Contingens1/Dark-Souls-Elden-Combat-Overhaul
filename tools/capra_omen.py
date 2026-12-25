@@ -286,7 +286,10 @@ def build_param(base: Path | None = None, out: Path | None = None) -> None:
         _set(sf, r, "hit1_DmyPoly2", 21 if right else 11)
     f.Bytes = to_memory(p.Write())
     out.parent.mkdir(parents=True, exist_ok=True)
-    b.Write(str(out))
+    tmp = out.with_suffix(".tmp")  # base and out may be the same, still mapped file
+    b.Write(str(tmp))
+    b.Dispose()
+    tmp.replace(out)
     print(f"{out}: {out.stat().st_size} B")
 
 
