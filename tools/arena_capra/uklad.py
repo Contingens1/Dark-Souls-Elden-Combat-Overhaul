@@ -23,3 +23,6 @@ def shift(du, dw=0.0):
 # who stands where (entity: u, w); all look at the fog door. The second pair of dogs is switched off by the stock script at all times (event 11010902) and just goes along.
 PLACES = {1010750: (7.4, 18.4), 1010500: (4.2, 19.1), 1010501: (9.3, 16.4), 1010510: (4.2, 19.1), 1010511: (9.3, 16.4)}
 MUSIC = (1012880, 4.1, 22.0)   # region that wakes the boss and starts the music: centre u, extent across (stock 13 m around u -0.2)
+# region that starts the fight (event 11015373). Stock: from w 0.06 on, reached 2.4 s after the key, while the player still walks in and has no controls (they come back at 3.70 s, he stands at w 1.24-1.27 then). From 1.10
+# on it is reached at 3.47 s; the dogs need 2.2 s for the way, so the first hit comes about 2 s after the controls. Not deeper than 1.2: a player who stands still would not start the fight.
+START = (1012886, .2, 26.0, 1.10, 20.0)   # entity, centre u, extent across, first w, length

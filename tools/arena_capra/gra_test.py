@@ -5,7 +5,7 @@
   kamera OUT.csv NAME    boss and dogs (AI frozen) put in the middle, locked on, once around along the walls: distance camera - player
   podloga OUT.csv NAME   (AI frozen) walk the whole floor in lanes of 1.5 m: where the player gets stuck or leaves the floor
   walka OUT.csv S NAME   a real fight, the player kept alive: keeps 4.5 m from the boss, goes where there is room, rolls every 2.5 s; camera distance, hits, paths of boss and dogs
-  rogi "u,w;u,w..."      how fast boss and dogs reach the player in each corner
+  rogi "u,w;.." [u,w]    how fast boss and dogs reach the player in each corner
   widok PREFIX           pictures of the arena from around it and of the fog from the street
   (NAME: floor grid from swoboda.py, przed = stock arena, po = arena_proba)
   stan                   player, boss, dogs: position in arena axes, HP, animation
@@ -185,14 +185,18 @@ def walka(g, out, secs, name):
     write(out, rows, C)
 
 
-def rogi(g, spots):
-    """The player stands in each corner in turn (kept alive): how fast do the boss and the dogs get to within reach (3.5 m)?"""
+def rogi(g, spots, start=None):
+    """The player stands in each corner in turn (kept alive): how fast do the boss and the dogs get to within reach (3.5 m), how long does the boss stand still on the way? start = the boss is put there each time."""
     C = g.cast(); p = g.player(); full = g.hp(p)[1]
     for u, w in spots:
-        g.go(u, w); t0 = time.time(); got = {}
-        while time.time() - t0 < 9 and len(got) < len(C):
-            front(); g.set_hp(p, full); P = loc(g.pos(p)); [got.setdefault(n, round(time.time() - t0, 1)) for n, c in C if np.linalg.norm(loc(g.pos(c)) - P) < 3.5]; time.sleep(.05)
-        print((u, w), "reached after s:", got, "never:", [n for n, _ in C if n not in got])
+        g.go(u, w)
+        if start: x, y, z = wor((start[0], .05, start[1])); g.warp(C[0][1], x, y, z, 0); time.sleep(.2)
+        t0 = time.time(); got = {}; still = longest = 0; last = (t0, loc(g.pos(C[0][1])))
+        while time.time() - t0 < 9 and "boss" not in got or time.time() - t0 < 4:
+            front(); g.set_hp(p, full); P = loc(g.pos(p)); b = loc(g.pos(C[0][1])); t = time.time(); [got.setdefault(n, round(t - t0, 1)) for n, c in C if np.linalg.norm(loc(g.pos(c)) - P) < 3.5]
+            if "boss" not in got: still = still + t - last[0] if np.linalg.norm(b - last[1]) < .01 else 0; longest = max(longest, still)
+            last = (t, b); time.sleep(.05)
+        print((u, w), "reached after s:", got, f"boss stood still {longest:.1f} s, not in 9 s:", [n for n, _ in C if n not in got][:4])
 
 
 VIEWS = [("dach", 9.4, 16.0, -9.0, -.15, 1, 45), ("mur", -2.0, 11.5, -10.5, .2, 1, 35), ("ulica", .1, .2, -5.5, 0, 1, 4), ("ulica_prawo", .1, .2, -5.5, .8, .6, -8)]
@@ -213,5 +217,5 @@ if __name__ == "__main__":
     if a[0] == "walka": walka(g, a[1], float(a[2]), a[3])
     if a[0] == "kamera": kamera(g, a[1], a[2])
     if a[0] == "podloga": podloga(g, a[1], a[2])
-    if a[0] == "rogi": rogi(g, [tuple(float(x) for x in q.split(",")) for q in a[1].split(";")])
+    if a[0] == "rogi": rogi(g, [tuple(float(x) for x in q.split(",")) for q in a[1].split(";")], tuple(float(x) for x in a[2].split(",")) if len(a) > 2 else None)
     if a[0] == "widok": widok(g, a[1])

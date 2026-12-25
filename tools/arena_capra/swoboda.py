@@ -1,6 +1,7 @@
 """swoboda.py - how much room the arena gives, from the collision alone: floor one can reach without leaving through the fog, and the room behind the player for the lock-on camera.
 
 python tools/arena_capra/swoboda.py NAME [--base DIR] : prints area, widths and the camera numbers, writes work/analizy/arena_capra/cache/wolne_NAME.npz (free cells in arena axes, clearance to the nearest wall) for gra_test.py
+--walka CSV [CSV ...]  only: room behind the boss (away from the player) in recorded fights of gra_test.py: his back step is 3.6 m, he needs 4 m for it; and his attacks by number of starts
 Camera: 4000 pairs player - boss on the floor, 2-9 m apart; ray from the head of the player away from the boss, rising 15 degrees (measured in the game: 13-20), 3.8 m long (the stock camera in the open)."""
 import argparse, sys
 import numpy as np
@@ -24,8 +25,17 @@ def ray(T, P, D, far):
     return out
 
 
+def behind_boss(T, path):
+    import csv
+    from collections import Counter
+    r = list(csv.reader(open(path)))[1:]; p, b = (np.array([[float(x[i]), float(x[i + 2])] for x in r]) for i in (1, 10)); an = [x[14] for x in r]; d = b - p; L = np.linalg.norm(d, axis=1); k = np.nonzero(L > .3)[0][::10]; d = d[k] / L[k][:, None]
+    q = ray(T, np.c_[b[k][:, 0], np.full(len(k), 1.0), b[k][:, 1]], np.c_[d[:, 0], np.zeros(len(k)), d[:, 1]], 12.0); st = Counter(y for x, y in zip([None] + an, an) if y != x and y != "-1"); near = L[k] < 4
+    print(f"{path}: behind the boss median {np.median(q):.1f} m, 4 m or more {100 * (q >= 4).mean():.0f} % of the time (player within 4 m: {100 * (q[near] >= 4).mean():.0f} %); attacks {dict(st.most_common())}")
+
+
 def main():
-    a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("--base"); a = a.parse_args(); S = load(a.base, a.name); T = tris(S); np.random.seed(1)
+    a = argparse.ArgumentParser(); a.add_argument("name"); a.add_argument("--base"); a.add_argument("--walka", nargs="+"); a = a.parse_args(); S = load(a.base, a.name); T = tris(S); np.random.seed(1)
+    if a.walka: [behind_boss(T, f) for f in a.walka]; return
     plan.triangles = lambda *_, **__: [("all", 0, T)]   # the same grid code, fed with arena axes instead of world axes
     G = plan.grids(S, BX, -1.5, 9); nx, nz = G[0], G[1]
     j0 = int((.3 - BX[2]) / C); [G[3][i * nz + j0].append(1.0) for i in range(int((-1.6 - BX[0]) / C), int((1.6 - BX[0]) / C))]   # the fog wall, closed during the fight

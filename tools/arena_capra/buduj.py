@@ -20,7 +20,8 @@ def do_msb(out, base=None):
             u, w = U.PLACES[int(p.EntityID)]; x, y, z = to_world((u, 0.0, w)); dx, _, dz = to_world((0, 0, 0)) - to_world((u, 0, w)); p.Position = Vector3(x, y, z); r = math.degrees(math.atan2(dx, dz)) + 180; p.Rotation = Vector3(0, (r + 180) % 360 - 180, 0); n += 1; print(f"  {p.Name} {int(p.EntityID)} -> {x:.2f} {y:.2f} {z:.2f}, turned {(r + 180) % 360 - 180:.0f}")
     for r in M.Regions.GetEntries():
         if int(r.EntityID) == U.MUSIC[0]: q = r.Position; from_ = (q.X, q.Y, q.Z); x, _, z = to_world((U.MUSIC[1], 0, 9.11)); r.Position = Vector3(x, q.Y, z); r.Shape.Depth = U.MUSIC[2]; n += 1; print("  region", U.MUSIC[0], from_, "->", (round(float(x), 2), round(float(z), 2)))
-    assert n == len(U.PLACES) + 1, n; d = Path(out) / f"map/MapStudio/{MAP}.msb"; d.parent.mkdir(parents=True, exist_ok=True); M.Write(str(d))
+        if int(r.EntityID) == U.START[0]: x, _, z = to_world((U.START[1], 0, U.START[3] + U.START[4] / 2)); r.Position = Vector3(x, r.Position.Y, z); r.Shape.Width, r.Shape.Depth = U.START[2], U.START[4]; n += 1; print("  region", U.START[0], "starts at w", U.START[3])
+    assert n == len(U.PLACES) + 2, n; d = Path(out) / f"map/MapStudio/{MAP}.msb"; d.parent.mkdir(parents=True, exist_ok=True); M.Write(str(d))
 
 
 def fields(o):
@@ -33,7 +34,7 @@ def fields(o):
     return out
 
 
-def check(out, base=None):
+def check(out, base=None, event_base=None):
     from soulstruct.base.maps.navmesh.mcp import MCP
     from soulstruct.containers import Binder
     A, B = msb(base), msb(out); bad = 0
@@ -42,22 +43,24 @@ def check(out, base=None):
         for x, y in zip(a, b):
             f, g = fields(x), fields(y); D = [k for k in f if f[k] != g.get(k)]
             if D: ch.append((int(getattr(x, "EntityID", -1)), D))
-        own = {*U.PLACES, U.MUSIC[0]}; extra = [c for c in ch if c[0] not in own or set(c[1]) - {"Position", "Rotation", "Shape"}]; bad += len(extra); print(f"  msb {kind}: {len(a)} entries, changed {ch}", "FOREIGN CHANGED" if extra else "")
+        own = {*U.PLACES, U.MUSIC[0], U.START[0]}; extra = [c for c in ch if c[0] not in own or set(c[1]) - {"Position", "Rotation", "Shape"}]; bad += len(extra); print(f"  msb {kind}: {len(a)} entries, changed {ch}", "FOREIGN CHANGED" if extra else "")
     for rel in (f"h{MAP[1:]}.hkxbhd", f"l{MAP[1:]}.hkxbhd", f"{MAP}.nvmbnd.dcx"):
         a, b = (Binder.from_path(p) for p in (find(f"map/{MAP}/{rel}", base), find(f"map/{MAP}/{rel}", out))); assert [(str(x.path), x.entry_id, x.flags) for x in a.entries] == [(str(x.path), x.entry_id, x.flags) for x in b.entries], rel
         ch = [ntpath.basename(str(x.path)) for x, y in zip(a.entries, b.entries) if bytes(x.data) != bytes(y.data)]; bad += len([c for c in ch if MODEL not in c]); print(f"  {rel}: {len(a.entries)} entries, changed {ch}")
     a, b = (MCP.from_path(find(f"map/{MAP}/{MAP}.mcp", r)) for r in (base, out)); ch = [i for i, (x, y) in enumerate(zip(a.aabbs, b.aabbs)) if repr(x) != repr(y)]; assert len(a.aabbs) == len(b.aabbs); bad += len(ch) != 1; print("  mcp boxes changed:", ch, "of", len(a.aabbs))
-    F = sorted(str(p.relative_to(out)).replace("\\", "/") for p in Path(out).rglob("*") if p.is_file()); own = {f"map/{MAP}/{n}A10.flver.dcx" for n in PIECES} | {f"map/{MAP}/{x}" for x in (f"h{MAP[1:]}.hkxbhd", f"h{MAP[1:]}.hkxbdt", f"l{MAP[1:]}.hkxbhd", f"l{MAP[1:]}.hkxbdt", f"{MAP}.nvmbnd.dcx", f"{MAP}.mcp")} | {f"map/MapStudio/{MAP}.msb"}
+    F = sorted(str(p.relative_to(out)).replace("\\", "/") for p in Path(out).rglob("*") if p.is_file()); own = {f"event/{MAP}.emevd.dcx"} | {f"map/{MAP}/{n}A10.flver.dcx" for n in PIECES} | {f"map/{MAP}/{x}" for x in (f"h{MAP[1:]}.hkxbhd", f"h{MAP[1:]}.hkxbdt", f"l{MAP[1:]}.hkxbhd", f"l{MAP[1:]}.hkxbdt", f"{MAP}.nvmbnd.dcx", f"{MAP}.mcp")} | {f"map/MapStudio/{MAP}.msb"}
     print("  files in the pack beyond the arena:", [f for f in F if f not in own]); print("  missing:", sorted(own - set(F))); bad += len(own - set(F))
     if base: over = [n for n in PIECES if (Path(base) / f"map/{MAP}/{n}A10.flver.dcx").exists()]; print("  pieces the base had changed already (built on top of them):", over)
+    import zdarzenia; bad += zdarzenia.check(out, event_base or base)
     print("OK, every foreign entry is unchanged" if not bad else f"PROBLEMS: {bad}"); return bad
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("what", nargs="?", default="buduj"); ap.add_argument("--base", default=str(REPO / "dist/mods/bossy_nightreign/files_porty")); ap.add_argument("--out", default=str(REPO / "dist/mods/arena_proba/files")); ap.add_argument("--only", default="bryly,kolizja,nawigacja,msb"); a = ap.parse_args()
-    if a.what == "sprawdz": sys.exit(1 if check(a.out, a.base) else 0)
+    ap = argparse.ArgumentParser(); ap.add_argument("what", nargs="?", default="buduj"); ap.add_argument("--base", default=str(REPO / "dist/mods/bossy_nightreign/files_porty")); ap.add_argument("--out", default=str(REPO / "dist/mods/arena_proba/files")); ap.add_argument("--only", default="bryly,kolizja,nawigacja,msb,zdarzenia"); ap.add_argument("--event-base", help="folder with the event script to build on, when it is not --base (a pack below this one that adds events)"); a = ap.parse_args(); eb = a.event_base or a.base
+    if a.what == "sprawdz": sys.exit(1 if check(a.out, a.base, eb) else 0)
     assert not a.base or Path(a.base).resolve() != Path(a.out).resolve(), "base and out must differ: the edits are not repeatable on their own result"
     for s in a.only.split(","):
         print(s, flush=True)
         if s == "msb": do_msb(a.out, a.base)
+        elif s == "zdarzenia": import zdarzenia; zdarzenia.build(a.out, eb)
         else: import importlib; importlib.import_module({"bryly": "bryly_areny"}.get(s, s)).build(a.out, a.base)
