@@ -73,22 +73,13 @@ constexpr int kBossFlags[] = {
     11500880, 11510880, 11200880};                               // ports: Devonia (m15_00), Godfrey (m15_01), Ordovis (m12_00)
 constexpr float kNoclipSpeed = 8.0f;  // m/s for PageUp / PageDown
 
-static BYTE* Base() { return reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)); }
-
-static bool Valid(const void* p) { return reinterpret_cast<ULONG_PTR>(p) > 0x10000; }
+using enemies::Base; using enemies::Valid; using enemies::MapData; using enemies::ForEachEnemy; using enemies::WriteAnimSpeed;  // enemy_walk.h
 
 static BYTE* Player() {
     __try {
         BYTE* w = *reinterpret_cast<BYTE**>(Base() + 0x1C77E50);
         BYTE* p = Valid(w) ? *reinterpret_cast<BYTE**>(w + 0x68) : nullptr;
         return Valid(p) ? p : nullptr;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
-}
-
-static BYTE* MapData(BYTE* chr) {
-    __try {
-        BYTE* m = *reinterpret_cast<BYTE**>(chr + 0x68);
-        return Valid(m) ? m : nullptr;
     } __except (EXCEPTION_EXECUTE_HANDLER) { return nullptr; }
 }
 
@@ -275,35 +266,6 @@ static void Fail(const wchar_t* onScreen, const char* fmt, ...) {
     ReportText(msg, 200, 300);
 }
 
-// Visit every EnemyIns of WorldChrMan (vtEnemy only; same walk as ScanEnemyAggro).
-template <class F> static int ForEachEnemy(F fn) {
-    int n = 0;
-    __try {
-        ULONG_PTR vtEnemy = reinterpret_cast<ULONG_PTR>(Base()) + kEnemyInsVtableRva;
-        BYTE* w = *reinterpret_cast<BYTE**>(Base() + 0x1C77E50);
-        if (!Valid(w)) return 0;
-        int blocks = *reinterpret_cast<int*>(w + 0x28);
-        BYTE* arr = *reinterpret_cast<BYTE**>(w + 0x30);
-        if (blocks <= 0 || blocks > 64 || !Valid(arr)) return 0;
-        for (int b = 0; b < blocks; b++) {
-            BYTE* blk = arr + b * 0xE8;
-            int cnt = *reinterpret_cast<int*>(blk + 0x48);
-            BYTE* ent = *reinterpret_cast<BYTE**>(blk + 0x50);
-            if (cnt <= 0 || cnt > 2048 || !Valid(ent)) continue;
-            for (int i = 0; i < cnt; i++) {
-                BYTE* chr = *reinterpret_cast<BYTE**>(ent + i * 0x38);
-                if (!Valid(chr)) continue;
-                __try {
-                    if (*reinterpret_cast<ULONG_PTR*>(chr) != vtEnemy) continue;
-                    fn(chr);
-                    ++n;
-                } __except (EXCEPTION_EXECUTE_HANDLER) {}
-            }
-        }
-    } __except (EXCEPTION_EXECUTE_HANDLER) {}
-    return n;
-}
-
 static void SetFlagBits(BYTE* chr, int off, DWORD bits, bool on) {
     __try {
         if (on) *Dw(chr, off) |= bits; else *Dw(chr, off) &= ~bits;
@@ -472,14 +434,6 @@ static int g_slowLevel = 0;
 static bool g_frozen = false;
 static int g_stepFrames = 0;
 static bool g_timeDirty = false;  // some character still has a speed other than 1
-
-static void WriteAnimSpeed(BYTE* chr, float s) {
-    __try {
-        BYTE* map = MapData(chr);
-        BYTE* anim = map ? *reinterpret_cast<BYTE**>(map + 0x18) : nullptr;
-        if (Valid(anim)) *reinterpret_cast<float*>(anim + 0xA8) = s;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {}
-}
 
 static void TimeSlower() {
     if (g_frozen) g_frozen = false;  // Insert always gets time moving again
@@ -893,26 +847,34 @@ static void StateDump() {
     Report(true,
            "state: noclip=%d debugMenuMod=%d immortal=%d saved=%d ChrDbg[0..D]=%s player pos %.2f %.2f %.2f hp=%d flags2=0x%08X gravScale=%.3f",
            g_noclip, DebugMenuModPresent(), g_immortal, g_saved, dbg, x, y, z, hp, f2, gs);
-    // Enemies within 40 m: think id (ai+0xB8, as FindEnemyByThinkId), hp, position. Tells "not loaded" from "dead / elsewhere".
-    int listed = 0;
+    // The 24 nearest enemies within 40 m: think id (ai+0xB8, as FindEnemyByThinkId), hp, position. Tells "not loaded" from
+    // "dead / elsewhere". Nearest first: a full map has over 200, and the first 24 in memory left out the ones next to the player.
+    struct Near { BYTE* chr; int think, hp, hpMax; float x, y, z, d; };
+    static Near near_[24];
+    int listed = 0, inRange = 0;
     const int total = ForEachEnemy([&](BYTE* chr) {
         BYTE* ep = PosData(chr);
-        if (!ep || listed >= 24) return;
+        if (!ep) return;
         __try {
-            const float ex = *reinterpret_cast<float*>(ep + 0x10), ey = *reinterpret_cast<float*>(ep + 0x14),
-                        ez = *reinterpret_cast<float*>(ep + 0x18);
-            const float d = sqrtf((ex - x) * (ex - x) + (ey - y) * (ey - y) + (ez - z) * (ez - z));
-            if (d > 40.f) return;
-            int think = -1;
+            Near e = {chr, -1, 0, 0, *reinterpret_cast<float*>(ep + 0x10), *reinterpret_cast<float*>(ep + 0x14), *reinterpret_cast<float*>(ep + 0x18), 0.f};
+            e.d = sqrtf((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) + (e.z - z) * (e.z - z));
+            if (e.d > 40.f) return;
+            inRange++;
+            if (listed == 24 && e.d >= near_[23].d) return;
             BYTE* man = *reinterpret_cast<BYTE**>(chr + 0x570);
             BYTE* ai = Valid(man) ? *reinterpret_cast<BYTE**>(man + 0x230) : nullptr;
-            if (Valid(ai)) think = *reinterpret_cast<int*>(ai + 0xB8);
-            Log("[%7lu ms] PANEL: enemy %p think %d hp %d/%d at %.2f %.2f %.2f (%.1f m)", GetTickCount() - g_t0, chr, think,
-                *reinterpret_cast<int*>(chr + 0x3E8), *reinterpret_cast<int*>(chr + 0x3EC), ex, ey, ez, d);
-            listed++;
+            if (Valid(ai)) e.think = *reinterpret_cast<int*>(ai + 0xB8);
+            e.hp = *reinterpret_cast<int*>(chr + 0x3E8);
+            e.hpMax = *reinterpret_cast<int*>(chr + 0x3EC);
+            int k = listed < 24 ? listed++ : 23;
+            for (; k > 0 && near_[k - 1].d > e.d; k--) near_[k] = near_[k - 1];
+            near_[k] = e;
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
     });
-    Log("[%7lu ms] PANEL: %d of %d enemies within 40 m listed", GetTickCount() - g_t0, listed, total);
+    for (int k = 0; k < listed; k++)
+        Log("[%7lu ms] PANEL: enemy %p think %d hp %d/%d at %.2f %.2f %.2f (%.1f m)", GetTickCount() - g_t0, near_[k].chr, near_[k].think,
+            near_[k].hp, near_[k].hpMax, near_[k].x, near_[k].y, near_[k].z, near_[k].d);
+    Log("[%7lu ms] PANEL: %d nearest of %d enemies within 40 m (%d loaded)", GetTickCount() - g_t0, listed, inRange, total);
     if (BYTE* mgr = EventMgr()) LogBossFlags(mgr, "boss flags not 0");
     LogDump();
 }
