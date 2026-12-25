@@ -58,7 +58,7 @@ def laser_beam(i, k=1.0):                     # f650202 #05-#08: a thin straight
     # cards hung on the mouth (they follow its place, not its turn), a second bullet event for the picture (the game stays silent while a continuous one runs).
     e = Effect(i, .8, flying=True)
     W = ((1.5 * k, C0, 1.1, 1), (.85 * k, (1, .72, .30), 1.7, 1), (.45 * k, (1, .92, .62), 2.4, 1))   # as wide as the damage (radius 0.75 m); brightness by eye against obrazy/laser_grubosc.jpg (GUESS), a third of it was a pale see-through streak
-    for w, rgb, g, al in W: e.trail(.75, 50034, w, .10, rgb, al, gain=g, fade=(100, 40))
+    for w, rgb, g, al in W: e.trail(.75, 50034, w, .10, rgb, al, gain=g)
     return e
 def laser_ground(i, k=1.0, q=1.0):                   # f650204: flash, thrown embers and sparks, a short tongue of fire, dust. Damage window of the same bullet: see c5020_bullets
     e = Effect(i, 1.5)
@@ -86,7 +86,7 @@ def orb(i, life):                             # f650214 + f650216: a mottled bal
 def orb_shot(i):                              # f650217: a small comet, core 0.5-0.7 m, orange tail
     e = Effect(i, None, flying=True); on = [(0, 1), (1, 1)]
     e.light(None, 3.6, LIT, [(0, .5), (1, .5)]); e.card(None, 20029, 1.0, HOT, on, gain=1.3); e.card(None, 20029, 2.0, C0, on, gain=.5)
-    e.trail(None, 50034, .6, .45, C0, .9, gain=1.0, fade=(100, 5)); e.trail(None, 50034, .22, .35, HOT, 1, gain=1.5, fade=(100, 5))
+    e.trail(None, 50034, .6, .45, C0, .9, gain=1.0); e.trail(None, 50034, .22, .35, HOT, 1, gain=1.5)
     flames(e, (None, 1, .033), .5, [(0, .7), (.3, .9), (1, .3)], .5, emitter=cone(.8, 60), gain=2.4, tall=1.0); embers(e, (None, 1, .05), .6, .07, .8, move=accel(1.5)); return e
 def orb_hit(i):                               # f650218: only three light layers, 0.4-0.7 s, no smoke
     e = Effect(i, 1.2); e.light(.5, 5, LIT, OUT); e.card(.3, 20029, [(0, 1.0), (1, 2.4)], C0, [(0, 1), (1, 0)], gain=1.0)
@@ -105,7 +105,7 @@ def meteor_mouth(i, life):                    # f650210: the column of fire from
 def meteor(i):                                # f650208 + f650207: glowing rock 1.5 m, halo, flames and sparks left behind
     e = Effect(i, None, flying=True); on = [(0, 1), (1, 1)]
     e.light(None, 6, LIT, [(0, .75), (1, .75)]); e.card(None, 51005, .9, (1, .75, .45), on, gain=.9); e.card(None, 20029, 3.4, C0, on, gain=.8)
-    e.trail(None, 50034, 1.3, .55, C0, .8, gain=.9, fade=(100, 3)); e.trail(None, 50034, .5, .4, HOT, 1, gain=1.4, fade=(100, 3))
+    e.trail(None, 50034, 1.3, .55, C0, .8, gain=.9); e.trail(None, 50034, .5, .4, HOT, 1, gain=1.4)
     flames(e, (None, 1, .04), .6, [(0, 1.2), (.3, 1.6), (1, .6)], .4, emitter=sphere(.3, ("r", .2, .9), 90), gain=2.0, tall=1.0)
     smoke(e, (None, 1, .05), 1.2, [(0, .7), (1, 2.2)], .3, alpha=[(0, 0), (.3, .4), (1, 0)]); embers(e, (None, 2, .033), .9, .10, ("r", .5, 2), emitter=sphere(.4, ("r", .5, 2), 90), move=accel(1)); return e
 def meteor_hit(i):                            # f650209: flash 10-20 m, fire splash thrown at 11 m/s, sparks, stones, dust; the ring is the edge of the damage
@@ -145,7 +145,7 @@ def rise_blast(i):                            # f650242: the ball of fire in whi
 def glob(i):                                  # f650262: thrown from the hand, a heavy ball of fire with long tendrils
     e = Effect(i, None, flying=True); on = [(0, 1), (1, 1)]
     e.light(None, 6, LIT, [(0, .8), (1, .8)]); e.card(None, 20029, 2.6, C0, on, gain=.8); e.card(None, 51005, .7, HOT, on, gain=.7)
-    e.trail(None, 50034, .9, .7, C0, .8, gain=.9, fade=(100, 3)); e.trail(None, 50034, .32, .5, HOT, 1, gain=1.4, fade=(100, 3))
+    e.trail(None, 50034, .9, .7, C0, .8, gain=.9); e.trail(None, 50034, .32, .5, HOT, 1, gain=1.4)
     flames(e, (None, 2, .033), .6, [(0, 1.0), (.3, 1.5), (1, .6)], .5, emitter=sphere(.3, ("r", .3, 1.6), 90), gain=2.6, tall=1.0)
     embers(e, (None, 3, .033), 1.0, .11, 0, emitter=sphere(.4, ("r", 1, 5), 90), move=accel(5)); return e
 def glob_wait(i, life):                       # f650264: it lies on the floor and glows brighter: the warning before the burst
@@ -178,7 +178,7 @@ def slam(i):                                  # f650271: flash, flames up and ou
     smoke(e, (.1, 3, .033), 1.8, [(0, 1.4), (1, 5)], ("r", 1, 3), rgb=[(0, DUST), (1, DUST2)], alpha=[(0, 0), (.15, .5), (1, 0)], emitter=circle(1.8, ("r", 1, 3), 25)); return e
 def claw_trail(i, life=.75):                  # f650260: narrow ribbons and sparks shed along the way of the hand
     e = Effect(i, life + .9); on = [(0, 0), (.12, 1), (.7, 1), (1, 0)]
-    e.trail(life, 50034, .75, .28, C0, .8, gain=1.6, fade=(100, 0)); e.trail(life, 50034, .22, .36, HOT, 1, gain=2.6, fade=(100, 0)); e.light(life, 4.5, LIT, on)
+    e.trail(life, 50034, .75, .28, C0, .8, gain=1.6); e.trail(life, 50034, .22, .36, HOT, 1, gain=2.6); e.light(life, 4.5, LIT, on)
     flames(e, (life, 2, .033), .5, [(0, .9), (1, 1.9)], .4, emitter=sphere(.5, ("r", .2, 1.2), 60), gain=2.2, tall=1.0, alpha=OUT); embers(e, (life, 2, .033), 1.0, .085, 0, emitter=sphere(.6, ("r", .6, 3), 60), move=accel(3)); return e
 def ignite(i):                                # f650224: the body catches fire: a swelling glow, fire thrown outwards, long sparks
     e = Effect(i, 3.2); e.light(2.0, 10, LIT, [(0, 0), (.1, .7), (.25, .7), (1, 0)]); e.card(1.6, 20029, [(0, 4), (.19, 9), (1, 9)], C0, [(0, 0), (.19, .7), (1, 0)], gain=1.0)

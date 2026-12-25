@@ -188,7 +188,8 @@ class Effect:
 
     def trail(self, life, tex, width, seconds, rgb, alpha, gain=1, grow=0.0, blend=0, pos=(0, 0, 0), orient=0, fade=(90, 10), delay=0):
         a = template(40, "f0000194.ffx.xml"); L = life or 1.0; self.tex.add(tex)
-        word(a, Duration=f(seconds), TextureID=tex, OrientationMode=orient, BlendMode=blend, TrailThickness=1, TrailMaxTime=f(seconds), TrailLength=36, TrailFadeIn=fade[0], TrailFadeOut=fade[1])
+        word(a, Duration=f(seconds), TextureID=tex, OrientationMode=orient, BlendMode=blend, TrailThickness=1, TrailMaxTime=f(seconds), TrailLength=36)
+        put(a, "TrailFadeIn", fade[0]); put(a, "TrailFadeOut", fade[1])   # constants: they were written as text and ignored until 12-25, the game used the 90 / 10 of the template
         put(a, "Scale1X", None); put(a, "Scale1Y", 1); put(a, "Scale2X", None); put(a, "Scale2Y", width); colour(a, "Color", rgb, alpha, gain, L)
         self._group(life, delay, act(40, data=a), pos, (0, 0, 0))
 

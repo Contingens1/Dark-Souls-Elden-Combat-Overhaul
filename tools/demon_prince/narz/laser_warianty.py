@@ -76,12 +76,12 @@ def effects(letter, ids):
     charge, mouth, beam, ground = SETS[letter]()
     return [charge(ids["charge"], 2.1), mouth(ids["mouth"], 6.5), beam(ids["beam"], .10), ground(ids["ground"]), charge(ids["charge_short"], 1.65), mouth(ids["mouth_short"], 1.3), ground(ids["blast"], True), beam(ids["lance"], .17)]   # the last shot fires every 0.10 s only: with 0.10 s the trail had holes
 def lab_ids(letter): v = "ABCD".index(letter); return {s: 200000540 + 10 * v + n for n, s in enumerate(SLOTS)}
-def flat_tests():                          # how does a flat card lie on the floor under the last shot (the hit effect may keep the slope of the beam)? One bright disc each: as used so far, tipped by -20 / +20 degrees, lifted
+def fade_tests():                          # what do TrailFadeIn / TrailFadeOut do? One plain band each, used as the last shot
     T = []
-    for n, (rot, y) in enumerate((((90, 0, 0), .07), ((70, 0, 0), .07), ((110, 0, 0), .07), ((90, 0, 0), .4))): e = Effect(200000536 + n, 1.6); e.part(20029, (.033, 1, .033), 1.5, 5.0, (1, .9, .6), [(0, 1), (1, 0)], gain=1.2, orient=2, rot=rot, pos=(0, y, 0), scale=1); T.append(e)
+    for n, fade in enumerate(((10, 90), (50, 50), (10, 10), (90, 90))): e = Effect(200000536 + n, .8, flying=True); e.trail(.75, 50034, 1.7, .17, C0, 1, gain=2, fade=fade); T.append(e)
     return T
 if __name__ == "__main__":
-    H = Path(__file__).resolve().parents[1]; L = [e for v in SETS for e in effects(v, lab_ids(v))] + flat_tests(); pakuj.pack(L, pakuj.LAB, pakuj.LAB, H / "work/laser/lab")
+    H = Path(__file__).resolve().parents[1]; L = [e for v in SETS for e in effects(v, lab_ids(v))] + fade_tests(); pakuj.pack(L, pakuj.LAB, pakuj.LAB, H / "work/laser/lab")
     import fxr
     for v in SETS: fxr.build_all(effects(v, SLOTS), H / "work/laser" / v)
     print("kept:", {v: len(list((H / "work/laser" / v).glob("*.ffx"))) for v in SETS})

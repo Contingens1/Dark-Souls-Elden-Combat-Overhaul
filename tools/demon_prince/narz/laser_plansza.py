@@ -2,7 +2,7 @@
   s  side: the last shot 3015 seen from the side, mouth on one end, floor on the other (charge, flash, beam, impact in one run)
   i  impact: the same shot, close to the place where it meets the floor
   f  fight: the sweep 3014 seen by a player who stands 27 m in front, camera locked
-  t  flat-card tests 200000536-539 as the hit effect of the last shot (NAME is ignored)
+  t  trail tests 200000536-539 as the beam of the last shot (NAME is ignored)
   r  the fast end of the sweep with 20 / 30 / 60 shots per second (Bullet shootInterval, only in the memory of the running game), last NAME
   h  hits taken by a standing player during the whole sweep, same three rates, look "now"
 The looks are switched in the running game: Bullet rows (sfxId_Bullet) and the effect cues in the loaded TAE (effect ID followed by dummy 10). Frames obrazy/lw/<view>_<name>/<ms after the clip start>.jpg"""
@@ -50,7 +50,7 @@ if __name__ == "__main__":
         for n in names: use(n); shoot(clip(3015), O / f"i_{n}", 5.4); time.sleep(1.2)
     if "t" in views:
         camera(at(17.0, 7.5), at(17.0, 0))
-        for i in range(536, 540): use("now"); [g.wr(a + 4, struct.pack("<i", 200000000 + i)) for a in bul["blast"]]; shoot(clip(3015), O / f"t_{i}", 4.2, 8); time.sleep(2)
+        for i in range(536, 540): use("now"); [g.wr(a + 4, struct.pack("<i", 200000000 + i)) for a in bul["lance"]]; shoot(clip(3015), O / f"t_{i}", 3.6, 14); time.sleep(2)
     if "f" in views:
         camera(at(26, 5), at(0, 5))
         for n in names: use(n); shoot(clip(3014), O / f"f_{n}", 11.5, 8); time.sleep(1.0)
