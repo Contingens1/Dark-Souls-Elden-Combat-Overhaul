@@ -143,11 +143,11 @@ class Effect:
         rad = seq11([{"Time": f(t * L), "Value": f(v)} for t, v in radius]) if isinstance(radius, list) else one(radius)
         self._group(life, delay, act(24, [seq11(rows, "ColorTick", s), seq11(rows, "ColorTick", s), rad, integer(1), flt(0), one(0), *map(one, dsr), integer(0)]), pos, (0, 0, 0))
 
-    def card(self, life, tex, size, rgb, alpha, gain=1, blend=0, orient=1, spin=None, play=None, delay=0, pos=(0, 0, 0), rot=(0, 0, 0), tall=1.0, depth=0):
+    def card(self, life, tex, size, rgb, alpha, gain=1, blend=0, orient=1, spin=None, play=None, delay=0, pos=(0, 0, 0), rot=(0, 0, 0), tall=1.0, depth=0, amod=1.0):
         a = template(59, "f0020166.ffx.xml"); L = life or 1.0; self.tex.add(tex); word(a, TextureID=tex, OrientationMode=orient, BlendMode=blend, Unk1=depth)
         put(a, "ScaleX", size, L); put(a, "ScaleY", [(t, v * tall) for t, v in size] if isinstance(size, list) else size * tall, L)
         put(a, "RotX", None); put(a, "RotY", None); put(a, "RotZ", spin, L); put(a, "UVShiftX", None); put(a, "UVShiftY", None)
-        frames(a, tex, L, play); colour(a, "Color", rgb, alpha, gain, L); self._group(life, delay, act(59, data=a), pos, rot)
+        frames(a, tex, L, play); colour(a, "Color", rgb, alpha, gain, L, amod); self._group(life, delay, act(59, data=a), pos, rot)
 
     def _cluster(self, ap, kind, emit, emitter, move, delay, pos, rot, cap):
         time, count, every = emit; mv = (a106 if self.flying and time is None else a1)()
@@ -155,13 +155,13 @@ class Effect:
         self.layers.append(call(2023, (1, 1, 1), [tick(time), tick(self.life), integer(0), act(0), act(0), tick(delay), n, integer(-1), tick(every), integer(1), integer(cap),
             act(kind, data=ap), act(int(emitter.get(XSI)[-2:]), data=emitter), act(int(move.get(XSI).split("Data")[1]), data=move), transform(pos, rot), mv, integer(1), act(79, [e0()])]))
 
-    def _common(self, a, life, size, tall, spin, rate, vary, attached, blend, orient, gain, rgb, alpha, depth):
+    def _common(self, a, life, size, tall, spin, rate, vary, attached, blend, orient, gain, rgb, alpha, depth, amod=1.0):
         word(a, Duration=f(life), DurationMult=1, LifetimeVariance=f(vary), AttachedBool=int(attached), RenderDepth=depth, OrientationMode=orient, BlendMode=blend)
-        colour(a, "Color2", rgb, alpha, gain, life); [put(a, "Color1" + c, 1) for c in "RGBA"]
+        colour(a, "Color2", rgb, alpha, gain, life, amod); [put(a, "Color1" + c, 1) for c in "RGBA"]
 
     def part(self, tex, emit, life, size, rgb, alpha, gain=1, emitter=None, move=None, blend=0, orient=1, tall=1.0, scale=("r", .7, 1.3), spin=("r", 0, 6.283), rate=("r", -.6, .6),
-             play=None, delay=0, pos=(0, 0, 0), rot=(0, 0, 0), attached=False, vary=0, cap=-1, depth=0):
-        a = template(71, "f0000080.ffx.xml"); self.tex.add(tex); word(a, TextureID=tex); self._common(a, life, size, tall, spin, rate, vary, attached, blend, orient, gain, rgb, alpha, depth)
+             play=None, delay=0, pos=(0, 0, 0), rot=(0, 0, 0), attached=False, vary=0, cap=-1, depth=0, amod=1.0):
+        a = template(71, "f0000080.ffx.xml"); self.tex.add(tex); word(a, TextureID=tex); self._common(a, life, size, tall, spin, rate, vary, attached, blend, orient, gain, rgb, alpha, depth, amod)
         put(a, "Scale1X", scale); put(a, "Scale1Y", None); size = size if isinstance(size, list) else [(0, size), (1, size)]
         put(a, "Scale2X", size, life); put(a, "Scale2Y", [(t, v * tall) for t, v in size], life)
         for x in "XY": put(a, "Rot" + x, None); put(a, "RotSpeed" + x, None)
@@ -186,11 +186,11 @@ class Effect:
         colour(a, "Color2", rgb, alpha, gain, life); [put(a, "Color1" + c, 1) for c in "RGBA"]
         self._cluster(a, 108, emit, emitter, accel() if move is None else move, delay, pos, rot, cap)
 
-    def trail(self, life, tex, width, seconds, rgb, alpha, gain=1, grow=0.0, blend=0, pos=(0, 0, 0), orient=0, fade=(90, 10), delay=0):
+    def trail(self, life, tex, width, seconds, rgb, alpha, gain=1, grow=0.0, blend=0, pos=(0, 0, 0), orient=0, fade=(90, 10), delay=0, amod=1.0, sort=0, segs=36, **extra):   # sort: negative = drawn as if nearer to the camera; amod: alpha blending stays see-through at 1
         a = template(40, "f0000194.ffx.xml"); L = life or 1.0; self.tex.add(tex)
-        word(a, Duration=f(seconds), TextureID=tex, OrientationMode=orient, BlendMode=blend, TrailThickness=1, TrailMaxTime=f(seconds), TrailLength=36)
+        word(a, Duration=f(seconds), TextureID=tex, OrientationMode=orient, BlendMode=blend, TrailThickness=1, TrailMaxTime=f(seconds), TrailLength=segs, DS1R_Unk0=sort, **extra)
         put(a, "TrailFadeIn", fade[0]); put(a, "TrailFadeOut", fade[1])   # constants: they were written as text and ignored until 12-25, the game used the 90 / 10 of the template
-        put(a, "Scale1X", None); put(a, "Scale1Y", 1); put(a, "Scale2X", None); put(a, "Scale2Y", width); colour(a, "Color", rgb, alpha, gain, L)
+        put(a, "Scale1X", None); put(a, "Scale1Y", 1); put(a, "Scale2X", None); put(a, "Scale2Y", width); colour(a, "Color", rgb, alpha, gain, L, amod)
         self._group(life, delay, act(40, data=a), pos, (0, 0, 0))
 
     def xml(self):

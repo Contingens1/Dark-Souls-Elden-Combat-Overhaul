@@ -17,7 +17,7 @@ class Film:
 if __name__ == "__main__":
     import laser_plansza as P, laser_warstwy as L, dsr_drive as d, struct
     g, p = P.g, P.p; views, names = sys.argv[1], sys.argv[2:]; O.mkdir(parents=True, exist_ok=True); d.main("focus"); P.find(); r = d.rect(d.window()); r = (r[0], r[1], min(r[2], 1920), min(r[3], 1080))
-    PLACE = dict(p=((5.0, 6.5), (5.0, 0)), b=((12.5, 6.5), (12.5, 0)), i=((18.5, 6.5), (18.5, 0)), f=((26, 5), (0, 5)))   # (player ahead, side), (point he looks at)
+    PLACE = dict(p=((9.2, 7.0), (9.2, 0)), b=((12.5, 6.5), (12.5, 0)), i=((18.5, 6.5), (18.5, 0)), f=((26, 5), (0, 5)))   # (player ahead, side), (point he looks at)
     def use(n):
         ids = P.now if n == "now" else {**P.now, "lance": 200000000 + int(n[1:])} if n[0] == "t" else L.lab_ids(n)
         for s in P.CUES: [g.wr(a, struct.pack("<i", ids[s])) for a in P.tae[s]]
@@ -25,7 +25,7 @@ if __name__ == "__main__":
     for v in views:
         P.camera(P.at(*PLACE[v][0]), P.at(*PLACE[v][1])); flag, sec = (P.clip(3014), 11.3) if v == "f" else (P.clip(3015), 5.0)
         for n in names:
-            use(n); g.set_hp(p, g.hp(p)[1]); F = Film(r, O / f"{v}_{n}.mkv"); time.sleep(.9); g.set_flag(flag); t = time.time()
+            use(n); g.set_hp(p, g.hp(p)[1]); g.warp(P.b, *P.B, P.YB); time.sleep(.25); F = Film(r, O / f"{v}_{n}.mkv"); time.sleep(.9); g.set_flag(flag); t = time.time()
             while g.flag(flag)[flag] and time.time() - t < 3: time.sleep(.002)
             t0 = time.time()
             while time.time() - t0 < sec: g.set_hp(p, g.hp(p)[1]); time.sleep(.05)

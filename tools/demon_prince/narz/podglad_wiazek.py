@@ -13,7 +13,7 @@ def tex(i):
 def draw(name, bg):
     REC.clear(); (L.LOOKS.get(name) or W1.SETS[name])()[2](200000502, .17); im = bg.copy(); im = im ** 2.2 if False else im
     for t, w, rgb, al, g, bl in REC:
-        a = tex(t); h = int(w * PX); x0 = int(a.shape[1] * 4 / LEN); x1 = int(a.shape[1] * (4 + WI / PX) / LEN); s = np.asarray(Image.fromarray((a[:, x0:max(x1, x0 + 1)] * 255).astype("uint8"), "RGBA").resize((WI, h), Image.BILINEAR)) / 255.; y = HE // 2 - h // 2; top = max(0, -y); s = s[top:top + HE]; y = max(y, 0); c = s[..., :3] * np.array(rgb) * g; k = s[..., 3:] * al; R = im[y:y + s.shape[0]]; im[y:y + s.shape[0]] = np.clip(R * (1 - k) + c * k if bl == 2 else R + c * k, 0, 1)
+        a = tex(t); h = int(w * PX * 2); x0 = int(a.shape[1] * 4 / LEN); x1 = int(a.shape[1] * (4 + WI / PX) / LEN); s = np.asarray(Image.fromarray((a[:, x0:max(x1, x0 + 1)] * 255).astype("uint8"), "RGBA").resize((WI, h), Image.BILINEAR)) / 255.; y = HE // 2 - h // 2; top = max(0, -y); s = s[top:top + HE]; y = max(y, 0); c = s[..., :3] * np.array(rgb) * g; k = s[..., 3:] * al; R = im[y:y + s.shape[0]]; im[y:y + s.shape[0]] = np.clip(R * (1 - k) + c * k if bl == 2 else R + c * k, 0, 1)
     return im
 if __name__ == "__main__":
     f = Image.open(H / "obrazy/lw/s_now/01500.jpg").crop((0, 250, 560, 451)).resize((WI, HE), Image.LANCZOS); bg = np.asarray(f) / 255.; N = sys.argv[2:]; o = Image.new("RGB", (WI, HE // 2 * len(N)))
