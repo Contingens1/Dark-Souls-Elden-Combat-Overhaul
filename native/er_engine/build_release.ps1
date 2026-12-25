@@ -247,7 +247,7 @@ if not exist "%MODENGINE2%\modengine2_launcher.exe" (
 )
 echo Gra z logiem do zglaszania bledow: F8 w grze zapisuje bin\er_engine.log.
 echo Game with the bug-report log: F8 in the game saves bin\er_engine.log.
-"%MODENGINE2%\modengine2_launcher.exe" -t dsr -c "%~dp0${fileBase}_logs.toml"
+for %%I in ("%MODENGINE2%\modengine2_launcher.exe") do "%%~dpsImodengine2_launcher.exe" -t dsr -c "%~dps0${fileBase}_logs.toml"
 "@ | Set-Content -Encoding ascii "$out\Launch_with_logs.bat"
 
 # 4. Launcher and setup. The scripts are saved with a BOM: Windows PowerShell 5.1 reads BOM-less files as ANSI and

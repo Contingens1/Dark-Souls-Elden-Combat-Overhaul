@@ -287,6 +287,7 @@ function Update-ModEngine2 {
     $w.LineMe2.Text = T $(if ($busy) { 'line_me2_search' } elseif (-not $script:Me2.Ok) { 'line_me2_none' } elseif ($script:Me2.Dsr) { 'line_me2_ok' } else { 'line_me2_warn' })
     $w.BtnFixMe2.Visibility = if (-not $busy -and -not ($script:Me2.Ok -and $script:Me2.Dsr)) { 'Visible' } else { 'Collapsed' }
     foreach ($b in 'BtnPlay', 'BtnSave', 'BtnLogs', 'BtnCoop') { $w[$b].IsEnabled = $script:Me2.Ok -and -not $script:PkgError }
+    Update-GameLine
 }
 function Set-GameLine([string]$text = '', [string]$brush = 'Muted') {   # the second line of the bottom bar: the game or a message
     $w = $script:W
@@ -297,7 +298,8 @@ function Update-GameLine {
     $w = $script:W
     $w.LineGame.Foreground = Get-Brush 'Muted'
     if ($script:PkgError) { $w.LineGame.Text = $script:PkgError; $w.LineGame.Foreground = Get-Brush 'Bad'; $w.DotGame.Fill = Get-Brush 'Bad'; return }
-    if (-not $script:PathReadable) { $w.LineGame.Text = T 'pkg_letters'; $w.LineGame.Foreground = Get-Brush 'Warn'; $w.DotGame.Fill = Get-Brush 'Warn'; return }
+    $moved = if (-not $script:PathReadable) { 'pkg_letters' } elseif ($script:Me2.Ok -and -not (Test-ReadablePath $script:Me2.Path)) { 'me2_letters' }
+    if ($moved) { $w.LineGame.Text = T $moved; $w.LineGame.Foreground = Get-Brush 'Warn'; $w.DotGame.Fill = Get-Brush 'Warn'; return }
     if (-not $script:Game) { $w.LineGame.Text = T 'game_checking'; return }
     $w.LineGame.Text = (T "game_$($script:Game)") + ' ' + (T 'offline')
     $w.DotGame.Fill = Get-Brush $(switch ($script:Game) { 'ok' { 'Good' } 'other' { 'Warn' } default { 'Muted' } })
