@@ -27,7 +27,8 @@ def ruler():
 def flames(seed):
     """torn tongues of fire leaning back along the beam; dense in the middle, holes towards the edge"""
     n = roll(noise(seed, 9, 2.2), av * 260); m = roll(noise(seed + 1, 26, 5), av * 420); reach = .16 + .84 * (.6 * n + .4 * m) ** 1.9 * 2.3
-    body = smooth(0, .16, reach - av); holes = smooth(.40, .58, .45 * n + .55 * m + .34 * (1 - av)); return body * holes * edge * (1 - .45 * av)
+    body = smooth(0, .10, reach - av); holes = smooth(.40, .56, .45 * n + .55 * m + .34 * (1 - av)); s = body * holes * edge
+    heat = np.clip(1.25 * (reach - av) / reach, 0, 1) * (.55 + .6 * m) * (1 - .35 * av); return rgba(s, np.repeat(np.clip(.16 + heat, 0, 1)[..., None], 3, 2))      # hot root, dark tips: the tint of the layer makes yellow -> red or white -> blue
 def helix(phase, turns=5):
     """one strand of a rope: a sine with the back half thinner and darker, so that two of them (phase 0 and 1/2) twist around each other"""
     a = 2 * np.pi * (u * turns + phase); c, z = .74 * np.sin(a), np.cos(a); return strand(c, .13 + .07 * z, 3) * (.62 + .38 * z) * edge * (.72 + .5 * noise(int(phase * 10) + 40, 60, 6))
@@ -40,18 +41,19 @@ def arcs(seed, n=3, reach=.9, step=(34, 70), branches=7):
     for i in range(n):
         x, y, P = 0, 0., [(0, 0.)]; big = reach * (1 if i else .45)
         while x < W - 90: x += int(g.integers(*step)); y = float(np.clip(y * .72 + g.normal(0, .36) * big, -big, big)); P.append((x, y))
-        P.append((W, 0.)); J, P = P, split(P); w = 9 if i == 0 else 7
+        P.append((W, 0.)); J, P = P, split(P); w = 6 if i == 0 else 5
         for k in range(3): d.line([(px + k * W, Y(py)) for px, py in P], fill=255 if i < 2 else 200, width=w, joint="curve")
         for j in g.integers(1, len(J) - 1, branches):
             x, y = J[j]; s = 1 if y > 0 else -1; Q = [(x, y)]
             for _ in range(int(g.integers(2, 5))): x += int(g.integers(18, 48)); y = float(np.clip(y + s * g.uniform(.03, .22), -.9, .9)); Q.append((x, y))
             Q = split(Q, 2)
-            for k in range(3): d.line([(px + k * W, Y(py)) for px, py in Q], fill=170, width=4)
+            for k in range(3): d.line([(px + k * W, Y(py)) for px, py in Q], fill=170, width=3)
     from PIL import ImageFilter
     L = [np.asarray(q.crop((W, 0, 2 * W, 2 * V)).resize((W, V), Image.LANCZOS)) / 255. for q in (S, S.filter(ImageFilter.GaussianBlur(14)))]; return np.clip(L[0] + 1.1 * L[1], 0, 1) * edge
 def pulses(n=8):
-    """beads: separate drops with a round head and a drawn-out tail"""
-    p = (u * n) % 1; h = np.where(p < .8, (p / .8) ** 1.3, np.sqrt(np.clip(1 - ((p - .8) / .2) ** 2, 0, 1))) * .82; return smooth(0, .22, h - av) * (.35 + .65 * p) * edge
+    """drops of fire: round hot head, torn tail"""
+    p = (u * n) % 1; m = roll(noise(71, 40, 6), av * 200); h = np.where(p < .8, (p / .8) ** 1.25, np.sqrt(np.clip(1 - ((p - .8) / .2) ** 2, 0, 1))) * (.70 + .5 * (m - .5)); s = smooth(0, .10, h - av) * smooth(.30, .52, m + .55 * p + .2 * (1 - av)) * edge
+    return rgba(s, np.repeat(np.clip(.12 + 1.25 * p * np.clip(1.5 * (h - av) / np.maximum(h, .05), 0, 1), 0, 1)[..., None], 3, 2))
 def cracks(seed=5):
     """lava: two pictures in one, cracks bright (1) between dark plates (0)"""
     g = np.random.default_rng(seed); P = np.stack([g.uniform(0, 8, 90), g.uniform(-1.1, 1.1, 90)], 1); X, Y = u * 8 + .12 * (noise(7, 40, 8) - .5), v + .25 * (noise(8, 40, 8) - .5); d = np.sort(np.stack([np.hypot((X - a + 4) % 8 - 4, (Y - b)) for a, b in P]), 0)[:2]; return np.exp(-((d[1] - d[0]) / .075) ** 1.4)
@@ -60,7 +62,10 @@ def smoke(seed): n = roll(noise(seed, 7, 1.6, octaves=5), av * 160); return smoo
 def rgba(shape, rgb=None): a = np.clip(shape, 0, 1); c = np.ones((*a.shape, 3)) if rgb is None else np.clip(rgb, 0, 1); return (np.dstack([c, a]) * 255 + .5).astype("uint8")
 def lava(): c = cracks()[..., None]; heat = (1 - av ** 2)[..., None] * .35; return rgba(ragged(3, .86, .08), (1 - c) * (np.array([.20, .045, .02]) + heat * np.array([.9, .22, .03])) + c * np.array([1, .72, .22]))
 def eclipse(): r = ragged(11, .80, .10, 30); rim = smooth(.18, .0, abs(r * .5 - .25)) ; k = np.exp(-((av - .74) / .07) ** 2)[..., None]; return rgba(r, np.array([.012, .0, .008]) + k * np.array([.95, .05, .03]))
-def shards(seed=21): n = noise(seed, 30, 7, octaves=2); return smooth(.60, .66, n * (1.15 - .35 * av)) * edge
+def diamonds(n=9):
+    """jet of a cutting torch: a soft clear tube with a row of bright shock diamonds, each one a little torn"""
+    m = noise(81, 30, 5); z = abs(((u * n) % 1) * 2 - 1); lobe = smooth(0, .42, .74 * z ** .8 - av + .16 * (m - .5)) ; tube = smooth(.86, .52, av + .10 * (m - .5)); s = np.clip(.50 * tube + .75 * lobe * (.4 + .6 * z), 0, 1) * edge
+    return rgba(s, np.repeat(np.clip(.22 + .30 * tube * m + 1.0 * lobe * z, 0, 1)[..., None], 3, 2))
 Q = 512; qx, qy = np.meshgrid((np.arange(Q) + .5) / Q * 2 - 1, (np.arange(Q) + .5) / Q * 2 - 1); qr, qa = np.hypot(qx, qy), np.arctan2(qy, qx)
 def swirl(arms=3): s = .5 + .5 * np.cos(arms * qa - 7.5 * qr ** .7 * 2.2); n = noise(51, 8, 8, Q, Q); return smooth(.55, .95, s * (.75 + .5 * n)) * smooth(.98, .60, qr) * smooth(.04, .22, qr)
 def crackle(seed=61, n=9):
@@ -73,8 +78,8 @@ def crackle(seed=61, n=9):
     for i in range(n): run(c, c, 6.283 * i / n + g.uniform(-.25, .25), g.uniform(.95, 1.5) * Q, 12)
     L = [np.asarray(q.resize((Q, Q), Image.LANCZOS)) / 255. for q in (S, S.filter(ImageFilter.GaussianBlur(16)))]; return np.clip(L[0] + 1.2 * L[1], 0, 1) * smooth(1, .8, qr)
 def splinter(): return smooth(1, .75, abs(qx) * 2.4 + abs(qy + .25 * qx) * 1.05)
-TEX = {30050: lambda: rgba(ruler()), 30051: lambda: rgba(flames(1)), 30052: lambda: rgba(flames(4)), 30053: lambda: rgba(helix(0)), 30054: lambda: rgba(helix(.5)), 30055: lambda: rgba(arcs(2)), 30056: lambda: rgba(arcs(3, 4, 1, (26, 60), 9)), 30057: lambda: rgba(pulses()),
-       30058: lava, 30059: eclipse, 30060: lambda: rgba(smoke(9)), 30061: lambda: rgba(shards()), 30062: lambda: rgba(ragged(31, .74, .20, 40)), 30063: lambda: rgba(arcs(6, 2, .5)), 30064: lambda: rgba(swirl()), 30065: lambda: rgba(crackle()), 30066: lambda: rgba(crackle(62, 7)), 30067: lambda: rgba(splinter())}
+TEX = {30050: lambda: rgba(ruler()), 30051: lambda: flames(1), 30052: lambda: flames(4), 30053: lambda: rgba(helix(0)), 30054: lambda: rgba(helix(.5)), 30055: lambda: rgba(arcs(2)), 30056: lambda: rgba(arcs(3, 4, 1, (26, 60), 9)), 30057: pulses,
+       30058: lava, 30059: eclipse, 30060: lambda: rgba(smoke(9)), 30061: diamonds, 30062: lambda: rgba(ragged(31, .76, .16, 11)), 30063: lambda: rgba(arcs(6, 2, .5)), 30064: lambda: rgba(swirl()), 30065: lambda: rgba(crackle()), 30066: lambda: rgba(crackle(62, 7)), 30067: lambda: rgba(splinter())}
 def dds(a):
     """RGBA array -> DXT5 DDS with all mips (Pillow writes one level at a time)"""
     im = Image.fromarray(a, "RGBA"); w, h = im.size; body, n, head = b"", 0, None
