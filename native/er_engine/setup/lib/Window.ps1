@@ -59,6 +59,7 @@ function New-LauncherWindow([string]$theme = 'ember') {
     $script:W.ChkShortcut.IsChecked = $sc -ne 'none'
     $script:W.ChkShortcutWindow.IsChecked = $sc -ne 'game'
     foreach ($e in Get-ExtraMods) { [void]$script:W.ModsList.Items.Add($e) }
+    Invoke-CatalogHook 'Add-CatalogPage'
     if ($script:Lang -eq 'pl') { $script:W.LangPl.IsChecked = $true } else { $script:W.LangEn.IsChecked = $true }
     Update-Texts
     return $win
@@ -259,6 +260,7 @@ function Update-View {   # controls <- $State, $Preset
     $w.FoldCount.Text = T 'fold_count' $on $all
     if ($script:Saved -ne (Get-StateText)) { Set-GameLine }
     Update-ModsNote
+    Invoke-CatalogHook 'Update-CatalogPage'
 }
 
 function Set-Page([string]$page) {
@@ -482,9 +484,15 @@ function Show-LauncherWindow([string]$me2Path) {
         if (-not $script:Me2.Ok) { Start-BackgroundWork 'find' }
         Start-BackgroundWork 'game'
     })
-    # Catalogue of graphics mods, when it exists: Add-CatalogPage fills PageCatalog and shows NavCatalog. It can use
-    # Add-ExtraMod <path> to put a mod on the list, $State for the current choice, T / Get-Local for texts.
-    $page = Join-Path $SetupDir 'lib\CatalogPage.ps1'
-    if (Test-Path -LiteralPath $page) { . $page; Add-CatalogPage }
     [void]$win.ShowDialog()
 }
+
+# Place for the catalogue of graphics mods. A file lib\CatalogPage.ps1 may define
+#   Add-CatalogPage     called once when the window is built: fill $script:W.PageCatalog, set the text of $script:W.NavCatalog
+#                       and make it visible,
+#   Update-CatalogPage  called after every change of the language or of the choice (optional).
+# They can use Add-ExtraMod <path> (puts a mod folder or DLL on the list of other mods), $script:State (option -> on / off),
+# $script:Preset, New-Text, Get-Brush, T and Get-Local. Without that file the page stays hidden.
+$catalogPage = Join-Path $SetupDir 'lib\CatalogPage.ps1'
+if (Test-Path -LiteralPath $catalogPage) { . $catalogPage }
+function Invoke-CatalogHook([string]$name) { if (Get-Command $name -CommandType Function -ErrorAction SilentlyContinue) { & $name } }
