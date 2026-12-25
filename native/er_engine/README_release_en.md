@@ -68,7 +68,7 @@ Test version (pre-release). Many boss changes; the author checked them in short 
 - **Jumping sideways while locked on:** the character faces the target and no longer turns its back to it.
 
 **On and off**
-- **An additional bonfire before Bed of Chaos** (Lost Izalith) — `Setup.bat`, tab "Rozgrywka". On by default, also in the variant Easy.
+- **An additional bonfire before Bed of Chaos** (Lost Izalith, the small tower before the bridge to the boss) — `Setup.bat`, tab "Rozgrywka". On by default, also in the variant Easy.
 
 ### Possible bugs in 0.6.0
 - **Demon Prince:** the strength of his attacks is only a rough choice. Two meteors right after each other may hit in spite of one roll.

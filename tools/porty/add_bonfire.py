@@ -4,17 +4,20 @@
 
 A DS1 bonfire is four entries: object o0200 (entity E), character c1000 (E - 1000, carries the menu through its TalkID), spawn point event +
 region (E + 1000) and the map script's RegisterBonfire 2009[3](flag, E, distance, angle, kindle level). The talk files of all bonfires are
-identical, so the copy may use a spare talk id of the map, or share the one of its source when the map has none (izalith)."""
-import argparse, struct, sys
+identical; the copy uses a spare talk id of the map, or a new file added to the map's talk binder when there is none (izalith)."""
+import argparse, ntpath, struct, sys
 from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from porty_common import load_soulsformats  # noqa: E402
-from sfbridge import net_bytes, read_file  # noqa: E402
+from sfbridge import net_bytes, read_binder, read_file  # noqa: E402
+
+GAME = Path(r"F:/SteamLibrary/steamapps/common/DARK SOULS REMASTERED")
 
 SPOTS = {
-    # Lost Izalith, the platform in front of the bridge that ends at the fog of Bed of Chaos (floor: probe_teren.py / probe_kolizja_pod.py)
-    "izalith": dict(map="m14_01_00_00", src=1411960, new=1411965, flag=11410952, talk=141000, pos=(442.3, -355.0, 324.6), spawn=(441.2, -355.0, 325.6),
-                    yaw=132.0, collision="h0037B1"),
+    # Lost Izalith, inside the small tower on the way to Bed of Chaos, 45 m before the fog (floor: probe_teren.py). The platform in front of
+    # the bridge itself does not work: the Daughter of Chaos stands there and burns everything around her.
+    "izalith": dict(map="m14_01_00_00", src=1411960, new=1411965, flag=11410952, talk=141005, pos=(421.4, -359.1, 359.6), spawn=(421.4, -359.1, 358.1),
+                    yaw=180.0, collision="h1036B1"),
 }
 
 
@@ -41,6 +44,11 @@ def main():
     p = next(x for x in M.Events.SpawnPoints if int(x.EntityID) == src + 1000); r = next(q for q in M.Regions.Regions if str(q.Name) == str(p.SpawnPointName)).DeepCopy()
     r.Name = f"bonfire spawn {new}"; r.Position = Vector3(*s["spawn"]); r.Rotation = Vector3(0.0, s["yaw"], 0.0); M.Regions.Regions.Add(r)
     n = p.DeepCopy(); n.Name = f"bonfire {new}"; n.EntityID = new + 1000; n.SpawnPointName = r.Name; n.EventID = max(int(x.EventID) for x in M.Events.GetEntries()) + 1; M.Events.SpawnPoints.Add(n)
+    # talk file: every bonfire needs its own (two sharing one TalkID: the second gets no prompt, tested 2026-12-25)
+    rel = f"script/talk/{s['map']}.talkesdbnd.dcx"; B = read_binder(sf.BND3, str(GAME / rel)); name = lambda f: ntpath.basename(str(f.Name)).lower(); L = list(B.Files)
+    if f"t{s['talk']}.esd" not in [name(f) for f in L]:
+        own = next(int(x.TalkID) for x in M.Parts.Enemies if int(x.EntityID) == src - 1000); f0 = next(f for f in L if name(f) == f"t{own}.esd")
+        n = type(f0)(f0.Flags, max(int(f.ID) for f in L) + 1, str(f0.Name).replace(str(own), str(s["talk"])), f0.Bytes); B.Files.Add(n); o = a.out / rel; o.parent.mkdir(parents=True, exist_ok=True); B.Write(str(o)); print("talk", n.Name, n.ID)
     done = 0
     for e in E.Events:
         for k, i in enumerate(list(e.Instructions)):

@@ -466,7 +466,7 @@ for ($i = 0; $i -lt $originals.Count; $i++) {
 $chkWallClip = New-Ctl CheckBox 14 302 620 22 'Przenikanie przez ściany na początku skoku (skipy: drzwi, mgła bossa)'
 $tip.SetToolTip($chkWallClip, 'Skok zaczęty tuż przy ścianie przechodzi przez nią (także przez zamknięte drzwi i mgłę bossa). Wyłączone: kolizja jak w grze.')
 $chkBonfire = New-Ctl CheckBox 14 328 620 22 'Dodatkowe ognisko przed Bed of Chaos (Lost Izalith)'
-$tip.SetToolTip($chkBonfire, 'Nowe ognisko na placu przed mostem do mgły bossa. Wyłączone: ogniska jak w grze.')
+$tip.SetToolTip($chkBonfire, 'Nowe ognisko w małej wieży, ok. 45 m przed mgłą bossa. Wyłączone: ogniska jak w grze.')
 $chkUpdate = New-Ctl CheckBox 14 354 400 22 'Sprawdzaj aktualizacje moda przy uruchomieniu gry'
 $btnIni = New-Ctl Button 430 352 214 28 'Otwórz plik ustawień (er_engine.ini)'
 $lblGameNote = New-Ctl Label 14 384 630 20 'Zmiany zapisujesz przyciskiem „Zapisz i utwórz launcher”. Działają od następnego uruchomienia gry.'
