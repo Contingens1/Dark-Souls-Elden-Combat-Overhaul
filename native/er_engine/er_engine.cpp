@@ -873,7 +873,11 @@ static int JumpDirStart() {
     // 100-119 deg and every such jump took the back clip with the body turned 61-80 deg away from the target.
     float push = 0.f;
     g_jumpDir = JumpDirection(g_omniLastStickYaw - facing, 100.f);
-    if (g_jumpDir == 1 && LockedStickYawRaw(&push)) g_jumpDir = JumpDirection(push - facing, 100.f);
+    if (g_jumpDir == 1) {
+        // released just before the jump: the last direction minus the camera's lag, sampled while it was still held
+        if (!LockedStickYawRaw(&push)) push = WrapPi(g_omniLastStickYaw - g_stickFrameOff);
+        g_jumpDir = JumpDirection(push - facing, 100.f);
+    }
     g_jumpDirYaw = WrapPi(g_omniLastStickYaw - JumpDirAngle(g_jumpDir));
     g_jumpDirClk = 0.f;
     g_jumpDirHold = true;
