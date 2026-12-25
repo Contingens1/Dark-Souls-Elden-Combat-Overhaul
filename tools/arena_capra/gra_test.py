@@ -60,11 +60,20 @@ def sample(g, C, t0):
 
 
 HEAD = ["t", "u", "h", "w", "hp", "anim", "cam_u", "cam_h", "cam_w", "cam_dist"]
-SPOTS = [("a_wejscie", 0, 1.2, 0, 1, 4), ("b_od_bossa", .8, 18.5, 0, -1, 4), ("c_srodek_prawo", .5, 9, 1, .15, 4), ("d_srodek_lewo", 1.5, 10, -1, .1, 4), ("e_polnoc", 1, 12, 0, 1, 4), ("f_srodek_ukos", 0, 5, .5, .8, 14)]
+SPOTS = [("a_wejscie", 0, 1.2, 0, 1, 4), ("b_od_bossa", .8, 18.5, 0, -1, 4), ("c_srodek_prawo", .5, 9, 1, .15, 4), ("d_srodek_lewo", 1.5, 10, -1, .1, 4), ("e_polnoc", 1, 12, 0, 1, 4), ("f_srodek_ukos", 0, 5, .5, .8, 14),
+         ("g_schody", 3.2, 9.6, -1, .75, 2), ("h_podest", -1.9, 20.1, .75, -1, 24, 5.6), ("i_poludnie", 5.2, 9.0, .1, -1, 4), ("j_arkada", 5.0, 13.0, .15, 1, 2)]   # stairs from below, view from the landing, south and north wall
+
+
+def in_view(top):
+    """The game window with its picture at the corner of the screen and (top) above the task bar, so that a screenshot shows all of it; top=False gives the task bar back."""
+    h = d.window(); x, y = d.rect(h)[:2]; r = d.W.RECT(); d.u.GetWindowRect(h, d.ctypes.byref(r)); d.u.SetWindowPos(h, d.ctypes.c_void_p(-1 if top else -2), r.left - x, r.top - y, 0, 0, 1)
 
 
 def foto(g, pre):
-    for n, u, w, du, dw, pi in SPOTS: g.go(u, w, du, dw); d.main("sleep 700"); e = g.aim(du, dw, pi); time.sleep(.4); d.shot(d.window(), f"{pre}_{n}.jpg", 1280); print(n, "aim error", [round(x) for x in e], "cam dist", sample(g, [], 0)[9], flush=True)
+    in_view(True)
+
+    for n, u, w, du, dw, pi, *h in SPOTS: g.go(u, w, du, dw, *(h or [.15])); d.main("sleep 700"); e = g.aim(du, dw, pi); time.sleep(.4); d.shot(d.window(), f"{pre}_{n}.jpg", 1280); print(n, "aim error", [round(x) for x in e], "cam dist", sample(g, [], 0)[9], flush=True)
+    in_view(False)
 
 
 def mgla(g, n, out, secs):

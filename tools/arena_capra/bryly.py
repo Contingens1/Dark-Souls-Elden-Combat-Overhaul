@@ -94,6 +94,61 @@ class Piece:
         if fl > 0: t = [[0, 2, 1], [0, 3, 2]]
         self.v[k] = np.concatenate([self.v[k], v]); self.p[k] = np.concatenate([self.p[k], p]); self.t[k] = np.concatenate([self.t[k], n + np.array(t)]); self.c[k] = np.concatenate([self.c[k], np.full(2, self.c[k].max(initial=0) + 1)])
 
+    def new_mesh(self, src, light=None):
+        """A copy of an existing mesh (of this or another piece) without triangles at the end of this piece; light = path of the light map it should use from now on. Its vertices hang on one bone of this piece."""
+        import copy
+        m = copy.deepcopy(src); b = int(self.f.meshes[0].default_bone_index); m.default_bone_index = b
+        if len(m.bone_indices): m.bone_indices = np.array([b], dtype=np.asarray(m.bone_indices).dtype)
+        m.is_dynamic = False
+        for x in m.material.textures:
+            if light and "ightmap" in str(x.texture_type): x.path = light
+        v = src.vertices[:1].copy(); v["bone_indices"] = 0; self.f.meshes.append(m); self.v.append(v[:0]); self.proto = getattr(self, "proto", {}); self.proto[len(self.v) - 1] = v; self.p.append(np.zeros((0, 3))); self.t.append(np.zeros((0, 3), int)); self.c.append(np.zeros(0, int)); return len(self.v) - 1
+
+    def take(self, Q, sel, f, turn=np.eye(3), light=None, group="", mirror=False):
+        """Copies connected parts of another piece Q (or of this one) into meshes of their own: f moves the points (arena axes), turn = the same rotation for directions. One new mesh per source mesh, `light` and `group`.
+        Returns {source mesh: new mesh}."""
+        self.taken = getattr(self, "taken", {}); out = {}; turn = np.asarray(turn, float)
+        for k in sorted({k for k, _ in sel}):
+            key = (Q.src, k, light, group)
+            if key not in self.taken: self.taken[key] = self.new_mesh(Q.f.meshes[k], light)
+            n = out[k] = self.taken[key]; m, mq = self.f.meshes[n], Q.f.meshes[k]; t = Q.t[k][np.isin(Q.c[k], [g for a, g in sel if a == k])]; i, j = np.unique(t, return_inverse=True); v = Q.v[k][i].copy(); src = Q.v[k][i]; v["bone_indices"] = 0; o = len(self.v[n])
+            for d in ("normal", "tangent_0"):
+                if d in v.dtype.names: v[d][:, :3] = self._l(v, m, Q._w(src, mq, src[d][:, :3], False) @ RA.T @ turn.T @ RA, False)
+            t = j.reshape(-1, 3); self.v[n] = np.concatenate([self.v[n], v]); self.p[n] = np.concatenate([self.p[n], f(Q.p[k][i].copy())]); self.t[n] = np.concatenate([self.t[n], o + (t[:, ::-1] if mirror else t)]); _, g = np.unique(Q.c[k][np.isin(Q.c[k], [g for a, g in sel if a == k])], return_inverse=True); self.c[n] = np.concatenate([self.c[n], g + self.c[n].max(initial=-1) + 1])
+        return out
+
+    def add(self, k, p, normal, eu, uv0, t, color=None, uv1=None):
+        """New triangles t over points p (arena axes) in mesh k: normals and the direction eu of growing u (both arena axes, one or one per point), uv, colour; turned so that they are seen from the side of the normal."""
+        p = np.asarray(p, float); n = len(p); proto = self.proto[k] if k in getattr(self, "proto", {}) else self.v[k][:1]; v = np.repeat(proto, n).copy(); m = self.f.meshes[k]; N = np.broadcast_to(np.asarray(normal, float), (n, 3)); E = np.broadcast_to(np.asarray(eu, float), (n, 3)); t = np.asarray(t, int).copy()
+        v["uv_0"] = uv0; v["color_0"][:, :3] = 1
+        if uv1 is not None: v["uv_1"] = uv1
+        if color is not None: c = np.asarray(color, float); v["color_0"][:, :c.shape[1]] = c
+        v["normal"][:, :3] = self._l(v, m, N @ RA, False); v["tangent_0"][:, :3] = self._l(v, m, E @ RA, False); w = (np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]) * N[t[:, 0]]).sum(1) > 0; t[w] = t[w][:, ::-1]
+        o = len(self.v[k]); self.v[k] = np.concatenate([self.v[k], v]); self.p[k] = np.concatenate([self.p[k], p]); self.t[k] = np.concatenate([self.t[k], t + o]); self.c[k] = np.concatenate([self.c[k], np.full(len(t), self.c[k].max(initial=-1) + 1)])
+
+    def split(self, k, longest, which=None):
+        """Cuts the triangles of mesh k until no edge is longer than longest(midpoints n x 3) -> metres (array): vertex colours need vertices. The rule looks at the edge alone, so neighbours stay joined. which = mask."""
+        while True:
+            t = self.t[k]; on = np.ones(len(t), bool) if which is None else which; e = [(0, 1), (1, 2), (2, 0)]; p = self.p[k]; M = np.zeros((len(t), 3), bool)
+            for a, (i, j) in enumerate(e): A, B = p[t[:, i]], p[t[:, j]]; M[:, a] = on & (np.linalg.norm(A - B, axis=1) > longest((A + B) / 2) + 1e-6)
+            if not M.any(): return
+            E = np.sort(np.concatenate([t[M[:, a]][:, list(e[a])] for a in range(3)]), axis=1); U = np.unique(E, axis=0); o = len(p); mid = {tuple(x): o + i for i, x in enumerate(U.tolist())}; a, b = self.v[k][U[:, 0]], self.v[k][U[:, 1]]; v = a.copy()
+            for n in v.dtype.names:
+                if v[n].dtype.kind == "f": v[n] = (a[n] + b[n]) / 2
+            for n in ("normal", "tangent_0"): v[n][:, :3] /= np.maximum(np.linalg.norm(v[n][:, :3], axis=1, keepdims=True), 1e-6)
+            self.v[k] = np.concatenate([self.v[k], v]); self.p[k] = np.concatenate([p, (p[U[:, 0]] + p[U[:, 1]]) / 2]); T, C, O = [t[~M.any(1)]], [self.c[k][~M.any(1)]], [on[~M.any(1)]]; new = []; nc = []
+            for r in np.nonzero(M.any(1))[0]:
+                q = t[r].tolist(); m = [mid[tuple(sorted((q[i], q[j])))] if M[r, a] else None for a, (i, j) in enumerate(e)]; c = sum(x is not None for x in m)
+                if c == 3: z = [(q[0], m[0], m[2]), (m[0], q[1], m[1]), (m[2], m[1], q[2]), (m[0], m[1], m[2])]
+                elif c == 1: s = next(i for i in range(3) if m[i] is not None); A, B, D = q[s], q[(s + 1) % 3], q[(s + 2) % 3]; z = [(A, m[s], D), (m[s], B, D)]
+                else: s = next(i for i in range(3) if m[i] is None); A, B, D = q[s], q[(s + 1) % 3], q[(s + 2) % 3]; x, y = m[(s + 1) % 3], m[(s + 2) % 3]; z = [(D, y, x), (A, B, x), (A, x, y)]
+                new += z; nc += [self.c[k][r]] * len(z)
+            self.t[k] = np.concatenate([T[0], np.array(new)]); self.c[k] = np.concatenate([C[0], np.array(nc)]); which = None if which is None else np.concatenate([O[0], np.ones(len(new), bool)])
+
+    def drop_out(self, k, keep):
+        """Keeps the triangles of mesh k whose centre fulfils keep(centres)."""
+        s = keep(self.p[k][self.t[k]].mean(1)); self.t[k], self.c[k] = self.t[k][s], self.c[k][s]
+
     def save(self, path):
         from soulstruct.flver.face_set import FaceSet
         lo, hi = np.full(3, 1e9), np.full(3, -1e9)
