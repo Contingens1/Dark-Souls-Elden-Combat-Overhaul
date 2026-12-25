@@ -228,6 +228,8 @@ def main() -> int:
         got = loaded(pkg, d / f"{BASE}.toml", custom)
         text = [(d / f"{BASE}{s}.toml").read_text("utf-8").splitlines() for s in ("", "_logs")]
         check(text[0][2:] == [l.replace("er_engine_diag.dll", "er_engine.dll") for l in text[1][2:]], f"{n}: the two configs differ")
+        names = [m["name"] for m in tomllib.loads("\n".join(text[0]))["extension"]["mod_loader"]["mods"]]
+        check(len(set(names)) == len(names), f"{n}: two folders with the same name in the config")
         # files
         for o in content:
             pat = re.compile(OPTIONS[o][0])

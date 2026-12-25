@@ -317,7 +317,7 @@ function Get-ActiveFolders($states) {
     }
     if ($ready) { & $add 'params' $ready '' $null } else { & $add 'params' 'custom/params' '' $off }
     foreach ($l in $script:Layers.layers) {
-        if (Test-Condition $l $states) { & $add (Split-Path -Leaf ([string]$l.path)).TrimStart('_') ([string]$l.path) ([string]$l.note) $null }
+        if (Test-Condition $l $states) { & $add (([string]$l.path) -replace '^files/bosses/_?' -replace '/', '_') ([string]$l.path) ([string]$l.note) $null }
     }
     & $add 'movement' 'files/movement' '' $null
     return $r.ToArray()
