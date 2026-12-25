@@ -23,7 +23,7 @@
     "dragonslayer": {"files": ["chr/c3160.*", "sound/frpg_c3160.*", "remo/scn100198.*"]},
     "firesage":     {"files": ["chr/c3910.*", "remo/scn140199.*"]},
     "demon_prince": {"optional": true, "files": ["chr/c5020.*", "sound/frpg_c5020.*", "map/m14_01_00_00/*"]},
-    "bonfire_izalith": {"optional": true, "rows": false}
+    "bonfire_izalith": {"optional": true, "rows": false, "files": ["script/talk/m14_01_00_00.talkesdbnd.dcx"]}
   },
   "shared_files": {
     "effects": {"files": ["sfx/FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"],

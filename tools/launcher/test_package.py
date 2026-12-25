@@ -57,7 +57,7 @@ OPTIONS = {
     "dragonslayer": (r"c3160\.|remo/scn100198", {}),
     "firesage": (r"c3910\.|remo/scn140199", {}),
     "demon_prince": (r"c5020\.|^map/m14_01_00_00/", {}),
-    "bonfire_izalith": (r"$^", {}),
+    "bonfire_izalith": (r"^script/talk/m14_01", {}),
 }
 NO_ROWS = {"capra_arena", "bonfire_izalith"}   # need nothing in the GameParam
 # Files of several options: entries that belong to each (names; for events the ID, or a number in a line of the start event).
