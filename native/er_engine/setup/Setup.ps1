@@ -245,6 +245,20 @@ function Get-BocBonfire { return (Get-IniValue 'Launcher' 'BedOfChaosBonfire' '1
 # jump (files/player/<variant>), the GameParam (files/params/<variant>: ER or the game's lock-on camera, with or
 # without the boss rows; the strong jump attack has rows of its own in every one), the boss module, the movement module, other mods
 # last (this mod wins where both change the same file).
+# Mod Engine 2 reads paths through the Windows code page. A folder with other letters in its path (a Polish name on an English
+# Windows) means a game without the mod (the config is not opened) or no game at all (Mod Engine 2 itself lies there), both
+# without a message. So the launchers and configs name such a path by its 8.3 name, which is plain ASCII. The .bat files take it
+# from "%%~dpsI" of a FILE: "%%~sI" of a folder ends in garbage when the short name is longer than the real one (cmd.exe bug).
+# Here cmd.exe is asked too, because GetShortPathName leaves a short folder name with such a letter as it is.
+function Get-PlainPath([string]$path) {
+    if ($path -notmatch '[^\x20-\x7E]') { return $path }
+    $isDir = Test-Path -LiteralPath $path -PathType Container
+    $env:ER_LONG_PATH = if ($isDir) { $path.TrimEnd('\') + '\x' } else { $path }
+    $short = [string](& cmd.exe /d /v:off /s /c 'for %I in ("%ER_LONG_PATH%") do @echo %~dpsI')
+    if (-not $short -or $short -match '[^\x20-\x7E]') { return $path }   # a drive without 8.3 names
+    if ($isDir) { return $short.TrimEnd('\') } else { return $short + [IO.Path]::GetFileName($path) }
+}
+
 function Write-Tomls {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     $preset = Get-Preset
@@ -265,10 +279,10 @@ function Write-Tomls {
     $n = 0
     foreach ($e in $extra) {
         if ($e -like '*.dll') {
-            if (Test-Path -LiteralPath $e -PathType Leaf) { $dlls.Add("    $(ConvertTo-TomlString $e),") }
+            if (Test-Path -LiteralPath $e -PathType Leaf) { $dlls.Add("    $(ConvertTo-TomlString (Get-PlainPath $e)),") }
         } elseif (Test-Path -LiteralPath $e -PathType Container) {
             $n++
-            $mods.Add("    { enabled = true, name = `"extra_$n`", path = $(ConvertTo-TomlString $e) },")
+            $mods.Add("    { enabled = true, name = `"extra_$n`", path = $(ConvertTo-TomlString (Get-PlainPath $e)) },")
         }
     }
     foreach ($v in @(@($TomlPath, 'bin/er_engine.dll', ''), @($LogsTomlPath, 'bin/er_engine_diag.dll', ' with the bug-report log (F8)'))) {
@@ -341,7 +355,8 @@ if not exist "%MODENGINE2%\$LauncherExe" (
 )
 rem Update check (GitHub). Switch off: bin\er_engine.ini, [Update] CheckForUpdates=0.
 if exist "%~dp0setup\Update.ps1" powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup\Update.ps1"
-"%MODENGINE2%\$LauncherExe" -t dsr -c "%~dp0$FileBase.toml"
+rem Short (8.3) names: Mod Engine 2 cannot read a path with letters from outside the Windows code page.
+for %%I in ("%MODENGINE2%\$LauncherExe") do "%%~dpsI$LauncherExe" -t dsr -c "%~dps0$FileBase.toml"
 "@
     [IO.File]::WriteAllText($BatPath, $bat.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8NoBom)
     [IO.File]::WriteAllText($RememberPath, $me2Dir, $utf8NoBom)

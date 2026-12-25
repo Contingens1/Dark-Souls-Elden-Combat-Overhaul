@@ -16,6 +16,15 @@ $coopConfig = Join-Path $package "ER-Inspired_DSR_Remake_coop$suffix.toml"
 $me2PathFile = Join-Path $package 'setup\modengine2_path.txt'
 $scPathFile = Join-Path $package 'seamless_coop_path.txt'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
+# Mod Engine 2 cannot read a path with letters from outside the Windows code page: such a path goes by its 8.3 name (as in setup\lib\Core.ps1).
+function Get-PlainPath([string] $path) {
+    if ($path -notmatch '[^\x20-\x7E]') { return $path }
+    $isDir = Test-Path -LiteralPath $path -PathType Container
+    $env:ER_LONG_PATH = if ($isDir) { $path.TrimEnd('\') + '\x' } else { $path }
+    $short = [string](& cmd.exe /d /v:off /s /c 'for %I in ("%ER_LONG_PATH%") do @echo %~dpsI')
+    if (-not $short -or $short -match '[^\x20-\x7E]') { return $path }   # a drive without 8.3 names
+    if ($isDir) { return $short.TrimEnd('\') } else { return $short + [IO.Path]::GetFileName($path) }
+}
 
 try {
     if (-not (Test-Path -LiteralPath $baseConfig -PathType Leaf) -or
@@ -72,7 +81,7 @@ try {
     }
 
     # Forward slashes are valid in Windows paths and avoid TOML backslash escaping.
-    $dllPath = $scDll.Replace('\', '/')
+    $dllPath = (Get-PlainPath $scDll).Replace('\', '/')
     $newline = $dllList[0].Groups[1].Value
     $coopText = $baseText.Insert($entries.Index, "    `"$dllPath`",$newline")
     [IO.File]::WriteAllText($coopConfig, $coopText, $utf8)
@@ -89,7 +98,7 @@ try {
     # Match the setup verified in S1. ME2 resolves release mod paths from the TOML's own directory.
     Push-Location -LiteralPath $scRoot
     try {
-        & $launcher -t dsr -c $coopConfig
+        & (Get-PlainPath $launcher) -t dsr -c (Get-PlainPath $coopConfig)
         $launcherExit = $LASTEXITCODE
     } finally {
         Pop-Location
