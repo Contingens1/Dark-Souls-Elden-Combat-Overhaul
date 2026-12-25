@@ -1,5 +1,5 @@
 #pragma once
-// Tempo of some base-game bosses ([Bosses] BossTempo, off by default until the player accepts it): their animations run faster,
+// Tempo of some base-game bosses ([Bosses] BossTempo, on with the boss module: the player's decision of 2026-12-25): their animations run faster,
 // so moves, hit windows and root motion speed up together (enemies::WriteAnimSpeed); projectiles keep real time.
 // Developer builds also read the environment variable ER_ENEMY_TEMPO = "thinkId=tempo;thinkId=tempo", set by the launcher of a
 // test pack; it replaces the table below. Included inside er_engine.cpp after enemy_walk.h.
