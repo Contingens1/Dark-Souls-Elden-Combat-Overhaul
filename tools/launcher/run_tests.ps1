@@ -1,4 +1,4 @@
-# All tests of a finished package, side by side: test_installer.ps1 (three parts) and test_package.py (two halves).
+# All tests of a finished package, side by side: test_installer.ps1 (three parts), test_package.py (two halves) and test_dll.py.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher\run_tests.ps1 -Zip <package.zip> [-PrevZip <0.5.12.zip>] -ModEngine2 <folder> -SfDir <SoulsFormats folder>
 param([string]$Zip, [string]$PrevZip = '', [string]$ModEngine2, [string]$SfDir)
 $ErrorActionPreference = 'Stop'
@@ -17,6 +17,7 @@ try {
     $ps = "-NoProfile -ExecutionPolicy Bypass -File `"$here\test_installer.ps1`" -Zip `"$Zip`" -ModEngine2 `"$ModEngine2`""
     & $start 'window' 'powershell' "$ps -Part window"
     & $start 'update' 'powershell' "$ps -Part update"
+    & $start 'dll' 'python' "-B `"$here\test_dll.py`" --pkg `"$new`" --work `"$work\w0`""
     $py = "-B `"$here\test_package.py`" --pkg `"$new`" --sf-dir `"$SfDir`""
     & $start 'choices' 'python' "$py --work `"$work\w1`" --only `"^(?!old_)`""
     # the older package with one folder of all bosses is the reference for Normal and Easy

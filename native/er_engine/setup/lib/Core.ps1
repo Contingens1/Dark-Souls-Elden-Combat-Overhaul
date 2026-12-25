@@ -216,6 +216,15 @@ function Get-ExtraMods {   # [Launcher] ExtraMods: other mods (folders and DLLs,
 }
 
 # --- Package check -----------------------------------------------------------------------------------
+# The DLL reads its ini through the Windows code page (ansi_path.h): with other letters in the path it uses the 8.3 name of the
+# folder, and a drive without 8.3 names leaves it without its settings.
+function Test-ReadablePath([string]$path) {
+    $e = [Text.Encoding]::Default
+    if ($e.GetString($e.GetBytes($path)) -ceq $path) { return $true }
+    try { $short = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($path).ShortPath } catch { return $false }
+    return $e.GetString($e.GetBytes($short)) -ceq $short
+}
+
 function Test-Package {
     $need = @('bin\er_engine.dll', 'bin\er_engine.ini', "files\movement\chr\c0000.anibnd.dcx", 'files\movement\chr\c0000.esd.dcx',
               'files\player\estus\chr\c0000.esd.dcx', 'files\player\jump\chr\c0000.esd.dcx', 'files\player\estus_jump\chr\c0000.esd.dcx', $script:Layers.params.switches)

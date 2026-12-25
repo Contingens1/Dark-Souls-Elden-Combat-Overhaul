@@ -49,6 +49,7 @@ function New-LauncherWindow([string]$theme = 'ember') {
     $win.MinHeight = [Math]::Min($win.MinHeight, $win.Height)
     $win.MinWidth = [Math]::Min($win.MinWidth, $win.Width)
 
+    $script:PathReadable = Test-ReadablePath $PackageDir
     $script:Preset = Get-PresetId
     $script:State = Get-OptionStates
     $script:Saved = Get-StateText
@@ -296,6 +297,7 @@ function Update-GameLine {
     $w = $script:W
     $w.LineGame.Foreground = Get-Brush 'Muted'
     if ($script:PkgError) { $w.LineGame.Text = $script:PkgError; $w.LineGame.Foreground = Get-Brush 'Bad'; $w.DotGame.Fill = Get-Brush 'Bad'; return }
+    if (-not $script:PathReadable) { $w.LineGame.Text = T 'pkg_letters'; $w.LineGame.Foreground = Get-Brush 'Warn'; $w.DotGame.Fill = Get-Brush 'Warn'; return }
     if (-not $script:Game) { $w.LineGame.Text = T 'game_checking'; return }
     $w.LineGame.Text = (T "game_$($script:Game)") + ' ' + (T 'offline')
     $w.DotGame.Fill = Get-Brush $(switch ($script:Game) { 'ok' { 'Good' } 'other' { 'Warn' } default { 'Muted' } })
