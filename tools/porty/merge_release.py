@@ -52,7 +52,7 @@ def main():
         j.result()
     layers = [ka, dp, ar, M / "kaiden_proba/files", M / "wszystko_proba/files", M / "capra_proba/files", M / "gaping_proba/files", M / "bossy_proba/files", M / "grafika_proba/files", porty,
               B / "files_c4100_v2", B / "files_c2240_omen", B / "files_c5260_ai", B / "files_c5200_night", B / "files_c5370_p2"]
-    skip = {MSB.format("m14_01_00_00"), EV.format("m14_01_00_00")}   # kaiden_proba holds them with the optional bonfire
+    skip = {MSB.format("m14_01_00_00"), EV.format("m14_01_00_00"), "script/talk/m14_01_00_00.talkesdbnd.dcx"}   # kaiden_proba holds them with the optional bonfire
     src = {}
     for L in layers:
         assert L.is_dir(), L
