@@ -2,8 +2,9 @@
 
   za_graczem OUT.csv [HOLD_S]   the player stands on the landing, half way up and on the floor in turn (kept alive): path, clip and turning of boss and dogs, where they stand still
   z_dolu OUT.csv "u,h,w;..." HOLD_S [bez_psow | psy_na_schodach]   the player stays on the landing, the boss starts from the given places: time to the player and where he stops
-  plunge PREFIX                 the player falls from the landing onto the frozen boss with an attack: damage and picture"""
-import csv, math, sys, time
+  bron [ID]    weapon in the right hand of the test character, ID = change it (201000 Longsword): the whip of the test save has no plunging attack
+  plunge PREFIX [PLACE:MOVE:MS ...]                 the player falls from the landing onto the frozen boss with an attack: damage and picture"""
+import csv, math, struct, sys, time
 import numpy as np
 from gra_test import T, loc, wor, d, front
 SPOTS = [("podest", -2.25, 5.6, 20.2), ("polowa", -2.3, 3.0, 15.2), ("dol", 4.0, .1, 8.0), ("podest2", -.9, 5.6, 20.2), ("dol2", 6.0, .1, 14.0)]
@@ -43,27 +44,44 @@ def za_graczem(g, out, hold=14.0, spots=SPOTS):
     with open(out, "w", newline="") as f: W = csv.writer(f); W.writerow(["place", "t", "u", "h", "w", *(f"{n}_{k}" for n, _ in C for k in ("u", "h", "w", "yaw", "anim"))]); W.writerows(rows)
 
 
-DROPS = [("podest", (-.78, 5.6, 20.0), (-.2, 17.2)), ("nad_brama", (1.2, 5.2, 20.2), (1.2, 17.4))]   # the boss stands where a player who runs off the edge comes down
+DROPS = {"podest": ((.12, 5.6, 20.1), (.7, 17.0)), "nad_brama": ((1.2, 5.2, 20.2), (1.2, 17.4))}   # start, and the place where a player who runs off the edge comes down: the boss stands there
+MOVES = {"R1": ("LMB",), "R2": ("SHIFT", "LMB"), "skok": ("LMB",), "ziemia": ("LMB",)}   # skok = a jump over the edge first, ziemia = the same attack on the ground, for comparison
 
 
-def plunge(g, pre, delays=(120, 350)):
-    """From the landing and from the ledge above the gate: walk over the edge onto the boss (AI frozen first with zamroz_ai.py) and tap the light attack in the air (every 0.18 s from the given moment, the game takes it only in a part of the fall): his HP before and after, the clip, a picture of the hit."""
-    from gra_test import in_view, R
-    C = dict(g.cast()); b, p = C["boss"], g.player(); [g.set_hp(C[n], 0) for n in C if n != "boss"]; in_view(True); rows = []
-    for name, (u, h, w), (bu, bw) in DROPS:
-        for dl in delays:
-            x, y, z = wor((bu, .05, bw)); g.warp(b, x, y, z, 0); g.set_hp(p, g.hp(p)[1]); g.go(u, w, bu - u, bw - w, h); g.aim(bu - u, bw - w, 35); time.sleep(.6); h0 = g.hp(b)[0]; d.key("W", False); t0 = time.time(); top = loc(g.pos(p))[1]; fall = att = shot = None; clips = []
-            try:
-                while time.time() - t0 < 4.5:
-                    front(); q = loc(g.pos(p)); t = time.time(); a = g.anim(p)
-                    if a not in clips: clips.append(a)
-                    if fall is None and q[1] < top - .25: fall = t
-                    if fall: d.key("W", True)
-                    if fall and t - (att or fall) > (.18 if att else dl / 1000) and q[1] > .4: d.key("LMB", False); time.sleep(.05); d.key("LMB", True); att = t
-                    if g.hp(b)[0] < h0 and shot is None: d.shot(d.window(), f"{pre}_{name}_{dl}.jpg", 1280); shot = t
-                    time.sleep(.008)
-            finally: d.key("W", True)
-            print(f"{name}, attack {dl} ms after leaving the edge: boss HP {h0} -> {g.hp(b)[0]}, hit {shot and round(shot - fall, 2)} s after the edge, player lands at {loc(g.pos(p)).round(1)}, HP {g.hp(p)}, clips {clips}", flush=True); g.set_hp(b, g.hp(b)[1])
+def bron(g, new=None):
+    """Weapon ID in the right-hand slot in use (slot 2 on the test save), new = the ID to put there. Test saves only; put the old one back afterwards."""
+    a = g.q(g.player() + 0x578); v = [g.i(a + 0x40 + 8 * k) for k in range(7)]; assert all(x and 1 <= x <= 99 for x in v), v; old = g.i(a + 0x330); print("vit att end str dex int fai", v, "right hand", g.i(a + 0x328), old, end=" ")
+    if new: g.wr(a + 0x330, struct.pack("<i", new))
+    print("->", g.i(a + 0x330), flush=True); return old
+
+
+def press(keys):
+    for k in keys: d.key(k, False); time.sleep(.02)
+    time.sleep(.05); [d.key(k, True) for k in reversed(keys)]
+
+
+def plunge(g, pre, cases=("podest:R1:200", "podest:R1:450", "podest:R2:250", "podest:skok:350", "nad_brama:R1:200", "nad_brama:R2:250", "podest:ziemia:0")):
+    """Case PLACE:MOVE:MS. From the landing or the ledge above the gate over the edge onto the boss (AI frozen first with zamroz_ai.py), the attack is pressed MS after leaving the ground: his HP before and after, the clips, a picture of the hit."""
+    from gra_test import in_view
+    C = dict(g.cast()); b, p = C["boss"], g.player(); [g.set_hp(C[n], 0) for n in C if n != "boss"]; in_view(True)
+    for case in cases:
+        name, move, ms = case.split(":"); (u, h, w), (bu, bw) = DROPS[name]; jump = move == "skok"; bw -= 1.6 * jump; x, y, z = wor((bu, .05, bw)); g.warp(b, x, y, z, 0); g.set_hp(p, g.hp(p)[1]); g.set_hp(b, g.hp(b)[1])
+        if move == "ziemia": u, h, w = bu, .15, bw + 1.9
+        g.go(u, w, bu - u, bw - w, h); g.aim(bu - u, bw - w, 30); time.sleep(.6); h0 = g.hp(b)[0]; top = loc(g.pos(p))[1]; fall = att = shot = None; clips = []; t0 = time.time()
+        if move == "ziemia": press(MOVES[move]); fall = att = t0
+        else: d.key("W", False)
+        try:
+            while time.time() - t0 < 4.5:
+                front(); q = loc(g.pos(p)); t = time.time(); a = g.anim(p)
+                if a not in clips: clips.append(a)
+                if jump and fall is None and t - t0 > .12: d.main("tap J 60"); fall = time.time()
+                if fall is None and q[1] < top - .12: fall = t
+                if fall and att is None and t - fall > int(ms) / 1000: press(MOVES[move]); att = t
+                if att and move != "ziemia": d.key("W", True)
+                if g.hp(b)[0] < h0 - 5 and shot is None: d.shot(d.window(), f"{pre}_{name}_{move}_{ms}.jpg", 1280); shot = t
+                time.sleep(.008)
+        finally: d.key("W", True)
+        print(f"{case}: boss HP {h0} -> {g.hp(b)[0]}, hit {shot and round(shot - att, 2)} s after the key, player from {top:.1f} m to {loc(g.pos(p)).round(1)}, HP {g.hp(p)[0]}, clips {clips}", flush=True)
     in_view(False)
 
 
@@ -73,4 +91,5 @@ if __name__ == "__main__":
     a = sys.argv[1:]; g = T()
     if a[0] == "za_graczem": za_graczem(g, a[1], float(a[2]) if len(a) > 2 else 14.0)
     if a[0] == "z_dolu": z_dolu(g, a[1], [tuple(float(x) for x in q.split(",")) for q in a[2].split(";")], float(a[3]) if len(a) > 3 else 9.0, "bez_psow" not in a, block="psy_na_schodach" in a)
-    if a[0] == "plunge": plunge(g, a[1])
+    if a[0] == "bron": bron(g, int(a[1]) if len(a) > 1 else None)
+    if a[0] == "plunge": plunge(g, a[1], *([a[2:]] if a[2:] else []))
