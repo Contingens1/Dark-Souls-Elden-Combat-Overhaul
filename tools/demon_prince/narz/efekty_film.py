@@ -1,4 +1,4 @@
-"""efekty_film.py THEME ... - lab: 60 fps films of the other effects of the Demon Prince, every version of an effect from the same place and the same moment: obrazy/film/<theme>_<version>.mkv (+ .txt = start of the clip in the film).
+"""efekty_film.py THEME[:VERSION,VERSION] ... - lab: 60 fps films of the other effects of the Demon Prince, every version of an effect from the same place and the same moment: obrazy/film/<theme>_<version>.mkv (+ .txt = start of the clip in the film).
 Versions: teraz (the pack), przed (the v7 effects from before the night of 12-24, only where the same effect existed), 1 / 2 (richer, efekty_warstwy.py). Switched in the memory of the running game: Bullet rows and TAE cues."""
 import struct, sys, time; from pathlib import Path; sys.path.insert(0, str(Path(__file__).parent))
 import laser_plansza as P, laser_film as F, efekty_warstwy as E, podmien, dsr_drive as d
@@ -18,9 +18,10 @@ def use(place, v):
     for i in place[0]: [g.wr(a, struct.pack("<i", X(i, v))) for a in place[0][i]]; [g.wr(a + o, struct.pack("<i", X(i, v))) for a, o in place[1][i]]
 if __name__ == "__main__":
     d.main("focus"); r = d.rect(d.window()); r = (r[0], r[1], min(r[2], 1920), min(r[3], 1080)); place = {}; F.O.mkdir(parents=True, exist_ok=True)
-    for i in {i for t in sys.argv[1:] for i in THEMES[t][5]}: c, w = find((i,)); place[i] = (c, w)
-    for t in sys.argv[1:]:
-        clip, sec, q, look, skin, ids, vs = THEMES[t]; P.camera(q, look); flag = P.clip(clip)
+    A = [(x.split(":")[0], x.split(":")[1].split(",") if ":" in x else None) for x in sys.argv[1:]]
+    for i in {i for t, _ in A for i in THEMES[t][5]}: c, w = find((i,)); place[i] = (c, w)
+    for t, only in A:
+        clip, sec, q, look, skin, ids, vs = THEMES[t]; vs = only or vs; P.camera(q, look); flag = P.clip(clip)
         for v in vs:
             [use(place[i], v) for i in ids]; g.set_flag(skin); g.set_hp(p, g.hp(p)[1])
             if t == "salwa": g.set_flag(11415995); time.sleep(1.6); g.warp(p, *q, P.face(q, look))   # the orbs shoot only at a target: AI on during the clip (frozen AI froze the shots too)

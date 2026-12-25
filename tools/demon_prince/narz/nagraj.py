@@ -4,7 +4,7 @@ A file DIR/STOP ends the recording. Reads the game's memory, sends no keys."""
 import csv, math, sys, threading, time; from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent)); from mem import *; import dsr_drive as d
 O = Path(sys.argv[1]); S = float(sys.argv[2]); FPS = float(sys.argv[3]) if len(sys.argv) > 3 else 8; WID = int(sys.argv[4]) if len(sys.argv) > 4 else 640
-O.mkdir(parents=True, exist_ok=True); (O / "STOP").unlink(missing_ok=True); g = Game(); T0 = time.time(); end = T0 + S; ms = lambda: int((time.time() - T0) * 1000)
+O.mkdir(parents=True, exist_ok=True); (O / "STOP").unlink(missing_ok=True); g = Game(); T0 = time.time(); (O / "t0.txt").write_text(f"{T0:.3f}"); end = T0 + S; ms = lambda: int((time.time() - T0) * 1000)
 def frames():
     h = d.window(); t = time.perf_counter()
     while time.time() < end and not (O / "STOP").exists():

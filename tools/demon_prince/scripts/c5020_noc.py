@@ -2,7 +2,7 @@
 Bullet chains follow the DS3 rows (gemini/demon_prince_efekty/work/ds3_c5020_bullets.json); what differs from DS3 is marked OURS with the reason."""
 FX = dict(laser_charge=200000500, laser_mouth=200000501, laser_beam=200000502, laser_ground=200000503, hand_fire=200000512, orb=200000513, orb_shot=200000514, orb_hit=200000515,
           meteor_mouth=200000521, meteor=200000522, meteor_hit=200000523, smoulder=200000525, rise_blast=200000526, charge_short=200000527, mouth_short=200000528, wave=200000529,
-          laser_blast=200000530, glob=200000531, glob_wait=200000532, ground_fire=200000533, glob_blast=200000534)
+          laser_blast=200000530, laser_lance=200000535, glob=200000531, glob_wait=200000532, ground_fire=200000533, glob_blast=200000534)
 STILL = {"dist": 0.0, "shootInterval": 0.0, "gravityInRange": 0.0, "gravityOutRange": 0.0, "initVellocity": 0.0, "maxVellocity": 0.0, "minVellocity": 0.0, "numShoot": 1, "homingAngle": 0, "shootAngle": 0,
          "shootAngleInterval": 0, "shootAngleXZ": 0, "lockShootLimitAng": 0, "EmittePosType": 0, "isPenetrate": 1, "isPenetrateMap": 1, "isUseSharedHitList": 1, "sfxId_Hit": -1, "sfxId_Flick": -1, "HitBulletID": -1, "spreadTime": 0.0, "hitRadiusMax": -1.0}
 NONE = {"atkId_Bullet": 0, "sfxId_Bullet": -1, "sfxId_Hit": -1, "sfxId_Flick": -1}
@@ -16,7 +16,7 @@ OVERRIDE = {
     502001: {"atkId_Bullet": 502055, "sfxId_Bullet": FX["laser_ground"], "life": 0.25, "hitRadius": 1.20, "hitRadiusMax": 1.20, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.0},
     # OURS: radius 0.75 like the sweep and like the picture (1.5 m wide); the port had 0.95. DS3: a ray of 0.1 m and a burst of 1.5 m on the floor.
     # Reach: read from the DS3 files (narz/promien_ds3.py): the mouth points at the floor 14-21 m ahead, 5020140 could fly 50 m; the leap 3025 is 30 m there too. Nothing to change.
-    502003: {"hitRadius": 0.75, "sfxId_Bullet": FX["laser_beam"], "HitBulletID": 502004, "initVellocity": 280.0, "maxVellocity": 280.0, "minVellocity": 280.0, "life": 0.6, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.5},
+    502003: {"hitRadius": 0.75, "sfxId_Bullet": FX["laser_lance"], "HitBulletID": 502004, "initVellocity": 280.0, "maxVellocity": 280.0, "minVellocity": 280.0, "life": 0.6, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.5},
     502010: {**RISE, "atkId_Bullet": 502042, "sfxId_Bullet": FX["orb"], "life": 7.0, "hitRadius": 0.9, "dmgHitRecordLifeTime": 1.5, "HitBulletID": -1},
     # Meteors: thrown up from the raised mouth, then they fall on the player (DS3 5021100 -> 5021102 -> 5021103).
     502012: {**NONE, "sfxId_Bullet": FX["orb_shot"], "HitBulletID": 502017, "life": 1.30, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 14.0, "gravityOutRange": 14.0, "initVellocity": 26.0, "maxVellocity": 26.0, "minVellocity": 5.0,

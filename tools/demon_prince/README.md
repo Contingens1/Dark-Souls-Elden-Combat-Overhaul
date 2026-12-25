@@ -16,6 +16,7 @@ author's computer in `work/demon_prince/noc_2026-12-24/`, which git ignores. The
 | Finding the effect that paints the screen | `narz/kolory.py` (false colours), `narz/zolte.py`, `narz/zolte2.py`, `narz/podmien.py` (swap in the running game) |
 | Stronger looks of the laser | `narz/laser_warianty.py` (looks A-D, eight effects each under their own IDs, all in one lab pack), `narz/laser_plansza.py` (switches them in the running game, same three cameras), `narz/plansza_lasera.py` (boards), `narz/siatka2.py` |
 | `narz/laser_warstwy.py`, `tekstury_wlasne.py`, `laser_film.py`, `plansza_warstw.py`, `podglad_wiazek.py`, `laser_na_zywo.py`, `efekty_warstwy.py`, `efekty_film.py`, `klatki_podglad.py` | layered lasers E-L with own textures, 60 fps lab films, preview board, offline beam preview, live viewer, richer meteor / claws / poison, frames for the player's page |
+| `narz/wybor.py` | puts the chosen version of laser / meteor / claws / poison into any CommonEffects binder and is the way back to every earlier version; `lab_sfx.py` rebuilds the lab, `walki_wybor.sh` + `walka_film.py` film whole fights, `na_sucho.py` = dry run of the live viewer, `salwa_walka.py` = where the volley of the orbs goes in a real fight |
 | Pictures | `narz/nagraj.py`, `narz/arkusz.py`, `narz/siatka.py`, `narz/zestaw.py` (DS3 beside ours), `narz/klipy.py` (which clip when), `narz/obok.py` |
 
 Rebuild: `python build.py step4b step4d step5 step4c step8`, `python narz/efekty.py ship`, `python narz/efekty.py swap`, then `python build.py step9a step9b`.

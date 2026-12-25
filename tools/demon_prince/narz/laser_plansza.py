@@ -12,7 +12,7 @@ O = Path(__file__).resolve().parents[1] / "obrazy/lw"; g = mem.Game(); b, p = la
 B, U, V = (353.0, -304.1, 127.0), (.8493, -.5295), (.5295, .8493)          # the demon, the way he looks, his side
 at = lambda ahead, side: (B[0] + U[0] * ahead + V[0] * side, -304.0, B[2] + U[1] * ahead + V[1] * side); YB = math.atan2(-U[0], -U[1])
 face = lambda q, t: math.atan2(q[0] - t[0], q[2] - t[2])                    # a character with yaw a looks along (-sin a, -cos a)
-CUES = ("charge", "mouth", "charge_short", "mouth_short"); BUL = dict(beam=(502000,), lance=(502003,), ground=(502001,), blast=(502004,)); now = {**W.SLOTS, "lance": W.SLOTS["beam"]}
+CUES = ("charge", "mouth", "charge_short", "mouth_short"); BUL = dict(beam=(502000,), lance=(502003,), ground=(502001,), blast=(502004,)); now = dict(W.SLOTS)
 def find():
     global tae, bul
     pats = {s: struct.pack("<2i", now[s], 10) for s in CUES}; rows = {s: podmien.packed(ids[0]) for s, ids in BUL.items()}; hit = podmien.rows_many(g, {**pats, **{"b_" + s: t for s, (h, t) in rows.items()}}); tae = {s: [a for a in hit[s] if a % 4 == 0] for s in pats}
