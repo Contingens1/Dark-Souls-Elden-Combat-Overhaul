@@ -243,8 +243,8 @@ def main() -> int:
             else:
                 pulses = 1
             total_b += pulses * per_pulse
-        # night build: whole chains over 6-8 s, at most about 18 in the air at once (frame rate checked in game)
-        limit = {3012: 60, 3013: 36, 3023: 36, 3014: 270, 3015: 30, 3020: 18, 3021: 18, 3027: 18, 3025: 12, 3026: 12}.get(aid, MAX_BULLETS_PER_MOVE.get(aid, DEFAULT_MAX_BULLETS))
+        # night build: whole chains over 6-8 s, at most about 18 in the air at once (frame rate checked in game). 3013 / 3023: 2 orbs + 6 fuses + 6 aimers (an aimer replaces its fuse, never both) + 24 comets
+        limit = {3012: 60, 3013: 38, 3023: 38, 3014: 270, 3015: 30, 3020: 18, 3021: 18, 3027: 18, 3025: 12, 3026: 12}.get(aid, MAX_BULLETS_PER_MOVE.get(aid, DEFAULT_MAX_BULLETS))
         assert total_b <= limit, f"Anim {aid} spawns {total_b} bullets, exceeding plan limit {limit}!"
         move_counts[aid] = {"bullets": total_b, "limit": limit, "ev2_events": len(ev2s)}
     ani_bnd.Dispose()
