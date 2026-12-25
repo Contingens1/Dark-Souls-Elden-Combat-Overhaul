@@ -560,8 +560,7 @@ static bool PosFile(char* path, size_t n) {
     if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                             reinterpret_cast<LPCSTR>(&PosFile), &hm))
         return false;
-    DWORD len = GetModuleFileNameA(hm, path, static_cast<DWORD>(n));
-    if (!len || len >= n) return false;
+    if (!ModulePathA(hm, path, static_cast<int>(n))) return false;
     char* slash = strrchr(path, '\\');
     if (!slash || static_cast<size_t>(slash - path) + 20 > n) return false;
     strcpy_s(slash + 1, n - (slash + 1 - path), "er_panel_pos.txt");

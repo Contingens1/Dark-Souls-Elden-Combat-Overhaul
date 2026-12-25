@@ -25,6 +25,7 @@ constexpr bool kDiag = ER_DIAG != 0;
 constexpr bool kDevDiag = ER_DIAG == 1;
 
 static FILE* g_log = nullptr;
+#include "ansi_path.h"
 static char g_dir[MAX_PATH];  // katalog z DLL (log, zrzuty)
 
 // Log: start gry idzie od razu do pliku. Od pierwszej klatki gry wpisy trafiaja do bufora w pamieci
@@ -90,7 +91,7 @@ static void LogAutoDump(const char* why, bool force = false) {
 
 static void OpenLog(HMODULE self) {
     char path[MAX_PATH];
-    GetModuleFileNameA(self, path, MAX_PATH);
+    ModulePathA(self, path, MAX_PATH);
     char* slash = strrchr(path, '\\');
     if (slash) {
         slash[1] = 0;
@@ -1097,7 +1098,9 @@ static BossPhase g_bosses[] = {
 // included).
 static bool ConfigLoadsFolder(const char* needle, char* why, size_t whyLen) {
     char path[MAX_PATH] = {};
-    DWORD n = GetEnvironmentVariableA("MODENGINE_CONFIG", path, MAX_PATH);
+    wchar_t wide[MAX_PATH] = {};
+    DWORD n = GetEnvironmentVariableW(L"MODENGINE_CONFIG", wide, MAX_PATH);
+    AnsiPath(wide, path, MAX_PATH);
     if (!n || n >= MAX_PATH) { sprintf_s(why, whyLen, "auto: MODENGINE_CONFIG not set"); return false; }
     FILE* f = nullptr;
     if (fopen_s(&f, path, "rb") || !f) { sprintf_s(why, whyLen, "auto: cannot read %s", path); return false; }
@@ -1341,7 +1344,7 @@ static void PollKeys() {
 }
 
 static void RollKeyLoad(HMODULE self) {
-    GetModuleFileNameA(self, g_rollKeyPath, MAX_PATH);
+    ModulePathA(self, g_rollKeyPath, MAX_PATH);
     char* slash = strrchr(g_rollKeyPath, 92);  // 92 = backslash
     if (!slash) { g_rollKeyPath[0] = 0; return; }
     strcpy_s(slash + 1, MAX_PATH - (slash + 1 - g_rollKeyPath), "er_engine_rollkey.txt");
