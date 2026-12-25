@@ -2,8 +2,8 @@
 and obrazy/plansza_lasera_<A-D>.jpg (six moments of one look). MOMENTS = view, ms after the clip start."""
 import sys; from pathlib import Path; from PIL import Image, ImageDraw, ImageFont
 H = Path(__file__).resolve().parents[1]; O = H / "obrazy"; F = lambda s, b=False: ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf" if b else "C:/Windows/Fonts/arial.ttf", s)
-W, HH = 640, 332; COLS = (("ładowanie", "s", 1750), ("wiązka z boku", "s", 2500), ("uderzenie w ziemię", "i", 2583))
-SIX = (("1. ładowanie", "s", 1750), ("2. wystrzał", "s", 2166), ("3. wiązka z boku", "s", 2500), ("4. uderzenie w ziemię", "i", 2583), ("5. omiatanie, widok gracza", "f", 4500), ("6. koniec omiatania", "f", 8875))
+W, HH = 640, 332; COLS = (("ładowanie", "s", 1750), ("wiązka z boku", "s", 2417), ("uderzenie w ziemię", "i", 2583))
+SIX = (("1. ładowanie", "s", 1750), ("2. wystrzał", "s", 2166), ("3. wiązka z boku", "s", 2417), ("4. uderzenie w ziemię", "i", 2583), ("5. omiatanie, widok gracza", "f", 4500), ("6. koniec omiatania", "f", 9000))
 TXT = {"DS3": ("DS3", "Oryginał (z nagrania).\nTo wzór, inne miejsce\ni inna kamera."), "now": ("Teraz", "Laser, który masz\nw paczce. Odrzucony:\nza słaby."),
        "A": ("A", "Jak w DS3: błysk przy\nwystrzale, światło na\nziemi i na demonie, kule\nognia w miejscu trafienia.\nRozmiary i czasy z DS3,\njasność dobrana w grze."),
        "B": ("B", "Małe słońce: najjaśniejszy,\nszeroka poświata, oślepiający\nbłysk w pysku, prawie bez\nognia na ziemi.\nDodatek, tego nie ma w DS3."),
