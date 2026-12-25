@@ -228,8 +228,8 @@ def main() -> int:
         got = loaded(pkg, d / f"{BASE}.toml", custom)
         text = [(d / f"{BASE}{s}.toml").read_text("utf-8").splitlines() for s in ("", "_logs")]
         check(text[0][2:] == [l.replace("er_engine_diag.dll", "er_engine.dll") for l in text[1][2:]], f"{n}: the two configs differ")
-        names = [m["name"] for m in tomllib.loads("\n".join(text[0]))["extension"]["mod_loader"]["mods"]]
-        check(len(set(names)) == len(names), f"{n}: two folders with the same name in the config")
+        used = [m["name"] for m in tomllib.loads("\n".join(text[0]))["extension"]["mod_loader"]["mods"]]
+        check(len(set(used)) == len(used), f"{n}: two folders with the same name in the config")
         # files
         for o in content:
             pat = re.compile(OPTIONS[o][0])
@@ -303,10 +303,11 @@ def main() -> int:
         st = json.loads((work / "out" / "preset_Normal" / "states.json").read_text("utf-8-sig"))
         check(all(v for k, v in st.items() if k != "wallclip"), "preset Normal is not the whole mod")
 
-    if a.old and any(n.startswith("old_") for n in names):
+    if a.old:
         old = a.old.resolve()
         ini = old / "bin" / "er_engine.ini"
         keep = ini.read_bytes()
+        compared = 0
         try:
             for p in ("Normal", "Easy"):
                 for m in mixes:
@@ -325,9 +326,11 @@ def main() -> int:
                     diff = [k for k in diff if not (k in was and k not in now and digest(was[k]) == digest(a.game / k))]   # the game's own file
                     diff = [k for k in diff if not (k in MAPS and k in was and k in now and map_entries(sf, k, was[k]) == map_entries(sf, k, now[k]))]
                     check(not diff, f"{n}: not the files of {old.name}: {diff[:4]}")
+                    compared += 1
         finally:
             ini.write_bytes(keep)
-        print(f"{len(mixes) * 2} choices compared with {old.name}: same files, byte for byte" if not errors else "")
+        print(f"{compared} choices compared with {old.name}: " + ("same files, byte for byte" if not errors else "see the errors"))
+        check(compared == sum(n.startswith("old_") for n in names), "not every choice was compared with the older package")
     shutil.rmtree(pkg.parent)
     print(f"{len(cases)} choices, {mixed} of them with a GameParam made on this computer: " + (f"{len(errors)} ERRORS" if errors else "all OK"))
     return 1 if errors else 0
