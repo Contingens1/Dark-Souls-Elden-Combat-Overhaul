@@ -12,13 +12,14 @@ FADE = [(0, 1), (.93, 1), (1, 0)]; SWELL = [(0, 0), (.25, .5), (.96, 1), (1, 0)]
 def disc(e, life, size, rgb, alpha, gain, tex=20029, y=.07, scale=1): e.part(tex, (.033, 1, .033), life, size, rgb, alpha, gain=gain, orient=2, rot=FLAT, pos=(0, y, 0), scale=scale)
 
 # ---------- pieces ----------
+SOFT = (10, 10)                            # TrailFadeIn / Out, tested in the lab as the last shot (10-90, 50-50, 10-10, 90-90): high FadeIn = the band ends like cut with a knife and every shot is a step in the beam; 10 / 10 = soft end, full brightness
 def lamp(e, life, radius, power, alpha=None, pos=(0, 0, 0)): e.light(life, radius, tuple(power * c for c in LIT), alpha or FADE, pos=pos)   # DS3 colour; measured in the lab: power 1 (DS3, every vanilla light) cannot be seen in this red cave, 8 lights the floor and the demon like DS3
 def core(e, sec=.10, hot=1.0):             # the solid part: 1.5 m, saturated to its edge (the shipped one fades out at about 1 m); a soft ball rides on the head and rests at the hit, so that the beam has no square end
-    for w, rgb, g in ((1.7, C0, 1.5), (1.15, (1, .66, .24), 2.2), (.65, (1, .92, .62), 3.4 * hot)): e.trail(.75, 50034, w, sec, rgb, 1, gain=g, fade=(95, 85))   # even brightness from end to end: with 90 / 10 every new shot was a visible step in the beam
-    t = .10 + 1.8 * sec; on = [(0, 1), (.85, .9), (1, 0)]; q = .85; e.card(t, 20029, [(0, 2.6), (1, 3.4)], C0, on, gain=1.3 * q); e.card(t, 20029, [(0, 1.8), (1, 1.9)], (1, .9, .6), on, gain=2.4 * q)   # it must outlive the trail (0.05 s of flight + sec); q: several of them lie on each other at the hit
+    for w, rgb, g in ((1.7, C0, 1.5), (1.15, (1, .66, .24), 2.2), (.65, (1, .92, .62), 3.4 * hot)): e.trail(.75, 50034, w, sec, rgb, 1, gain=g, fade=SOFT)
+    t = .10 + 1.8 * sec; on = [(0, 1), (.85, .9), (1, 0)]; q = .7; e.card(t, 20029, [(0, 2.6), (1, 3.4)], C0, on, gain=1.3 * q); e.card(t, 20029, [(0, 1.8), (1, 1.9)], (1, .9, .6), on, gain=2.4 * q)   # it must outlive the trail (0.05 s of flight + sec); q: several of them lie on each other at the hit
 def halo(e, sec, *L):
-    for w, g in L: e.trail(.75, 50034 if w < 4 else 20007, w, sec, C1, 1, gain=g if w < 4 else 1.4 * g, fade=(95, 85))   # the wide ones use a soft disc: no straight end
-def fibres(e, sec=.10, w=3.0, g=1.1): e.trail(.75, 33, w, sec, HOT, 1, gain=g, fade=(95, 60))              # [DS3] f650202 #08: glowing streaks along the beam (texture 33: a band of wisps)
+    for w, g in L: e.trail(.75, 50034 if w < 4 else 20007, w, sec, C1, 1, gain=g if w < 4 else 1.4 * g, fade=SOFT)   # the wide ones use a soft disc: no straight end
+def fibres(e, sec=.10, w=3.0, g=1.1): e.trail(.75, 33, w, sec, HOT, 1, gain=g, fade=SOFT)              # [DS3] f650202 #08: glowing streaks along the beam (texture 33: a band of wisps)
 def hit(e, k=1.0, q=1.0): e.card(.3, 20029, [(0, 4.2 * k), (1, 5.5 * k)], C0, [(0, 1), (1, 0)], gain=1.1 * q, pos=(0, .3, 0)); e.card(.2, 20029, [(0, 2.4 * k), (1, 2.0 * k)], (1, .9, .6), [(0, 1), (.5, .9), (1, 0)], gain=2.2 * q, pos=(0, .3, 0))   # at full strength in its first frame
 def flash(e, size=10, g=1.8):                                                                              # [DS3] f650202 #09-#10: 0.3 s, ball 10 m, flare 75-100 m
     e.card(.35, 51005, [(0, size * .15), (.3, size), (1, size * .2)], C0, [(0, 1), (.5, .9), (1, 0)], gain=g); e.card(.35, 20029, [(0, 1), (.3, size * .55), (1, 1)], HOT, [(0, 1), (1, 0)], gain=2.4)
