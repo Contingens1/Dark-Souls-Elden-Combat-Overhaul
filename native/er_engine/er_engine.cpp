@@ -1296,10 +1296,10 @@ static void LoadConfigIni() {
         Log("config: %s=%d (%s)", b.iniKey, b.on ? 1 : 0, why);
     }
     {
-        // 0 off, 1 on, 2 = on together with the boss module, like the second phases above. Default 0: a trial.
+        // 0 off, 1 on, 2 = on together with the boss module, like the second phases above.
         const BossPhase tempo = {"tempo", "BossTempo", "..\\files\\bosses\\chr\\c4100.anibnd.dcx", "files_c4100_v2"};
         char why[MAX_PATH + 96];
-        const bool on = ResolveBossPhase(tempo, GetPrivateProfileIntA("Bosses", tempo.iniKey, 0, iniPath), why, sizeof(why));
+        const bool on = ResolveBossPhase(tempo, GetPrivateProfileIntA("Bosses", tempo.iniKey, 2, iniPath), why, sizeof(why));
         Log("config: %s=%d (%s)", tempo.iniKey, on ? 1 : 0, why);
         enemytempo::Configure(on);
     }
