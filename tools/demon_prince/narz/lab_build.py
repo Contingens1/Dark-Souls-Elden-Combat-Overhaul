@@ -1,6 +1,8 @@
 """lab_build.py - lab overlay: the Prince stands in the arena without AI; an event flag set from outside (mem.py) makes him play a clip or spawns one effect.
   flag 11415900 + i  -> ANIMS[i] on the Prince (his TAE effects, sounds and bullets run as in the fight)
   flag 11415950 + i  -> effect FX[i] on the ground dummy 230 (dmy -1 showed nothing)
+  lab_build.py walka : the same flags on top of the SHIPPED fight script (config_lab_walka.toml, folder lab_walka): the demon gets a real target in the fight, then the AI is frozen (panel key 5) and clips are played at will.
+      Needed for everything that aims or homes: in the plain lab he never takes a target, not even with the AI on for 3 s in front of the player (12-25).
   flag 11415996 / 997 / 998 -> Prince faces the player / becomes the other demon skin.   Only for config_lab.toml, never shipped."""
 import sys; from pathlib import Path
 H = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(H / "scripts"))
@@ -10,8 +12,8 @@ ANIMS = [3000, 3001, 3003, 3004, 3005, 3006, 3007, 3008, 3009, 3010, 3011, 3012,
          4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4012, 0]
 FX = [*range(200000500, 200000520), *range(200000521, 200000540)]
 P = 1410881
-def source():
-    t = f"""
+def source(fight=None):
+    t = fight or f"""
 from soulstruct.darksouls1r.events import *
 from soulstruct.darksouls1r.events.instructions import *
 
@@ -53,6 +55,11 @@ def Event_{e}():
     t += one(11414996, 11415996, f"FaceEntity({P}, PLAYER)") + one(11414997, 11415997, f"{ev.mask_lines(P, ev.START_SKINS[P])}") + one(11414998, 11415998, f"{ev.mask_lines(P, ev.PRINCE_SKINS[P])}")
     return t
 if __name__ == "__main__":
+    if sys.argv[1:] == ["walka"]:
+        shipped = ev.encounter_source; ev.encounter_source = lambda *a, **k: source(shipped(*a, **k)); OUT = H / "lab_walka/files/event/m14_01_00_00.emevd.dcx"; OUT.parent.mkdir(parents=True, exist_ok=True)
+        try: ev.apply_emevd(ev.DEFAULT_IN, OUT)
+        except AssertionError as e: print("self-check of the shipped script skipped:", e)
+        c = (H / "config.toml").read_text(encoding="utf-8"); (H / "config_lab_walka.toml").write_text(c.replace('    { enabled = true, name = "c5020_sound"', '    { enabled = true, name = "lab_walka", path = "lab_walka/files" },\n    { enabled = true, name = "c5020_sound"'), encoding="utf-8"); print("built", OUT); sys.exit()
     ev.encounter_source = source
     try: ev.apply_emevd(ev.DEFAULT_IN, OUT)
     except AssertionError as e: print("self-check of the shipped script skipped:", e)

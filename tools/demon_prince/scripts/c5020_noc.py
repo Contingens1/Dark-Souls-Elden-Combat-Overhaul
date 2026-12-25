@@ -9,6 +9,7 @@ NONE = {"atkId_Bullet": 0, "sfxId_Bullet": -1, "sfxId_Hit": -1, "sfxId_Flick": -
 # The orb rises from the hand and slows down (DS3: helper c5022 floats up over 4 s; path measured on the video only roughly: GUESS).
 RISE = {"dist": 60.0, "shootInterval": 0.0, "gravityInRange": 0.0, "gravityOutRange": 0.0, "initVellocity": 2.8, "accelInRange": -0.6, "accelOutRange": -0.6, "maxVellocity": 2.8, "minVellocity": 0.15, "accelTime": 0.0,
         "numShoot": 1, "homingAngle": 0, "shootAngle": 0, "shootAngleInterval": 0, "shootAngleXZ": 90, "lockShootLimitAng": 0, "EmittePosType": 0, "isPenetrate": 1, "isPenetrateMap": 1, "sfxId_Hit": -1, "sfxId_Flick": -1}
+AIM = 0.25   # life of the aimer 502067
 OVERRIDE = {
     # OURS: the ground fire hurts 0.25 s instead of 1.4 s and 1.2 m instead of 1.5 m, otherwise one roll cannot cross the burning line.
     # The beam is the trail of the bullets that hurt; one hit per pass (shared list, 1.5 s; two passes = two hits, checked in the lab).
@@ -17,13 +18,13 @@ OVERRIDE = {
     # OURS: radius 0.75 like the sweep and like the picture (1.5 m wide); the port had 0.95. DS3: a ray of 0.1 m and a burst of 1.5 m on the floor.
     # Reach: read from the DS3 files (narz/promien_ds3.py): the mouth points at the floor 14-21 m ahead, 5020140 could fly 50 m; the leap 3025 is 30 m there too. Nothing to change.
     502003: {"hitRadius": 0.75, "sfxId_Bullet": FX["laser_lance"], "HitBulletID": 502004, "initVellocity": 280.0, "maxVellocity": 280.0, "minVellocity": 280.0, "life": 0.6, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.5},
-    502010: {**RISE, "atkId_Bullet": 502042, "sfxId_Bullet": FX["orb"], "life": 7.0, "hitRadius": 0.9, "dmgHitRecordLifeTime": 1.5, "HitBulletID": -1},
+    502010: {**RISE, "atkId_Bullet": 502042, "sfxId_Bullet": FX["orb"], "life": 11.75, "hitRadius": 0.9, "dmgHitRecordLifeTime": 1.5, "HitBulletID": -1},
     # Meteors: thrown up from the raised mouth, then they fall on the player (DS3 5021100 -> 5021102 -> 5021103).
     502012: {**NONE, "sfxId_Bullet": FX["orb_shot"], "HitBulletID": 502017, "life": 1.30, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 14.0, "gravityOutRange": 14.0, "initVellocity": 26.0, "maxVellocity": 26.0, "minVellocity": 5.0,
              "hitRadius": 0.1, "numShoot": 1, "homingAngle": 0, "shootAngle": 10, "shootAngleInterval": 0, "shootAngleXZ": 76, "lockShootLimitAng": 0, "isPenetrate": 1, "isPenetrateMap": 1},
-    502013: {**NONE, "sfxId_Bullet": FX["orb_shot"], "HitBulletID": 502017, "life": 1.05, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 14.0, "gravityOutRange": 14.0, "initVellocity": 26.0, "maxVellocity": 26.0, "minVellocity": 5.0,
+    502013: {**NONE, "sfxId_Bullet": FX["orb_shot"], "HitBulletID": 502019, "life": 1.05, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 14.0, "gravityOutRange": 14.0, "initVellocity": 26.0, "maxVellocity": 26.0, "minVellocity": 5.0,
              "hitRadius": 0.1, "numShoot": 1, "homingAngle": 0, "shootAngle": 130, "shootAngleInterval": 0, "shootAngleXZ": 70, "lockShootLimitAng": 0, "isPenetrate": 1, "isPenetrateMap": 1},
-    502015: {**NONE, "sfxId_Bullet": FX["orb_shot"], "HitBulletID": 502017, "life": 1.45, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 14.0, "gravityOutRange": 14.0, "initVellocity": 26.0, "maxVellocity": 26.0, "minVellocity": 5.0,
+    502015: {**NONE, "sfxId_Bullet": FX["orb_shot"], "HitBulletID": 502018, "life": 1.45, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 14.0, "gravityOutRange": 14.0, "initVellocity": 26.0, "maxVellocity": 26.0, "minVellocity": 5.0,
              "hitRadius": 0.1, "numShoot": 1, "homingAngle": 0, "shootAngle": -110, "shootAngleInterval": 0, "shootAngleXZ": 80, "lockShootLimitAng": 0, "isPenetrate": 1, "isPenetrateMap": 1, "EmittePosType": 0},
     # OURS: DS3 grows 2.0 -> 3.8 m over 0.7 s; a fair blast (fale_i_wybuchy.md) is over in 0.25 s.
     502014: {"sfxId_Bullet": FX["meteor_hit"], "life": 0.25, "hitRadius": 1.5, "hitRadiusMax": 3.2, "spreadTime": 0.20, "isUseSharedHitList": 1, "dmgHitRecordLifeTime": 1.0},
@@ -33,17 +34,31 @@ OVERRIDE = {
     502025: {"life": 0.15, "hitRadius": 2.0, "hitRadiusMax": 4.5, "spreadTime": 0.15},
     502026: {"sfxId_Bullet": FX["wave"], "sfxId_Hit": FX["orb_hit"]},
 }
+ROCK = {"atkId_Bullet": 0, "sfxId_Bullet": FX["meteor"], "sfxId_Hit": -1, "sfxId_Flick": -1, "HitBulletID": 502014, "life": 8.0, "dist": 300.0, "shootInterval": 0.0, "gravityInRange": 0.0, "gravityOutRange": 0.0,
+        "hormingStopRange": 5.0, "initVellocity": 4.0, "accelInRange": 20.0, "accelOutRange": 28.0, "maxVellocity": 22.0, "minVellocity": 4.0, "accelTime": 1.2, "homingBeginDist": 0.6, "hitRadius": 1.0, "hitRadiusMax": -1.0, "spreadTime": 0.0,
+        "hormingOffsetRange": 8.0, "dmgHitRecordLifeTime": 1.0, "numShoot": 1, "homingAngle": 50, "shootAngle": 0, "shootAngleInterval": 0, "shootAngleXZ": 0, "lockShootLimitAng": 180, "EmittePosType": 0, "isPenetrate": 0, "isPenetrateMap": 0, "isUseSharedHitList": 0}
 # id: (judge, name, template, fields)
 NEW = {
     502004: (None, "laser_final_blast", 6310, {**STILL, "atkId_Bullet": 502041, "sfxId_Bullet": FX["laser_blast"], "life": 0.30, "hitRadius": 1.8, "hitRadiusMax": 2.6, "spreadTime": 0.2, "dmgHitRecordLifeTime": 1.0}),
     # Homing stops 5 m away, scatter 8 m, both from DS3. Tried 9 / 12 m: in two fights 0 and 1 of 12 fell where the player could see them (before: 5 hits of 12), the special attack vanished.
     # OURS: the falling rock itself does not hurt, its burst does: otherwise one meteor hit twice (0.02-0.04 s apart in the fight).
-    502017: (None, "meteor_fall", 6300, {"atkId_Bullet": 0, "sfxId_Bullet": FX["meteor"], "sfxId_Hit": -1, "sfxId_Flick": -1, "HitBulletID": 502014, "life": 8.0, "dist": 300.0, "shootInterval": 0.0, "gravityInRange": 0.0, "gravityOutRange": 0.0,
-             "hormingStopRange": 5.0, "initVellocity": 4.0, "accelInRange": 20.0, "accelOutRange": 28.0, "maxVellocity": 22.0, "minVellocity": 4.0, "accelTime": 1.2, "homingBeginDist": 0.6, "hitRadius": 1.0, "hitRadiusMax": -1.0, "spreadTime": 0.0,
-             "hormingOffsetRange": 8.0, "dmgHitRecordLifeTime": 1.0, "numShoot": 1, "homingAngle": 50, "shootAngle": 0, "shootAngleInterval": 0, "shootAngleXZ": 0, "lockShootLimitAng": 180, "EmittePosType": 0, "isPenetrate": 0, "isPenetrateMap": 0, "isUseSharedHitList": 0}),
-    502066: (None, "orb_volley", 6300, {"atkId_Bullet": 502042, "sfxId_Bullet": FX["orb_shot"], "sfxId_Hit": FX["orb_hit"], "sfxId_Flick": -1, "HitBulletID": -1, "life": 4.0, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 7.0, "gravityOutRange": 7.0,
-             "hormingStopRange": 1.0, "initVellocity": 22.0, "maxVellocity": 22.0, "minVellocity": 16.0, "hitRadius": 0.7, "hitRadiusMax": -1.0, "spreadTime": 0.0, "hormingOffsetRange": 2.0, "dmgHitRecordLifeTime": 1.5, "numShoot": 4, "homingAngle": 6,
-             "shootAngle": -6, "shootAngleInterval": 4, "shootAngleXZ": 0, "lockShootLimitAng": 180, "EmittePosType": 0, "isPenetrate": 0, "isPenetrateMap": 0, "isUseSharedHitList": 1}),
+    # The fall has two legs (OURS). The west side of the south edge lies under rock (ceiling 26 m, a ledge 7-13 m); the rocks climb to 31 m, so there they burst on the ceiling, 12-23 m from the player (12-25: 0 hits in three series, in the middle of the arena 9 in one).
+    # The first leg passes through the map, the second one (502069) is the old rock again. Path, speed and homing stay. The first leg ends when the rock is on its way down and below the ceiling: one row per throw, times from salwa/met3.txt and met4.txt
+    # (the rocks of 502012 land after 3.0-4.1 s, of 502015 after 3.7-5.0, of 502013 after 4.7).
+    **{i: (None, n, 6300, {**ROCK, "life": t, "HitBulletID": 502069, "isPenetrate": 1, "isPenetrateMap": 1}) for i, n, t in ((502017, "meteor_fall", 2.4), (502018, "meteor_fall_015", 3.5), (502019, "meteor_fall_013", 3.2))},
+    502069: (None, "meteor_fall_end", 6300, {**ROCK, "initVellocity": 22.0, "accelInRange": 0.0, "accelOutRange": 0.0, "minVellocity": 22.0, "accelTime": 0.0, "homingBeginDist": 0.0}),
+    # The volleys of the hanging orbs. A bullet made by HitBulletID starts in the flight direction of its parent, and the fuses (below) fly straight up: until 12-25 all comets went into the sky (0 hits in more than 10 fights).
+    # So each fuse ends in an aimer: almost still, invisible, it turns to the player within its short life, and the comets start where it points. DS3: helper c5022 turns to the player and shoots 5022750-773.
+    # homingAngle is degrees per second: 720 * 0.25 = 180, enough from straight up to straight down. Life and speed: GUESS (as short and as still as possible).
+    502067: (None, "orb_aim", 6300, {**NONE, "HitBulletID": 502066, "life": AIM, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 0.0, "gravityOutRange": 0.0, "initVellocity": 0.3, "accelInRange": 0.0, "accelOutRange": 0.0, "maxVellocity": 0.3, "minVellocity": 0.3,
+             "accelTime": 0.0, "hormingStopRange": 0.0, "homingBeginDist": 0.0, "hormingOffsetRange": 0.0, "hitRadius": 0.1, "hitRadiusMax": -1.0, "spreadTime": 0.0, "numShoot": 1, "homingAngle": 720, "shootAngle": 0, "shootAngleInterval": 0, "shootAngleXZ": 0,
+             "lockShootLimitAng": 180, "EmittePosType": 0, "isPenetrate": 1, "isPenetrateMap": 1, "isUseSharedHitList": 0}),
+    # DS3 5022750: four comets, 22 m/s, radius 0.5, homing 2-11 deg/s, stops 1 m away, aims up to 2 m beside the player, one hit per volley (shared list, 1.5 s).
+    # OURS: no gravity and no lift. DS3 picks one of three arcs by distance (up to 16 m, 16-24 m, farther), a DSR bullet cannot; a straight line is right at every distance.
+    # OURS: a fixed fan -4 -1 2 5 instead of DS3's random +-8 deg (DSR has no random angle); one comet always goes almost straight at the player.
+    502066: (None, "orb_volley", 6300, {"atkId_Bullet": 502056, "sfxId_Bullet": FX["orb_shot"], "sfxId_Hit": FX["orb_hit"], "sfxId_Flick": -1, "HitBulletID": -1, "life": 4.0, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 0.0, "gravityOutRange": 0.0,
+             "hormingStopRange": 1.0, "initVellocity": 22.0, "maxVellocity": 22.0, "minVellocity": 22.0, "hitRadius": 0.5, "hitRadiusMax": -1.0, "spreadTime": 0.0, "hormingOffsetRange": 2.0, "dmgHitRecordLifeTime": 1.5, "numShoot": 4, "homingAngle": 6,
+             "shootAngle": -4, "shootAngleInterval": 3, "shootAngleXZ": 0, "lockShootLimitAng": 180, "EmittePosType": 0, "isPenetrate": 0, "isPenetrateMap": 0, "isUseSharedHitList": 1}),
     # 3026, the opening leap: three globs from the hand, they lie glowing, then burst (DS3 5020240 -> 242 -> 244)
     502070: (436, "leap_globs", 6300, {"atkId_Bullet": 502048, "sfxId_Bullet": FX["glob"], "sfxId_Hit": -1, "sfxId_Flick": -1, "HitBulletID": 502071, "life": 6.0, "dist": 60.0, "shootInterval": 0.0, "gravityInRange": 7.0, "gravityOutRange": 7.0,
              "initVellocity": 17.0, "maxVellocity": 17.0, "minVellocity": 10.0, "hitRadius": 0.6, "hitRadiusMax": -1.0, "spreadTime": 0.0, "dmgHitRecordLifeTime": 1.0, "numShoot": 3, "homingAngle": 0, "shootAngle": -20, "shootAngleInterval": 20,
@@ -61,10 +76,13 @@ NEW = {
              "spreadTime": 0.0, "numShoot": 1, "homingAngle": 0, "shootAngle": 0, "shootAngleInterval": 0, "shootAngleXZ": -60, "lockShootLimitAng": 0, "EmittePosType": 0, "isPenetrate": 1, "isPenetrateMap": 0, "isUseSharedHitList": 1}),
     502076: (None, "dive_fire", 6310, {**STILL, "atkId_Bullet": 502055, "sfxId_Bullet": FX["ground_fire"], "life": 0.70, "hitRadius": 0.8, "hitRadiusMax": 1.6, "spreadTime": 0.30, "dmgHitRecordLifeTime": 1.5}),
 }
-# Volleys of the hanging orbs: invisible twins with the orb's path; when one ends it fires four comets. On the video volleys come 4.4-7.7 s after the orbs appear, 0.3-0.9 s apart.
-VOLLEYS = {1: ((430, 3.6), (432, 4.9), (434, 6.2)), 2: ((431, 4.2), (433, 5.5), (435, 6.8))}
+# Volleys of the hanging orbs: invisible twins with the orb's path; when one ends the aimer turns to the player and fires four comets. DS3 video: the first one 4.4 s after the orbs appear, each orb fires a pair 0.4 s apart,
+# the next pair (other orb) 1.1-1.5 s later. OURS: single volleys 1.25 s apart instead of the pairs. Tried 0.66 s: a player hit once could not get away any more (rolling at every moment: 6 hits of 6), 12-25.
+# OURS: the first volley 5.0 s after the orbs instead of 4.4: the gust of the back leap 3025, which always follows 3013, hits 5.9 s after the start of 3013 and holds the player for 1.5 s; with 4.4 the first comets came 0.1-0.2 s after he could move again.
+# The last volley leaves at 14.1 s and lands 0.3-1.1 s later, the first meteor of 3012 hits at 16.4 s (three fights).
+VOLLEYS = {1: ((430, 5.0), (432, 7.5), (434, 10.0)), 2: ((431, 6.25), (433, 8.75), (435, 11.25))}
 for hand, rows in VOLLEYS.items():
-    for j, life in rows: NEW[502060 + j - 430] = (j, f"orb_fuse_{j}", 6300, {**RISE, **NONE, "life": life, "hitRadius": 0.1, "HitBulletID": 502066})
+    for j, t in rows: NEW[502060 + j - 430] = (j, f"orb_fuse_{j}", 6300, {**RISE, **NONE, "life": round(t - AIM, 3), "hitRadius": 0.1, "HitBulletID": 502067})
 
 # TAE: per clip the event kinds to drop, then the new ones: (time, "fx", effect, dmy) | (time, end, "bul", judge, dmy, follow flags)
 ORBS = lambda t: [(t, t + .033, "bul", 410, h, (0, 0, 0)) for h in (1, 2)] + [(t, t + .033, "bul", j, h, (0, 0, 0)) for h, rows in VOLLEYS.items() for j, _ in rows]
@@ -88,7 +106,9 @@ TAE = {
 
 
 # Fire left where the beam touched the floor: a light tick, the beam itself is the hit. GUESS (DS3 hurts only through this fire; here both would stack to three hits).
-ATK = ((502055, None, "c5020_bul_laser_ground", 0, 80, 25, 15, 1, 0.0),)
+# Comet of the hanging orbs: DS3 gives it 148 fire against 521 of a meteor (28 %); 28 % of our meteor 502043 (80 + 285) is 104. Stamina, poise and push scaled down by eye: GUESS.
+# Damage level 2 (flinch 0.92 s): with 3 (1.5 s, longer than the 1.2 s between two volleys) a player hit once was caught by every following volley although he pressed roll all the time; with 2 he rolled out of the next one 9 times of 9 (12-25).
+ATK = ((502055, None, "c5020_bul_laser_ground", 0, 80, 25, 15, 1, 0.0), (502056, None, "c5020_bul_comet", 0, 104, 50, 30, 2, 1.0))
 def merge_atk(specs, cls, none): return tuple(specs) + tuple(cls(*r, none, sp_attribute=2) for r in ATK)
 def merge(specs, cls):
     out = []

@@ -76,6 +76,7 @@ def hand_fire(i, life=1.2):                   # f650215: fire swelling in the op
     specks(e, (life - .2, 1, .12), .8, [(0, .4), (1, 2.2)], 1.6, gain=5)
     flames(e, (life - .1, 2, .033), .6, [(0, .35), (.5, 1.2), (1, 1.7)], ("r", .5, 2), emitter=sphere(.35, ("r", .4, 1.6), 60), attached=True, gain=2.2)
     e.card(life, 20029, [(0, .5), (1, 2.4)], C0, [(0, 0), (.4, .8), (1, 1)], gain=.6); return e
+ORB_LIFE = 11.75                              # as long as bullet 502010: the last volley leaves the orbs 11.25 s after they appear; it was 7.0 until 12-25
 def orb(i, life):                             # f650214 + f650216: a mottled ball of fire 1.5-2 m that hangs in the air
     e = Effect(i, life, flying=True); a = [(0, 0), (.1, 1), (.93, 1), (1, 0)]
     e.light(life, 5, LIT, a); e.card(life, 51005, [(0, .8), (.1, 1.5), (1, 1.6)], C0, a, gain=.30); e.card(life, 20029, [(0, 2), (.1, 3.8), (1, 4.2)], C0, a, gain=.40)
@@ -225,7 +226,7 @@ def tox_glob(i):                              # f650291 / f650298: the lobbed gl
     tox_smoke(e, (None, 2, .067), .8, [(0, .8), (1, 2.2)], ("r", .2, .9), .55); tox_specks(e, (None, 1, .10), .8, [(0, .7), (1, 2.0)], ("r", .2, .8), 4.0); tox_dots(e, (None, 2, .05), .9, ("r", .3, 1.8), move=accel(-.3)); return e   # no wobble here: vanilla has no endless flying cluster with action 84
 
 
-ALL = {200000500: lambda i: laser_charge(i, 2.1), 200000501: lambda i: laser_mouth(i, 6.5), 200000502: laser_beam, 200000503: laser_ground, 200000512: hand_fire, 200000513: lambda i: orb(i, 7.0), 200000514: orb_shot,
+ALL = {200000500: lambda i: laser_charge(i, 2.1), 200000501: lambda i: laser_mouth(i, 6.5), 200000502: laser_beam, 200000503: laser_ground, 200000512: hand_fire, 200000513: lambda i: orb(i, ORB_LIFE), 200000514: orb_shot,
        200000515: orb_hit, 200000521: lambda i: meteor_mouth(i, 7.6), 200000522: meteor, 200000523: meteor_hit, 200000525: lambda i: smoulder(i, 9.7), 200000526: rise_blast,
        200000527: lambda i: laser_charge(i, 1.65), 200000528: lambda i: laser_mouth(i, 1.3, 1.35), 200000529: lambda i: wave(i, .8),
        200000530: lambda i: laser_ground(i, 1.4, .5), 200000531: glob, 200000532: lambda i: glob_wait(i, 1.1), 200000533: ground_fire, 200000534: meteor_hit}
