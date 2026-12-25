@@ -245,7 +245,7 @@ function Update-View {   # controls <- $State, $Preset
         $n = @($mine | Where-Object { $script:State[$_.id] -and $script:Switches[[string]$_.id].IsEnabled }).Count
         $on += $n; $all += $mine.Count
         $chip = New-Object Windows.Controls.StackPanel
-        $chip.Orientation = 'Horizontal'; $chip.Margin = '2,0,24,4'
+        $chip.Orientation = 'Horizontal'; $chip.Margin = '2,0,12,4'
         $dot = New-Object Windows.Shapes.Ellipse
         $dot.Width = 7; $dot.Height = 7; $dot.Margin = '0,1,8,0'; $dot.VerticalAlignment = 'Center'
         $dot.SetResourceReference([Windows.Shapes.Shape]::FillProperty, $(if ($n) { 'Gold' } else { 'Line' }))

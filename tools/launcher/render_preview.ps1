@@ -1,11 +1,11 @@
 # Draws the launcher window of a package into PNG files, so that its look can be judged without installing anything.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher\render_preview.ps1 -Pkg <package> -Out <folder>
-#       [-Themes ember,lordran,abyss] [-Langs pl,en] [-Scales 100,150] [-Views play,options,custom,mods,settings,nome2]
+#       [-Looks ember,lordran,abyss] [-Langs pl,en] [-Scales 100,150] [-Views play,options,custom,mods,settings,nome2]
 # The window is opened off the screen; the package is not changed. A scale draws the same layout with that many pixels, as
 # Windows does; -Width / -Height give the window size in units of 1/96 inch (a 1920 x 1080 screen at 150 % has 1280 x 680 free).
-param([string]$Pkg, [string]$Out, [string]$Themes = 'ember', [string]$Langs = 'pl', [string]$Scales = '100', [string]$Views = 'play', [int]$Width = 0, [int]$Height = 0, [string]$ShownMe2 = 'C:\ModEngine2')
+param([string]$Pkg, [string]$Out, [string]$Looks = 'ember', [string]$Langs = 'pl', [string]$Scales = '100', [string]$Views = 'play', [int]$Width = 0, [int]$Height = 0, [string]$ShownMe2 = 'C:\ModEngine2')
 $ErrorActionPreference = 'Stop'
-$themeNames = $Themes.Split(',')   # Window.ps1 has a $Themes of its own
+# Parameter names must not be those of variables in Window.ps1 ($Themes, $Me2): a typed parameter would turn them into text.
 $PackageDir = (Resolve-Path -LiteralPath $Pkg).ProviderPath
 $SetupDir = Join-Path $PackageDir 'setup'
 $Version = ([regex]::Match([IO.File]::ReadAllText((Join-Path $SetupDir 'Setup.ps1')), "Version = '([^']+)'")).Groups[1].Value
@@ -31,7 +31,7 @@ function Save-View($win, [string]$file, [int]$scale) {
     try { $enc.Save($fs) } finally { $fs.Dispose() }
     Write-Host $file
 }
-foreach ($theme in $themeNames) {
+foreach ($theme in $Looks.Split(',')) {
     foreach ($lang in $Langs.Split(',')) {
         Set-Language $lang
         $script:Game = 'ok'
