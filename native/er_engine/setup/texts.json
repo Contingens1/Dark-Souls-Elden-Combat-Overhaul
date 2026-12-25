@@ -1,8 +1,8 @@
 {
   "_comment": "Texts of the launcher window and of the setup messages, Polish and English. Option and preset texts are in options.json. {0}, {1} = values put in by the script.",
-  "pkg_missing": {"pl": "W folderze moda brakuje plików: {0}. Rozpakuj całe archiwum jeszcze raz.", "en": "Files are missing from the mod folder: {0}. Extract the whole archive again."},
-  "pkg_in_game": {"pl": "Mod jest rozpakowany w katalogu gry. Przenieś folder moda w inne miejsce (np. Dokumenty) i uruchom Setup.bat ponownie.", "en": "The mod is extracted inside the game folder. Move the mod folder somewhere else (e.g. Documents) and run Setup.bat again."},
-  "pkg_letters": {"pl": "Gra nie odczyta ustawień z tego folderu przez litery w jego nazwie. Przenieś moda np. do C:\\Mody.", "en": "The game cannot read the settings from this folder because of letters in its name. Move the mod, e.g. to C:\\Mods."},
+  "pkg_missing": {"pl": "Rozpakuj całe archiwum jeszcze raz. W folderze moda brakuje plików: {0}", "en": "Extract the whole archive again. Files are missing from the mod folder: {0}"},
+  "pkg_in_game": {"pl": "Przenieś folder moda poza katalog gry i uruchom Setup.bat ponownie.", "en": "Move the mod folder out of the game folder and run Setup.bat again."},
+  "pkg_letters": {"pl": "Gra nie odczyta ustawień z folderu o takiej nazwie. Przenieś moda np. do C:\\Mody.", "en": "The game cannot read the settings from a folder with this name. Move the mod, e.g. to C:\\Mods."},
   "me2_choose": {"pl": "Wskaż folder Mod Engine 2.", "en": "Choose the Mod Engine 2 folder."},
   "me2_no_folder": {"pl": "Ten folder nie istnieje: {0}", "en": "This folder does not exist: {0}"},
   "me2_no_exe": {"pl": "W tym folderze nie ma pliku {0}. Wskaż folder, w którym leży ten plik.", "en": "There is no {0} in this folder. Choose the folder that holds this file."},
