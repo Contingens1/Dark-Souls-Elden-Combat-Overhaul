@@ -69,6 +69,7 @@ Wersja testowa (pre-release). Dużo zmian u bossów; sprawdzone przez autora w k
 
 **Do włączenia i wyłączenia**
 - **Dodatkowe ognisko przed Bed of Chaos** (Lost Izalith, mała wieża przed mostem do bossa) — `Setup.bat`, zakładka „Rozgrywka”. Domyślnie włączone, także w wariancie Easy.
+- **Ustawienia w folderze z polskimi literami:** gdy ścieżka moda zawierała litery, których nie zna systemowe kodowanie Windows (np. `C:\Users\Łukasz` na angielskim Windowsie), mod pomijał `er_engine.ini` i działał na ustawieniach domyślnych. Teraz je czyta.
 
 ### Możliwe błędy w 0.6.0
 - **Demon Prince:** siła ciosów jest dobrana z grubsza. Dwa meteory tuż po sobie mogą trafić mimo jednego przewrotu.

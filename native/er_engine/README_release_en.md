@@ -69,6 +69,7 @@ Test version (pre-release). Many boss changes; the author checked them in short 
 
 **On and off**
 - **An additional bonfire before Bed of Chaos** (Lost Izalith, the small tower before the bridge to the boss) — `Setup.bat`, tab "Rozgrywka". On by default, also in the variant Easy.
+- **Settings in a folder with special letters:** when the path of the mod had letters outside the Windows code page (e.g. `C:\Users\Łukasz` on an English Windows), the mod skipped `er_engine.ini` and used the defaults. Now it reads the file.
 
 ### Possible bugs in 0.6.0
 - **Demon Prince:** the strength of his attacks is only a rough choice. Two meteors right after each other may hit in spite of one roll.
