@@ -5,6 +5,7 @@
   kamera OUT.csv NAME    boss and dogs (AI frozen) put in the middle, locked on, once around along the walls: distance camera - player
   podloga OUT.csv NAME   (AI frozen) walk the whole floor in lanes of 1.5 m: where the player gets stuck or leaves the floor
   walka OUT.csv S NAME   a real fight, the player kept alive: keeps 4.5 m from the boss, goes where there is room, rolls every 2.5 s; camera distance, hits, paths of boss and dogs
+  rogi "u,w;u,w..."      how fast boss and dogs reach the player in each corner
   widok PREFIX           pictures of the arena from around it and of the fog from the street
   (NAME: floor grid from swoboda.py, przed = stock arena, po = arena_proba)
   stan                   player, boss, dogs: position in arena axes, HP, animation
@@ -184,6 +185,16 @@ def walka(g, out, secs, name):
     write(out, rows, C)
 
 
+def rogi(g, spots):
+    """The player stands in each corner in turn (kept alive): how fast do the boss and the dogs get to within reach (3.5 m)?"""
+    C = g.cast(); p = g.player(); full = g.hp(p)[1]
+    for u, w in spots:
+        g.go(u, w); t0 = time.time(); got = {}
+        while time.time() - t0 < 9 and len(got) < len(C):
+            front(); g.set_hp(p, full); P = loc(g.pos(p)); [got.setdefault(n, round(time.time() - t0, 1)) for n, c in C if np.linalg.norm(loc(g.pos(c)) - P) < 3.5]; time.sleep(.05)
+        print((u, w), "reached after s:", got, "never:", [n for n, _ in C if n not in got])
+
+
 VIEWS = [("dach", 9.4, 16.0, -9.0, -.15, 1, 45), ("mur", -2.0, 11.5, -10.5, .2, 1, 35), ("ulica", .1, .2, -5.5, 0, 1, 4), ("ulica_prawo", .1, .2, -5.5, .8, .6, -8)]
 
 
@@ -192,7 +203,9 @@ def widok(g, pre):
 
 
 if __name__ == "__main__":
-    g = T(); a = sys.argv[1:] or ["stan"]; g.set_hp(g.player(), g.hp(g.player())[1])
+    who = subprocess.run([sys.executable, str(R / "work/log_tools/gra.py"), "who"], capture_output=True, text=True).stdout
+    if "held by arena" not in who: raise SystemExit("not our game (" + who.strip() + "): these tests write HP and positions, take the lock first")
+    a = sys.argv[1:] or ["stan"]; g = T(); a[0] == "stan" or g.set_hp(g.player(), g.hp(g.player())[1])
     if a[0] == "stan":
         p = g.player(); c, f = g.camera(); print("player", loc(g.pos(p)).round(2), "hp", g.hp(p), "anim", g.anim(p), "camera", loc(c).round(2), "looks", (f @ RA.T).round(2)); [print(n, loc(g.pos(c)).round(2), "hp", g.hp(c), "anim", g.anim(c)) for n, c in g.cast()]; print("flags", g.flag(11010902, 11015373, 11010597))
     if a[0] == "foto": foto(g, a[1])
@@ -200,4 +213,5 @@ if __name__ == "__main__":
     if a[0] == "walka": walka(g, a[1], float(a[2]), a[3])
     if a[0] == "kamera": kamera(g, a[1], a[2])
     if a[0] == "podloga": podloga(g, a[1], a[2])
+    if a[0] == "rogi": rogi(g, [tuple(float(x) for x in q.split(",")) for q in a[1].split(";")])
     if a[0] == "widok": widok(g, a[1])

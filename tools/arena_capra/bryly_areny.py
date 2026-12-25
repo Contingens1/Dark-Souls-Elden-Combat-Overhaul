@@ -64,15 +64,16 @@ def mesh_of(P, tex, last=False): k = [k for k in range(len(P.f.meshes)) if P.tex
 
 
 def filler(P):
-    """South wall between the fog door and the first house (the stock panel is 5.4 m high, seen from both sides), and the ground under the new house front."""
+    """South wall between the fog door and the first house (seen from both sides), and the ground under the new house front."""
     k = mesh_of(P, "m10_wall_building_09"); su, sh = texture_scale(P, k, 0), texture_scale(P, k, 1); print("  wall uv per metre", su.round(3), sh.round(3)); su, sh = max(su), max(sh); c = P.t[k][np.abs(P.p[k][P.t[k]].mean(1) - [2.5, 2.7, -.25]).max(1) < 2]; lm = np.median(P.v[k]["uv_1"][np.unique(c)], 0) if len(c) else (.5, .5); L = U.SHIFT + E_END - 3.9
-    P.quad(k, (3.9, -.05, 0.0), (1, 0, 0), (0, 1, 0), L, 5.45, (0, 0), (su, -sh), lm, (0, 0, 1)); P.quad(k, (3.9, -.05, -.5), (1, 0, 0), (0, 1, 0), L, 5.45, (0, 0), (su, -sh), lm, (0, 0, -1)); P.quad(k, (3.9, 5.4, -.5), (1, 0, 0), (0, 0, 1), L, .5, (0, 0), (su, sh), lm, (0, 1, 0))
+    P.quad(k, (3.9, -.05, 0.0), (1, 0, 0), (0, 1, 0), L, TOP + .05, (0, 0), (su, -sh), lm, (0, 0, 1)); P.quad(k, (3.9, -.05, -.5), (1, 0, 0), (0, 1, 0), L, TOP + .05, (0, 0), (su, -sh), lm, (0, 0, -1)); P.quad(k, (3.9, TOP, -.5), (1, 0, 0), (0, 0, 1), L, .5, (0, 0), (su, sh), lm, (0, 1, 0))
     g = mesh_of(P, "m10_01_grass_ground_02"); p, uv, T = P.p[g][:, [0, 2]], P.v[g]["uv_0"].astype(float), P.t[g]; e, f = p[T[:, 1]] - p[T[:, 0]], p[T[:, 2]] - p[T[:, 0]]; area = np.abs(e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]); c = p[T].mean(1)
     i = T[np.argmax(area * ((c[:, 0] > 3) & (c[:, 0] < 10) & (c[:, 1] < 9)))]; A = np.linalg.solve(np.c_[p[i], np.ones(3)], uv[i])   # uv of the ground under the house as a linear function of (u, w)
     a, su, sw = np.array([10.0, -.7]), 4.5, 9.6; P.quad(g, (a[0], U.FLOOR - .012, a[1]), (1, 0, 0), (0, 0, 1), su, sw, (0, 0), (1, 1), LM, (0, 1, 0)); n = len(P.v[g]); q = P.p[g][n - 4:][:, [0, 2]]; P.v[g]["uv_0"][n - 4:] = np.c_[q, np.ones(4)] @ A
 
 
 E_END = 3.3
+TOP = 6.25   # the stock panel next to it ends at 5.4; from the far end one would see the sky through the arch of the city wall behind it
 
 
 def build(out, base=None):
