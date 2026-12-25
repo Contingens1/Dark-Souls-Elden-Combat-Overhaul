@@ -44,6 +44,40 @@ An update changes only the files in the mod folder — it does not touch the gam
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
 
+## New in 0.6.0
+
+Test version (pre-release). Many boss changes; the author checked them in short trials, not in a full playthrough. What to check and possible bugs: "Possible bugs in 0.6.0" below.
+
+**A new boss**
+- **Demon Prince from Dark Souls III** (Demon Ruins, the field after Ceaseless Discharge; instead of the group of Taurus Demons) — two demons first, Demon in Pain and Demon from Below, then the Demon Prince. The second phase depends on which demon dies last: a laser or a rain of meteors. 40,000 souls. The lava has to be dry already.
+
+**Reworked bosses**
+- **Capra Demon:** the complete Omen Killer move set from Elden Ring (stance, walk, run, leaps and pairs of strikes) and a **larger arena** with an empty middle, so that the camera has room. The stairs with the landing stay.
+- **Gaping Dragon:** wings and arms no longer snap between attacks; dust, shake and damage of the jump come at the moment of landing.
+- **Ornstein and Smough, Quelaag and others:** faster attacks; in their second phase Ornstein and Smough chain strikes more often. The old way: `BossTempo=0` in section `[Bosses]`.
+- **Explosions as a wave:** with Quelaag, Stray Demon, the Four Kings, Smough, the large Ornstein, Gravelord Nito and Seath an explosion is now a wave that starts at the boss. A roll **towards the boss** when the wave arrives avoids it; a roll away or at the wrong moment does not.
+- **Ceaseless Discharge:** the arm resting after a blow no longer hurts. **Moonlight Butterfly** and **Centipede Demon** have a shorter explosion.
+
+**Enemies from Elden Ring**
+- **Kaiden** moved from the Kiln of the First Flame to **Undead Burg** (the lower part, the yard with the dogs). His strength fits the area: as dangerous as a Black Knight. He does not respawn and leaves the **Murakumo**.
+- **Devonia:** during the fight a fog closes the gap in the wall above the bonfire, so she no longer falls down there.
+- Leather, metal and hair of Kaiden, Gwynfrey, Devonia, Ordovis and the Dragonslayer Armour have the right gloss.
+
+**Movement and weapons**
+- **Whips** uncoil in a jump attack, and the strong strike hits the ground.
+- **Jumping sideways while locked on:** the character faces the target and no longer turns its back to it.
+
+**On and off**
+- **An additional bonfire before Bed of Chaos** (Lost Izalith) — `Setup.bat`, tab "Rozgrywka". On by default, also in the variant Easy.
+
+### Possible bugs in 0.6.0
+- **Demon Prince:** the strength of his attacks is only a rough choice. Two meteors right after each other may hit in spite of one roll.
+- **Kaiden in Undead Burg:** a new place and a new strength, checked only briefly. If you defeated him in the Kiln, he stands in Undead Burg again.
+- **Capra Demon:** the look of the new arena and how the dogs behave on the stairs.
+- **Waves:** does the picture match the damage, above all right next to the boss? Seath's crystals stand for a few more seconds after the wave and hurt, as in the game.
+- **Tempo of the bosses:** may be too high for slow characters.
+- **Co-op:** the news of this version have not been checked with two players.
+
 ## New in 0.5.12
 
 Test version (pre-release).
@@ -203,20 +237,21 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 
 ## Bosses in testing *(since 0.5.4)*
 
-- **Capra Demon** (Lower Undead Burg) — some strikes replaced with Omen Killer attacks from Elden Ring (among them the strike with both cleavers); the tail moves as in the original. AI from Dark Souls.
+- **Capra Demon** (Lower Undead Burg) — moves and combos of the Omen Killer from Elden Ring, a larger arena *(since 0.6.0)*.
 - **Gaping Dragon** (Depths) — a new AI modelled on Nightreign: the attack is chosen by the player's distance and side, pauses between attacks, turning during an attack, acid spit below 70% HP. The wave after a jump hits at the moment of impact, the charge hurts once.
 - **Gwyn, Lord of Cinder** *(since 0.5.5)* (Kiln of the First Flame) — two phases. Phase 1 is the Dark Souls Gwyn. At 0 HP he does not die: he steps back, drops to one knee, drives his sword into the ground (a fire burst and a wave around him, about 4 m — a roll at the right moment or stepping away avoids it) and gets his full HP bar back. In phase 2 he fights with the Soul of Cinder moves from Dark Souls III; fire along the whole blade and a red glow on his chest mark phase 2. Each bar has less HP than the original one; together the fight is a bit longer.
 - **Centipede Demon** *(since 0.5.8)* (Demon Ruins) — attacks from Nightreign. Known bug: during the tentacle attacks it cannot be hit.
 - **Asylum Demon** *(since 0.5.9)* (Undead Asylum, first fight) — a new AI with combos, four attacks with Elden Ring animations, less dust on hammer strikes.
 - **Stray Demon** *(since 0.5.8, new AI since 0.5.9)* (Undead Asylum, return) — Avatar strikes from Nightreign. The AI picks the attack by distance and direction and has two- and three-hit combos; wave attacks less often than in the game.
 - **Enemies from Elden Ring** *(since 0.5.8)* — models, animations and AI from Elden Ring:
-  - **Kaiden** (Kiln of the First Flame);
+  - **Kaiden** (Undead Burg, the lower part; up to 0.5.12 in the Kiln of the First Flame) — a regular enemy without a boss bar, does not respawn; 2,000 souls and the Murakumo;
   - **Gwynfrey, Champion of Another Age** (Anor Londo) — appears in the passage to the elevator, a wall of light closes the passage until the fight ends; 30,000 souls;
   - **Devonia, Knight of the Crucible** (the roof of Sen's Fortress) — the fight starts on the stairs before the roof; 15,000 souls and the miracle Crucible Tremor;
   - **Ordovis, Knight of the Crucible** *(since 0.5.9)* (Darkroot Garden, behind the door with the Crest of Artorias) — a regular enemy without a boss bar, does not respawn; 2,000 souls and the Ring of the Crucible.
 - **An enemy from Dark Souls III** *(since 0.5.9)*: **Dragonslayer Armour** (the Hellkite bridge in Undead Parish) — the fight starts after a cutscene; 8,000 souls and the Drake Sword.
 - **Firesage, a fire mage** *(since 0.5.9)* (Demon Ruins, instead of the Demon Firesage) — model and animations from Elden Ring, the fight starts after a cutscene; rewards as in the original game.
-- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn and Kaiden share a map script file, so do the Asylum Demon and the Stray Demon, and Gwynfrey and Devonia share files with the other bosses, so they can only be turned off together, with the variant Easy. The updater restores the files on the next update.
+- **Demon Prince** *(since 0.6.0)* (Demon Ruins, after Ceaseless Discharge) — a boss from Dark Souls III: two demons, then the Demon Prince with a laser or meteors; 40,000 souls.
+- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c5200.anibnd.dcx` (Centipede) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). The others share map, script and parameter files, so they can only be turned off together, with the variant Easy. The updater restores the files on the next update.
 
 ## New in 0.5.3
 
@@ -323,11 +358,13 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - `PushOut=0` (section `[Camera]`) — the game does not push the camera through the zone of large enemies (`1` = the game's behaviour),
 - section `[Original]` (`Camera`, `Estus`, `Jump`, `AttackSpeed`, `FallDamage`, `LockOnRoll`, `LockOn`, `Stamina`, `Pickup`) — `1` = the whole feature as in the game; `Setup.bat` sets them (after a manual change run it again),
 - `WallClip=0` (section `[Jump]`) — `1` = a jump started at a wall passes through it (skips),
+- `BossTempo=2` (section `[Bosses]`) — faster attacks of Ornstein, Smough, Quelaag and other bosses of the game: `2` = automatic (on in the variant Normal), `1` = on, `0` = off,
+- `BedOfChaosBonfire=1` (section `[Launcher]`) — an additional bonfire before Bed of Chaos (`0` = the game's bonfires only); `Setup.bat` sets it,
 - `Preset=Normal` and `ExtraMods=` (section `[Launcher]`) — the mod variant (`Easy` = the original bosses) and other mods loaded with this one. `Setup.bat` sets them; after a manual change run `Setup.bat` again.
 
 ## Known limitations
 
-- Jump attacks: whips do not uncoil. Very long falls: the swing ends in the air and ordinary falling continues.
+- Jump attacks, very long falls: the swing ends in the air and ordinary falling continues.
 - Sprint in every direction while locked on (work in progress): the start is still a bit stiff, the character slows down for a moment during the turn.
 - The hang after a roll while locked on (the character stands still despite a held direction) is fixed at its cause since 0.5.8. If the character still hangs, report it with the log (see "Reporting bugs").
 - When stepping off a ledge (without a jump) the legs briefly snap to another pose. The cause is being investigated.

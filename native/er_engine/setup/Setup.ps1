@@ -238,6 +238,7 @@ function ConvertTo-TomlString([string]$s) {
 
 # [Original] switches (whole features back to the game). Camera, Estus and Jump also pick game files below.
 function Get-Original([string]$key) { return (Get-IniValue 'Original' $key '0') -eq '1' }
+function Get-BocBonfire { return (Get-IniValue 'Launcher' 'BedOfChaosBonfire' '1') -ne '0' }
 
 # Main config (bin/er_engine.dll) and the tester one (bin/er_engine_diag.dll, Launch_with_logs.bat). Mod Engine 2
 # takes a game file from the first mods entry that has it, so the order is: player files with the game's Estus /
@@ -256,6 +257,8 @@ function Write-Tomls {
     $cam = Get-Original 'Camera'
     $params = if ($preset -eq 'Normal') { if ($cam) { 'bosses_cam_orig' } else { 'bosses_cam_er' } } elseif ($cam) { 'cam_orig' } else { 'cam_er' }
     $mods.Add("    { enabled = true, name = `"er_inspired_dsr_remake_params`", path = `"files/params/$params`" },")
+    # optional bonfire before Bed of Chaos: the same map file as the boss module's, so it comes first, with a copy for each preset
+    if (Get-BocBonfire) { $mods.Add("    { enabled = true, name = `"er_inspired_dsr_remake_bonfire`", path = `"files/options/bed_of_chaos_bonfire/$(if ($preset -eq 'Normal') { 'bosses' } else { 'easy' })`" },") }
     if ($preset -eq 'Normal') { $mods.Add('    { enabled = true, name = "er_inspired_dsr_remake_bosses", path = "files/bosses" },') }
     $mods.Add('    { enabled = true, name = "er_inspired_dsr_remake", path = "files/movement" },')
     $dlls = New-Object System.Collections.Generic.List[string]
@@ -299,6 +302,7 @@ function Get-ModConflicts([string]$dir, [string]$preset) {
     $ours = @{}
     $roots = @('files\movement', 'files\params\cam_er')   # every GameParam variant has the same path
     if ($preset -eq 'Normal') { $roots += 'files\bosses' }
+    if (Get-BocBonfire) { $roots += 'files\options\bed_of_chaos_bonfire\easy' }   # both copies hold the same paths
     foreach ($r in $roots) {
         $base = Join-Path $PackageDir $r
         if (-not (Test-Path -LiteralPath $base)) { continue }
@@ -402,13 +406,13 @@ function New-Ctl([string]$type, [int]$x, [int]$y, [int]$w, [int]$h, [string]$tex
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "$ModName v$Version - konfiguracja"
-$form.ClientSize = New-Object System.Drawing.Size(680, 540)
+$form.ClientSize = New-Object System.Drawing.Size(680, 566)
 $form.StartPosition = 'CenterScreen'
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.Font = New-Object System.Drawing.Font('Segoe UI', 9)
 
-$tabs = New-Ctl TabControl 8 8 664 416
+$tabs = New-Ctl TabControl 8 8 664 442
 $form.Controls.Add($tabs)
 $tabMe2 = New-Object System.Windows.Forms.TabPage; $tabMe2.Text = 'Mod Engine 2'
 $tabGame = New-Object System.Windows.Forms.TabPage; $tabGame.Text = 'Rozgrywka'
@@ -461,10 +465,12 @@ for ($i = 0; $i -lt $originals.Count; $i++) {
 }
 $chkWallClip = New-Ctl CheckBox 14 302 620 22 'Przenikanie przez ściany na początku skoku (skipy: drzwi, mgła bossa)'
 $tip.SetToolTip($chkWallClip, 'Skok zaczęty tuż przy ścianie przechodzi przez nią (także przez zamknięte drzwi i mgłę bossa). Wyłączone: kolizja jak w grze.')
-$chkUpdate = New-Ctl CheckBox 14 328 400 22 'Sprawdzaj aktualizacje moda przy uruchomieniu gry'
-$btnIni = New-Ctl Button 430 326 214 28 'Otwórz plik ustawień (er_engine.ini)'
-$lblGameNote = New-Ctl Label 14 358 630 20 'Zmiany zapisujesz przyciskiem „Zapisz i utwórz launcher”. Działają od następnego uruchomienia gry.'
-$tabGame.Controls.AddRange(@($grp, $grpOrig, $chkWallClip, $chkUpdate, $btnIni, $lblGameNote))
+$chkBonfire = New-Ctl CheckBox 14 328 620 22 'Dodatkowe ognisko przed Bed of Chaos (Lost Izalith)'
+$tip.SetToolTip($chkBonfire, 'Nowe ognisko na placu przed mostem do mgły bossa. Wyłączone: ogniska jak w grze.')
+$chkUpdate = New-Ctl CheckBox 14 354 400 22 'Sprawdzaj aktualizacje moda przy uruchomieniu gry'
+$btnIni = New-Ctl Button 430 352 214 28 'Otwórz plik ustawień (er_engine.ini)'
+$lblGameNote = New-Ctl Label 14 384 630 20 'Zmiany zapisujesz przyciskiem „Zapisz i utwórz launcher”. Działają od następnego uruchomienia gry.'
+$tabGame.Controls.AddRange(@($grp, $grpOrig, $chkWallClip, $chkBonfire, $chkUpdate, $btnIni, $lblGameNote))
 $jumpCtl = ($originals | Where-Object { $_.K -eq 'Jump' }).Ctl
 $jumpCtl.Add_CheckedChanged({ $chkWallClip.Enabled = -not $jumpCtl.Checked })   # the game's jump has no take-off crouch
 
@@ -482,12 +488,12 @@ $lblConf = New-Ctl Label 12 284 632 96
 $tabMods.Controls.AddRange(@($lblMods, $lstMods, $btnAddDir, $btnAddDll, $btnDel, $btnUp, $btnDown, $lblConf))
 
 # Bottom
-$result = New-Ctl Label 16 430 648 52
-$btnInstall = New-Ctl Button 16 490 200 34 'Zapisz i utwórz launcher'
+$result = New-Ctl Label 16 456 648 52
+$btnInstall = New-Ctl Button 16 516 200 34 'Zapisz i utwórz launcher'
 $btnInstall.Enabled = $false
-$btnPlay = New-Ctl Button 224 490 170 34 'Uruchom grę z modem'
+$btnPlay = New-Ctl Button 224 516 170 34 'Uruchom grę z modem'
 $btnPlay.Enabled = $false
-$btnClose = New-Ctl Button 554 490 110 34 'Zamknij'
+$btnClose = New-Ctl Button 554 516 110 34 'Zamknij'
 $form.Controls.AddRange(@($result, $btnInstall, $btnPlay, $btnClose))
 $form.AcceptButton = $btnInstall
 $form.CancelButton = $btnClose
@@ -503,6 +509,7 @@ $loadChoices = {
     foreach ($o in $originals) { $o.Ctl.Checked = Get-Original $o.K }
     $chkWallClip.Checked = (Get-IniValue 'Jump' 'WallClip' '0') -eq '1'
     $chkWallClip.Enabled = -not $jumpCtl.Checked
+    $chkBonfire.Checked = Get-BocBonfire
     $chkUpdate.Checked = (Get-IniValue 'Update' 'CheckForUpdates' '1') -ne '0'
     $lstMods.Items.Clear()
     foreach ($e in Get-ExtraMods) { [void]$lstMods.Items.Add($e) }
@@ -514,6 +521,7 @@ $saveChoices = {
     $vals['Launcher|ExtraMods'] = (@($lstMods.Items) -join '|')
     foreach ($o in $originals) { $vals["Original|$($o.K)"] = if ($o.Ctl.Checked) { '1' } else { '0' } }
     $vals['Jump|WallClip'] = if ($chkWallClip.Checked) { '1' } else { '0' }
+    $vals['Launcher|BedOfChaosBonfire'] = if ($chkBonfire.Checked) { '1' } else { '0' }
     $vals['Update|CheckForUpdates'] = if ($chkUpdate.Checked) { '1' } else { '0' }
     Set-IniValues $vals
 }

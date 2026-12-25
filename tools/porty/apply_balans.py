@@ -25,7 +25,7 @@ DEFAULT_SRC = REPO / r"gemini\goldfrey_port\poc_mod\files\param\GameParam\GamePa
 
 # port: (NpcParam id, AtkParam_Npc id range, area scaling SpEffect)
 PORTS = {
-    "c4050": (405000, (405000, 405014), 7015),  # Kaiden, Kiln: same scaling as in his own rows; strength see BALANCE
+    "c4050": (405000, (405000, 405014), 7004),  # Kaiden, Undead Burg since 0.6 (move_kaiden.py): scaling of the Burg Black Knight; strength see BALANCE
     "c4720": (472000, (472000, 472034), 7010),  # Godfrey, Anor Londo: vanilla enemies there use 7010
     "c5800": (580000, (580000, 580015), 7009),  # Devonia, Sen's Fortress: vanilla enemies there use 7009
     # Ordovis, Darkroot Garden: every vanilla enemy within 23-34 m of his spot (c2330 233001) and the whole area group up to
@@ -36,12 +36,14 @@ PORTS = {
     # 7005 puts c3160 slightly above area scale as a demanding main-path miniboss/boss (~900 HP with 95% greatshield).
     "c3160": (316000, (316000, 316011), 7005),
 }
-# Accepted by the player 2026-12-24 (try-out pack balans_proba): NpcParam fields and the attack factor against --src.
-# Kaiden is an elite, the counterpart of a Black Knight in lighter armour. His rows came with the Black Knight's defences
-# (128 / 85 / 95 / 106); these are the hollow soldier's (NpcParam 254000). HP and factor are not measured in any game: they put
-# him between the two Black Knights of the Kiln (7 Claymore hits against 5 and 11, blows of 36 / 47 % against 24 / 34 and 56 / 75 %).
+# Kaiden is an elite, the counterpart of a Black Knight in lighter armour (player, 2026-12-23): he may hit hard but takes a lot of
+# damage. NpcParam fields and the attack factor against --src. His rows came with the Black Knight's defences (128 / 85 / 95 / 106);
+# these are the hollow soldier's (NpcParam 254000). In the Kiln he had hp 650 and x1.5 (accepted 2026-12-24). In Undead Burg
+# (player, 2026-12-25: "nie pasuje do Kiln") x1.2 gives the blows of the Burg Black Knight: 27 / 38 % of the health at SL 25, and
+# hp 550 (a guess) 7 Claymore +5 hits against his 6 (work/analizy/balans/kaiden_burg2.py). No respawn and no drop of his own, like
+# the Black Knights: the reward comes from the map event (move_kaiden.py).
 BALANCE = {
-    "c4050": ({"hp": 650, "def_phys": 85, "def_mag": 64, "def_fire": 60, "def_thunder": 64}, 1.5),
+    "c4050": ({"hp": 550, "def_phys": 85, "def_mag": 64, "def_fire": 60, "def_thunder": 64, "itemLotId_1": -1, "disableRespawn": 1}, 1.2),
 }
 # P-11 poise overrides (player decision 2026-12-10): boss-grade poise durability, recovery correction, and SA damage-anim effects.
 # Devonia previously had knight effects (spEffectID0=0, spEffectID1=5364) which allowed flinch on heavy hits even with poise > 0.
@@ -99,7 +101,7 @@ def _get(row, field: str):
 
 
 def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict, atk_factor: dict, souls: dict,
-                 poise: dict | None = None, sf_dir: Path | None = None) -> dict:
+                 poise: dict | None = None, sf_dir: Path | None = None, only: list | None = None) -> dict:
     sf = load_soulsformats(str(sf_dir) if sf_dir else None)
     src = read_binder(sf.BND3, str(src_path))
     base = read_binder(sf.BND3, str(in_path))
@@ -117,6 +119,8 @@ def apply_balans(in_path: Path, out_path: Path, src_path: Path, hp_factor: dict,
     base_thk = {int(r.ID): r for r in bp_thk.Rows}
 
     for port, (npc_id, (lo, hi), area_sp) in PORTS.items():
+        if only and port not in only:
+            continue
         if npc_id not in base_npc:
             report["ports"][port] = "NpcParam row missing in --in: skipped"
             continue
@@ -178,6 +182,7 @@ def main() -> int:
     ap.add_argument("--out", dest="out_path", type=Path, required=True)
     ap.add_argument("--src", type=Path, default=DEFAULT_SRC)
     ap.add_argument("--sf-dir", type=Path, default=None)
+    ap.add_argument("--only", action="append", choices=list(PORTS), help="change only this port (e.g. on an already built GameParam)")
     for p in PORTS:
         ap.add_argument(f"--hp-factor-{p}", type=float, default=1.0)
         ap.add_argument(f"--atk-factor-{p}", type=float, default=1.0)
@@ -189,7 +194,7 @@ def main() -> int:
     souls = {p: getattr(a, f"souls_{p}") for p in PORTS if getattr(a, f"souls_{p}") is not None}
     poise = {p: getattr(a, f"poise_{p}") for p in PORTS if getattr(a, f"poise_{p}") is not None}
     print(json.dumps(apply_balans(a.in_path, a.out_path, a.src, hpf, atkf, souls, poise=poise,
-                                  sf_dir=a.sf_dir.resolve() if a.sf_dir else None), indent=2))
+                                  sf_dir=a.sf_dir.resolve() if a.sf_dir else None, only=a.only), indent=2))
     return 0
 
 

@@ -47,30 +47,16 @@ $name = "${fileBase}_v$Version"
 $out = Join-Path $root "dist\release\$name"
 $mh = 'C:\Users\nemos\workspace\toolsy\minhook'
 $dev = Join-Path $root 'dist\mods\c0000_er_engine'
-$devBoss = Join-Path $root 'dist\mods\bossy_nightreign\files_c4100_v2'
-$bossFiles = @('chr\c4100.anibnd.dcx', 'script\m12_01_00_00.luabnd.dcx')
 # Shared boss GameParam (main + Artorias + Gwyn rows). boss_rows.txt names the sources it was built from.
 $devBossParam = Join-Path $root 'dist\mods\bossy_nightreign\files_bosses_param'
-$testBossFiles = [ordered]@{   # file in files\ -> dev folder it comes from (bosses in testing, see the header)
-    'chr\c2240.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c2240_omen'
-    'chr\c5260.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5260_ai'
-    'script\m10_00_00_00.luabnd.dcx' = 'dist\mods\bossy_nightreign\files_c5260_ai'
-    'chr\c5370.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5370_p2'
-    # script\m18_00_00_00.luabnd.dcx (Gwyn + Kaiden) comes from files_porty, see $devPorts
-    'event\m18_00_00_00.emevd.dcx'   ='dist\mods\bossy_nightreign\files_c5370_p2'   # Gwyn: forced transition (tools\gwyn_event.py)
-    'chr\c5200.anibnd.dcx'           = 'dist\mods\bossy_nightreign\files_c5200_night'   # Centipede Demon, variant A (0.5.8)
-}
-# Elden Ring enemy ports (0.5.8): Kaiden (c4050, Kiln m18_00), Godfrey (c4720, Anor Londo m15_01), Devonia (c5800,
-# Sen's Fortress m15_00). files_porty is the merged output of tools\porty\build_porty_all.py: its GameParam (shared
-# boss GameParam + port rows + balance) replaces files_bosses_param's, its m18 luabnd (Gwyn + Kaiden, GOAL_*
-# constants) replaces files_c5370_p2's; every other file of it goes to files\bosses as is (one boss module).
-# 0.6.0: + Asylum Demon (c2232 anibnd, m18_01 luabnd and map sfx; tools\porty\asylum), 35 -> 38 files.
-# + Ordovis (c5810 chrbnd/anibnd, frpg_c5810 fev/fsb/itl, m12_00 msb/luabnd/emevd; field enemy in Darkroot), 39 -> 47 files.
-$devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_porty'
-# Stray Demon adds c2230.anibnd and shares the existing map and GameParam binders.
-# + Dragonslayer Armour (c3160 chrbnd/anibnd, frpg_c3160 fev/fsb/itl, m10_01 msb/luabnd/emevd, remo scn100198), 51 -> 60 files.
-# + Firesage (c3910 chrbnd/anibnd, m14_01 msb/luabnd/emevd, remo scn140199), 60 -> 66 files.
-$portFileCount = 66
+# Since 0.6.0 the whole boss module (reworked bosses, Elden Ring / Dark Souls 3 ports, Capra Demon's arena) is one folder merged by
+# tools\porty\merge_release.py from the packs under dist\mods; which pack a file came from: files_release_sources.tsv next to it.
+$devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_release'
+$portFileCount = 102
+# Optional layers, switched in Setup (files\options\<name>\bosses for the preset Normal, ...\easy for Easy)
+$devOptions = Join-Path $root 'dist\mods\bossy_nightreign\files_release_options'
+# Whips: weapon models with the draw-out clip of the jump attack (tools\whip_jump_clips.py), part of the movement module
+$devWhips = Join-Path $root 'dist\mods\bicze_proba\files\parts'
 if (-not $DllSource) { $DllSource = Join-Path $PSScriptRoot 'er_engine.cpp' }
 if (-not (Test-Path $DllSource)) { throw "DLL source not found: $DllSource" }
 $DllSource = (Resolve-Path $DllSource).Path
@@ -90,7 +76,9 @@ $bos = "$out\files\bosses"
 New-Item -ItemType Directory -Force "$out\bin", $mov, $bos, "$out\setup", "$out\obj" | Out-Null
 
 # 1. Release DLL (ER_DIAG=0).
-$vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+$vcvars = @('C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools', 'C:\Program Files\Microsoft Visual Studio\18\Insiders') |
+    ForEach-Object { "$_\VC\Auxiliary\Build\vcvars64.bat" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $vcvars) { throw 'vcvars64.bat not found (Visual Studio C++ tools).' }
 $cl = "cl /nologo /utf-8 /O2 /MT /W3 /EHsc /LD /DER_DIAG=0 /I`"$mh\include`" `"$DllSource`" `"$mh\src\buffer.c`" `"$mh\src\hook.c`" `"$mh\src\trampoline.c`" `"$mh\src\hde\hde64.c`" /Fo`"$out\obj\\`" /Fe`"$out\bin\er_engine.dll`" /link /DEF:`"$PSScriptRoot\dinput8.def`" user32.lib gdi32.lib"
 cmd /c "`"$vcvars`" >nul && $cl" | Select-String 'error' | ForEach-Object { throw "Compile error: $_" }
 Remove-Item -Recurse -Force "$out\obj"
@@ -118,7 +106,7 @@ $iniText = [IO.File]::ReadAllText("$out\bin\er_engine.ini")
 $iniSections = [ordered]@{
     'Fixes'  = "[Fixes]`r`n; 1 = locked on with the target behind: a held direction ends the turn on the spot (0 = the game: the turn starts`r`n; over and over and the character does not walk until the direction is released)`r`nLockTurnLoop=1"
     'Bosses' = "[Bosses]`r`n; Artorias phase 2 (part of the boss module files\bosses, launcher preset Normal)`r`n; 2 = automatic: on when the game runs with the boss module, 1 = on, 0 = off (Artorias then dies at 0 HP, no phase 2)`r`nArtoriasPhase2=2`r`n; Gwyn phase 2 (in testing; boss module files\bosses)`r`n; 2 = automatic, 1 = on, 0 = off (Gwyn then dies at 0 HP; for the original Gwyn choose the preset Easy in Setup.bat)`r`nGwynPhase2=2`r`n; Faster attacks of Ornstein, Smough, Quelaag and other base-game bosses`r`n; 2 = automatic: faster when the game runs with the boss module, 1 = faster, 0 = the game's tempo`r`nBossTempo=2"
-    'Launcher' = "[Launcher]`r`n; Set by Setup.bat (read by Setup.bat and the updater; the DLL ignores it). Run Setup.bat after editing by hand.`r`n; Normal = Elden Ring movement + the reworked bosses, Easy = Elden Ring movement only, the original bosses`r`nPreset=Normal`r`n; other mods loaded after this one (graphics mods etc.): Mod Engine 2 mod folders and DLLs, full paths separated by |`r`nExtraMods="
+    'Launcher' = "[Launcher]`r`n; Set by Setup.bat (read by Setup.bat and the updater; the DLL ignores it). Run Setup.bat after editing by hand.`r`n; Normal = Elden Ring movement + the reworked bosses, Easy = Elden Ring movement only, the original bosses`r`nPreset=Normal`r`n; 1 = an additional bonfire in Lost Izalith, on the platform before the bridge to Bed of Chaos, 0 = the game's bonfires only`r`nBedOfChaosBonfire=1`r`n; other mods loaded after this one (graphics mods etc.): Mod Engine 2 mod folders and DLLs, full paths separated by |`r`nExtraMods="
     'Debug' = "[Debug]`r`n; Test panel (digit keys, Home = key menu; list in README), works only when the game is started with Launch_with_logs.bat`r`n; WARNING: its cheats and the arena reset (boss back) change your save. 1 = on, 0 = off`r`nPanel=0"
     'Update' = "[Update]`r`n; 1 = the launcher checks GitHub for a newer version of the mod before every start and asks before installing it`r`n; 0 = no check`r`nCheckForUpdates=1"
 }
@@ -127,6 +115,8 @@ foreach ($s in $iniSections.Keys) {
 }
 [IO.File]::WriteAllText("$out\bin\er_engine.ini", $iniText, $utf8NoBom)
 Copy-Item "$dev\files\*" "$mov\" -Recurse
+New-Item -ItemType Directory -Force "$mov\parts" | Out-Null
+foreach ($w in Get-ChildItem $devWhips -File) { if (Test-Path "$mov\parts\$($w.Name)") { throw "Whip file is already in the movement module: $($w.Name)" }; Copy-Item $w.FullName "$mov\parts\" }
 if (-not (Test-Path "$mov\chr\c0000.esd.dcx")) { throw 'files\chr\c0000.esd.dcx is missing in the dev mod folder.' }
 if (-not (Test-Path "$mov\param\GameParam\GameParam.parambnd.dcx")) { throw 'The movement GameParam is missing in the dev mod folder.' }
 # The movement folder is loaded by both presets on Windows and Linux.
@@ -148,37 +138,27 @@ $rows = [IO.File]::ReadAllText("$devBossParam\boss_rows.txt")
 if ($rows -notmatch '(?m)^artorias:' -or $rows -notmatch '(?m)^gwyn:') { throw 'Shared boss GameParam lacks the Artorias or Gwyn rows (boss_rows.txt).' }
 # The ports' GameParam is built on top of the shared one, so it must be newer (else rerun build_porty_all.py + deploy).
 $bossParam = Get-Item "$devPorts\param\GameParam\GameParam.parambnd.dcx"
-if ($bossParam.LastWriteTime -lt $sharedParam.LastWriteTime) { throw 'Ports GameParam is older than the shared boss one - rerun tools\porty\build_porty_all.py and deploy_porty_all.py --apply.' }
+if ($bossParam.LastWriteTime -lt $sharedParam.LastWriteTime) { throw 'Ports GameParam is older than the shared boss one - rerun tools\porty\build_porty_all.py, deploy_porty_all.py --apply and merge_release.py.' }
 $gwynScript = Get-Item (Join-Path $root 'dist\mods\bossy_nightreign\files_c5370_p2\script\m18_00_00_00.luabnd.dcx')
 if ((Get-Item "$devPorts\script\m18_00_00_00.luabnd.dcx").LastWriteTime -lt $gwynScript.LastWriteTime) { throw 'Ports m18 luabnd is older than the Gwyn one - rerun tools\porty\build_porty_all.py and deploy_porty_all.py --apply.' }
 Copy-Item $bossParam.FullName "$prm\bosses_cam_er\param\GameParam\GameParam.parambnd.dcx" -Force
 & python "$root\tools\gameparam_vanilla_cam.py" --src $bossParam.FullName --out "$prm\bosses_cam_orig\param\GameParam\GameParam.parambnd.dcx"
 if ($LASTEXITCODE -ne 0) { throw 'tools\gameparam_vanilla_cam.py failed.' }
-foreach ($f in $bossFiles) {
-    if (-not (Test-Path "$devBoss\$f")) { throw "Boss file missing: $devBoss\$f" }
-    if (Test-Path "$mov\$f") { throw "Boss file is also in the movement module: files\movement\$f" }
-    New-Item -ItemType Directory -Force (Split-Path "$bos\$f") | Out-Null
-    Copy-Item "$devBoss\$f" "$bos\$f" -Force
-}
-foreach ($f in $testBossFiles.Keys) {
-    $src = Join-Path (Join-Path $root $testBossFiles[$f]) $f
-    if (-not (Test-Path $src)) { throw "Test boss file missing: $src" }
-    if ((Test-Path "$bos\$f") -or (Test-Path "$mov\$f")) { throw "Test boss file would overwrite a mod file: $f" }
-    New-Item -ItemType Directory -Force (Split-Path "$bos\$f") | Out-Null
-    Copy-Item $src "$bos\$f" -Force
-}
-# Ports: every file but the GameParam (copied to files\params above), none may clash with a file already placed.
+# Boss module: every file but the GameParam (copied to files\params above), none may clash with a file already placed.
 $portFiles = @(Get-ChildItem $devPorts -Recurse -File | ForEach-Object { $_.FullName.Substring($devPorts.Length + 1) })
-if ($portFiles.Count -ne $portFileCount) { throw "files_porty holds $($portFiles.Count) files, expected $portFileCount (verify_porty_all.py lists them)." }
+if ($portFiles.Count -ne $portFileCount) { throw "files_release holds $($portFiles.Count) files, expected $portFileCount (see files_release_sources.tsv)." }
 foreach ($f in $portFiles) {
     if ($f -eq 'param\GameParam\GameParam.parambnd.dcx') { continue }
     if ($f -eq 'menu\menu.drb.dcx') { continue }   # the release menu (version label) gets the icon sprite below
-    if ((Test-Path "$bos\$f") -or (Test-Path "$mov\$f")) { throw "Port file would overwrite a mod file: $f" }
+    if ((Test-Path "$bos\$f") -or (Test-Path "$mov\$f")) { throw "Boss module file would overwrite a mod file: $f" }
     # Ring of the Crucible stays in the save, so its texts, icon and no-stacking event load in every preset (movement module)
     $dst = if ($f -like 'msg\*' -or $f -eq 'menu\menu_0.tpf.dcx' -or $f -eq 'event\common.emevd.dcx') { "$mov\$f" } else { "$bos\$f" }
     New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
     Copy-Item "$devPorts\$f" $dst -Force
 }
+New-Item -ItemType Directory -Force "$out\files\options" | Out-Null
+Copy-Item "$devOptions\*" "$out\files\options\" -Recurse
+foreach ($v in 'bosses', 'easy') { if (-not (Test-Path "$out\files\options\bed_of_chaos_bonfire\$v\map\MapStudio\m14_01_00_00.msb")) { throw "Option bed_of_chaos_bonfire\$v is missing (merge_release.py)." } }
 & python -B "$root\tools\porty\apply_ring.py" menu --in $releaseMenu --out $releaseMenu
 if ($LASTEXITCODE -ne 0) { throw 'apply_ring.py menu failed.' }
 & python -B "$root\tools\porty\apply_ring.py" gameparam --in "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx"
@@ -323,6 +303,7 @@ if (-not $SkipInstallerTest) {
             & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -WriteConfigOnly
             $t = [IO.File]::ReadAllText((Join-Path $pkg "$fileBase.toml"))
             if ($LASTEXITCODE -ne 0 -or $t.Contains('"files/bosses"') -or -not $t.Contains('"files/movement"')) { throw 'Preset Easy: the toml still loads the boss module (or lacks movement).' }
+            if (-not $t.Contains('"files/options/bed_of_chaos_bonfire/easy"')) { throw 'Preset Easy: the toml lacks the optional bonfire layer.' }
             if (-not $t.Contains('"files/params/cam_er"')) { throw 'Preset Easy: the toml lacks the ER camera GameParam.' }
             [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Camera=0', 'Camera=1' -replace '(?m)^Estus=0', 'Estus=1' -replace '(?m)^Jump=0', 'Jump=1'))
             & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -WriteConfigOnly

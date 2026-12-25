@@ -25,12 +25,13 @@ Projekt modyfikacji rozgrywki i silnika dla **Dark Souls: Remastered**, przenosz
 Przeróbki walk z bossami trwają. W paczce są:
 
 * **Rycerz Artorias** — druga faza z atakami z Nightreign.
-* **Capra Demon** *(w fazie testów, od 0.5.4)* — część ciosów zastąpiona atakami Omen Killera z Elden Ringa.
+* **Capra Demon** *(w fazie testów, od 0.5.4)* — ruchy i kombinacje Omen Killera z Elden Ringa, większa arena.
 * **Gaping Dragon** *(w fazie testów, od 0.5.4)* — nowe AI na wzór Nightreign.
 * **Gwyn** *(w fazie testów, od 0.5.5)* — dwie fazy: najpierw Gwyn z Dark Souls, po przejściu przy 0 HP ruchy Soul of Cinder z Dark Souls III.
 * **Centipede Demon** *(w fazie testów, od 0.5.8)* — ataki z Nightreign.
 * **Stray Demon** *(w fazie testów, od 0.5.8)* — część ciosów zastąpiona ciosami Avatara z Nightreign.
-* **Przeciwnicy z Elden Ringa** *(w fazie testów, od 0.5.8)* — Kaiden (Piec Pierwszego Płomienia), Gwynfrey, Champion of Another Age (Anor Londo) i Devonia, Knight of the Crucible (dach Twierdzy Sena), z modelami, animacjami i AI z Elden Ringa.
+* **Przeciwnicy z Elden Ringa** *(w fazie testów, od 0.5.8)* — Kaiden (od 0.6.0 w Undead Burg), Gwynfrey, Champion of Another Age (Anor Londo) i Devonia, Knight of the Crucible (dach Twierdzy Sena), z modelami, animacjami i AI z Elden Ringa.
+* **Demon Prince** *(w fazie testów, od 0.6.0)* — boss z Dark Souls III w Demon Ruins: dwa demony, potem Demon Prince.
 
 Bossów można wyłączyć w launcherze (wariant Easy). Kolejni bossowie są w planie.
 
