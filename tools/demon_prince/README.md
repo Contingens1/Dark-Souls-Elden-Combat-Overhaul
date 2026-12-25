@@ -15,6 +15,7 @@ author's computer in `work/demon_prince/noc_2026-12-24/`, which git ignores. The
 | Combined test pack | `narz/wspolna.py` (`kolizje` lists ID collisions, `buduj` puts our steps on top of the other packs' files, `sprawdz` proves nothing of theirs changed), `narz/inni.py` (Firesage and Kaiden in the same pack), `narz/test7b.py` |
 | Finding the effect that paints the screen | `narz/kolory.py` (false colours), `narz/zolte.py`, `narz/zolte2.py`, `narz/podmien.py` (swap in the running game) |
 | Stronger looks of the laser | `narz/laser_warianty.py` (looks A-D, eight effects each under their own IDs, all in one lab pack), `narz/laser_plansza.py` (switches them in the running game, same three cameras), `narz/plansza_lasera.py` (boards), `narz/siatka2.py` |
+| `narz/laser_warstwy.py`, `tekstury_wlasne.py`, `laser_film.py`, `plansza_warstw.py`, `podglad_wiazek.py`, `laser_na_zywo.py`, `efekty_warstwy.py`, `efekty_film.py`, `klatki_podglad.py` | layered lasers E-L with own textures, 60 fps lab films, preview board, offline beam preview, live viewer, richer meteor / claws / poison, frames for the player's page |
 | Pictures | `narz/nagraj.py`, `narz/arkusz.py`, `narz/siatka.py`, `narz/zestaw.py` (DS3 beside ours), `narz/klipy.py` (which clip when), `narz/obok.py` |
 
 Rebuild: `python build.py step4b step4d step5 step4c step8`, `python narz/efekty.py ship`, `python narz/efekty.py swap`, then `python build.py step9a step9b`.
