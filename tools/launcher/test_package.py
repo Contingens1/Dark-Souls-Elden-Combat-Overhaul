@@ -307,7 +307,7 @@ def main() -> int:
         old = a.old.resolve()
         ini = old / "bin" / "er_engine.ini"
         keep = ini.read_bytes()
-        compared = 0
+        compared, by_entry = 0, set()
         try:
             for p in ("Normal", "Easy"):
                 for m in mixes:
@@ -324,12 +324,14 @@ def main() -> int:
                     diff = [k for k in was.keys() | now.keys() if k not in was or k not in now or digest(was[k]) != digest(now[k])]
                     diff = [k for k in diff if k != "menu/menu.drb.dcx"]   # holds the version number
                     diff = [k for k in diff if not (k in was and k not in now and digest(was[k]) == digest(a.game / k))]   # the game's own file
-                    diff = [k for k in diff if not (k in MAPS and k in was and k in now and map_entries(sf, k, was[k]) == map_entries(sf, k, now[k]))]
+                    alike = [k for k in diff if k in MAPS and k in was and k in now and map_entries(sf, k, was[k]) == map_entries(sf, k, now[k])]
+                    by_entry |= set(alike)
+                    diff = [k for k in diff if k not in alike]
                     check(not diff, f"{n}: not the files of {old.name}: {diff[:4]}")
                     compared += 1
         finally:
             ini.write_bytes(keep)
-        print(f"{compared} choices compared with {old.name}: " + ("same files, byte for byte" if not errors else "see the errors"))
+        print(f"{compared} choices compared with {old.name}: " + ("see the errors" if errors else "same files, byte for byte" + (f" (same entries, other bytes: {', '.join(sorted(by_entry))})" if by_entry else "")))
         check(compared == sum(n.startswith("old_") for n in names), "not every choice was compared with the older package")
     shutil.rmtree(pkg.parent)
     print(f"{len(cases)} choices, {mixed} of them with a GameParam made on this computer: " + (f"{len(errors)} ERRORS" if errors else "all OK"))
