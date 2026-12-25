@@ -893,26 +893,34 @@ static void StateDump() {
     Report(true,
            "state: noclip=%d debugMenuMod=%d immortal=%d saved=%d ChrDbg[0..D]=%s player pos %.2f %.2f %.2f hp=%d flags2=0x%08X gravScale=%.3f",
            g_noclip, DebugMenuModPresent(), g_immortal, g_saved, dbg, x, y, z, hp, f2, gs);
-    // Enemies within 40 m: think id (ai+0xB8, as FindEnemyByThinkId), hp, position. Tells "not loaded" from "dead / elsewhere".
-    int listed = 0;
+    // The 24 nearest enemies within 40 m: think id (ai+0xB8, as FindEnemyByThinkId), hp, position. Tells "not loaded" from
+    // "dead / elsewhere". Nearest first: a full map has over 200, and the first 24 in memory left out the ones next to the player.
+    struct Near { BYTE* chr; int think, hp, hpMax; float x, y, z, d; };
+    static Near near_[24];
+    int listed = 0, inRange = 0;
     const int total = ForEachEnemy([&](BYTE* chr) {
         BYTE* ep = PosData(chr);
-        if (!ep || listed >= 24) return;
+        if (!ep) return;
         __try {
-            const float ex = *reinterpret_cast<float*>(ep + 0x10), ey = *reinterpret_cast<float*>(ep + 0x14),
-                        ez = *reinterpret_cast<float*>(ep + 0x18);
-            const float d = sqrtf((ex - x) * (ex - x) + (ey - y) * (ey - y) + (ez - z) * (ez - z));
-            if (d > 40.f) return;
-            int think = -1;
+            Near e = {chr, -1, 0, 0, *reinterpret_cast<float*>(ep + 0x10), *reinterpret_cast<float*>(ep + 0x14), *reinterpret_cast<float*>(ep + 0x18), 0.f};
+            e.d = sqrtf((e.x - x) * (e.x - x) + (e.y - y) * (e.y - y) + (e.z - z) * (e.z - z));
+            if (e.d > 40.f) return;
+            inRange++;
+            if (listed == 24 && e.d >= near_[23].d) return;
             BYTE* man = *reinterpret_cast<BYTE**>(chr + 0x570);
             BYTE* ai = Valid(man) ? *reinterpret_cast<BYTE**>(man + 0x230) : nullptr;
-            if (Valid(ai)) think = *reinterpret_cast<int*>(ai + 0xB8);
-            Log("[%7lu ms] PANEL: enemy %p think %d hp %d/%d at %.2f %.2f %.2f (%.1f m)", GetTickCount() - g_t0, chr, think,
-                *reinterpret_cast<int*>(chr + 0x3E8), *reinterpret_cast<int*>(chr + 0x3EC), ex, ey, ez, d);
-            listed++;
+            if (Valid(ai)) e.think = *reinterpret_cast<int*>(ai + 0xB8);
+            e.hp = *reinterpret_cast<int*>(chr + 0x3E8);
+            e.hpMax = *reinterpret_cast<int*>(chr + 0x3EC);
+            int k = listed < 24 ? listed++ : 23;
+            for (; k > 0 && near_[k - 1].d > e.d; k--) near_[k] = near_[k - 1];
+            near_[k] = e;
         } __except (EXCEPTION_EXECUTE_HANDLER) {}
     });
-    Log("[%7lu ms] PANEL: %d of %d enemies within 40 m listed", GetTickCount() - g_t0, listed, total);
+    for (int k = 0; k < listed; k++)
+        Log("[%7lu ms] PANEL: enemy %p think %d hp %d/%d at %.2f %.2f %.2f (%.1f m)", GetTickCount() - g_t0, near_[k].chr, near_[k].think,
+            near_[k].hp, near_[k].hpMax, near_[k].x, near_[k].y, near_[k].z, near_[k].d);
+    Log("[%7lu ms] PANEL: %d nearest of %d enemies within 40 m (%d loaded)", GetTickCount() - g_t0, listed, inRange, total);
     if (BYTE* mgr = EventMgr()) LogBossFlags(mgr, "boss flags not 0");
     LogDump();
 }
