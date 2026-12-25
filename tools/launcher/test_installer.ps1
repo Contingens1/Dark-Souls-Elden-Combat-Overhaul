@@ -19,6 +19,8 @@ function Expand([string]$archive, [string]$to) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($archive, $to)
 }
+# Folders of bosses and enemies in a config; files\bosses\_* are shared files, also used by an extra bonfire.
+function Test-Bosses([string]$text) { return $text -match '"files/bosses/[a-z]' }
 function Read-Text([string]$path) { return [IO.File]::ReadAllText($path) }
 function Set-Key([string]$ini, [string]$key, [string]$value) {
     $t = Read-Text $ini
@@ -67,7 +69,7 @@ try {
         Set-Key $ini 'Preset' 'Easy'; Set-Key $ini 'Camera' '1'; Set-Key $ini 'Estus' '1'; Set-Key $ini 'Jump' '1'
         Run $inst -WriteConfigOnly
         $t = Read-Text $toml
-        Assert ($code -eq 0 -and -not $t.Contains('"files/bosses/') -and $t.Contains('"files/params/cam_orig"') -and $t.Contains('"files/player/estus_jump"')) 'Easy with the original camera, Estus and jump: wrong toml'
+        Assert ($code -eq 0 -and -not (Test-Bosses $t) -and $t.Contains('"files/params/cam_orig"') -and $t.Contains('"files/player/estus_jump"')) 'Easy with the original camera, Estus and jump: wrong toml'
         # the window: choose, save, read back (the shortcut goes to a folder of the test)
         $desk = Join-Path $tmp 'desktop'
         New-Item -ItemType Directory $desk | Out-Null
@@ -165,6 +167,8 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
             Assert ($code -eq 0) "setup of the previous release: $said"
             if ($round -eq 'changed') {
                 Set-Key $oi 'Preset' 'Easy'; Set-Key $oi 'WallClip' '1'; Set-Key $oi 'Estus' '1'; Set-Key $oi 'LockOnRoll' '1'; Set-Key $oi 'ExtraMods' $tmp; Set-Key $oi 'AirTurnSpeed' '90'
+                $bonfire = (Read-Text $oi) -match '(?m)^BedOfChaosBonfire='   # 0.6.0 had a key of its own for it
+                if ($bonfire) { Set-Key $oi 'BedOfChaosBonfire' '0' }
                 Run (Join-Path $old 'setup\Setup.ps1') -WriteConfigOnly
             }
             Skip-GameCheck $old
@@ -179,7 +183,8 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
                 Assert (-not (Test-Path -LiteralPath (Join-Path $old 'files\bosses\chr'))) 'the old folder of all bosses stayed'
             } else {
                 foreach ($l in 'Preset=Easy', 'WallClip=1', 'Estus=1', 'LockOnRoll=1', "ExtraMods=$tmp", 'AirTurnSpeed=90', 'gwyn=auto') { Assert ($now -contains $l) "after the update the ini has no $l" }
-                Assert (-not $t.Contains('"files/bosses/') -and $t.Contains('"files/params/cam_er"') -and $t.Contains('"files/player/estus"') -and $t.Contains("'$tmp'")) 'the config after the update does not follow the changed settings'
+                if ($bonfire) { Assert ($now -contains 'bonfire_izalith=0' -and $t -notmatch 'path = "[^"]*bonfire_izalith') 'the bonfire switched off in the previous release came back' }
+                Assert (-not (Test-Bosses $t) -and $t.Contains('"files/params/cam_er"') -and $t.Contains('"files/player/estus"') -and $t.Contains("'$tmp'")) 'the config after the update does not follow the changed settings'
             }
             Assert (@($now | Where-Object { $_ -match '^Shortcut=(game|none)$' }).Count -eq 1) 'the old shortcut would be replaced without asking'
         }
