@@ -15,7 +15,8 @@ face = lambda q, t: math.atan2(q[0] - t[0], q[2] - t[2])                    # a 
 CUES = ("charge", "mouth", "charge_short", "mouth_short"); BUL = dict(beam=(502000,), lance=(502003,), ground=(502001,), blast=(502004,)); now = {**W.SLOTS, "lance": W.SLOTS["beam"]}
 def find():
     global tae, bul
-    pats = {s: struct.pack("<2i", now[s], 10) for s in CUES}; tae = {s: [a for a in podmien.rows(g, v) if a % 4 == 0] for s, v in pats.items()}; bul = {s: [a for i in ids for a in podmien.find(g, i)] for s, ids in BUL.items()}; say("cues", {s: len(v) for s, v in tae.items()}, "bullet rows", {s: len(v) for s, v in bul.items()})
+    pats = {s: struct.pack("<2i", now[s], 10) for s in CUES}; rows = {s: podmien.packed(ids[0]) for s, ids in BUL.items()}; hit = podmien.rows_many(g, {**pats, **{"b_" + s: t for s, (h, t) in rows.items()}}); tae = {s: [a for a in hit[s] if a % 4 == 0] for s in pats}
+    bul = {s: [a - 16 for a in hit["b_" + s] if (q := g.rd(a - 16, 16)) and q[:4] == h[:4] and q[8:] == h[8:]] for s, (h, t) in rows.items()}; say("cues", {s: len(v) for s, v in tae.items()}, "bullet rows", {s: len(v) for s, v in bul.items()})
     assert all(tae.values()) and all(bul.values())
 def use(name):
     ids = now if name == "now" else W.lab_ids(name)

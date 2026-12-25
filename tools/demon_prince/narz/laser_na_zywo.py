@@ -8,7 +8,7 @@ def use(n):
     ids = P.now if n == "now" else L.lab_ids(n)
     for s in P.CUES: [g.wr(a, struct.pack("<i", ids[s])) for a in P.tae[s]]
     for s in P.BUL: [g.wr(a + 4, struct.pack("<i", ids[s])) for a in P.bul[s]]
-P.find(); g.warp(P.b, *P.B, P.YB); g.warp(g.player(), *P.at(17, 8), P.face(P.at(17, 8), P.at(8, 0))); x, y, *_ = d.rect(d.window())
+print("Szukam laserów w pamięci gry, to trwa do 40 sekund...", flush=True); P.find(); g.warp(P.b, *P.B, P.YB); g.warp(g.player(), *P.at(17, 8), P.face(P.at(17, 8), P.at(8, 0))); x, y, *_ = d.rect(d.window())
 w = tk.Tk(); w.overrideredirect(True); w.attributes("-topmost", True, "-alpha", .85); w.configure(bg="black"); t = tk.Label(w, font=("Arial", 20, "bold"), fg="#ffc45a", bg="black", padx=14, pady=6); t.pack(); s = tk.Label(w, font=("Arial", 12), fg="white", bg="black", text="Ctrl + → / ←  zmiana lasera     Ctrl + ↑  strzał     Ctrl + ↓  omiatanie     Ctrl + Backspace  koniec"); s.pack(); w.geometry(f"+{x + 420}+{y + 6}")
 def show(): n = NAMES[i]; use(n); a, b, *_ = B.LOOK[n]; t.config(text=f"{a}   {b}   ({i + 1} z {len(NAMES)})")
 held = {}
@@ -27,4 +27,4 @@ def tick():
         held[k] = on
     w.after(30, tick)
 w.update_idletasks(); hw = u.GetParent(w.winfo_id()) or w.winfo_id(); u.SetWindowLongW(hw, -20, u.GetWindowLongW(hw, -20) | 0x08000000 | 0x80 | 0x20)   # never takes the keyboard from the game, clicks go through
-show(); w.after(300, lambda: d.main("focus")); tick(); w.mainloop()
+show(); print("gotowe", flush=True); w.after(300, lambda: d.main("focus")); tick(); w.mainloop()

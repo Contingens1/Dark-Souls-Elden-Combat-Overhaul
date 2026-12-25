@@ -6,7 +6,7 @@ H = Path(__file__).resolve().parents[1]; O = H / "obrazy"; font = lambda s, b=Fa
 CROP = dict(m=(1010, 285, 1650, 645), b=(20, 290, 740, 695), i=(60, 330, 700, 690)); TW, TH = 640, 360; HEAD = (("pysk", "m", "p", 2650), ("wiązka", "b", "p", 2650), ("trafienie w ziemię", "i", "i", 2650))   # name, box, film, ms after the start of the clip
 LOOK = {"now": ("Teraz", "Laser z paczki", ["biały rdzeń", "żółta otulina", "mały błysk w pysku"], "Odrzucony."), "D": ("D", "Stara plansza", ["biała rura", "poświata", "ogień i skała na ziemi"], "Dla porównania."),
  "E": ("E", "Smoczy ogień", ["cienki biały rdzeń", "postrzępione płomienie wzdłuż wiązki", "języki ognia odrywają się w górę", "czarny dym nad wiązką"], "Kolory i błysk z DS3, płomienie na wiązce to dodatek."),
- "F": ("F", "Zaćmienie", ["czarna rura", "krwisty brzeg", "biała rozżarzona nić w środku", "czarny dym", "czarna tarcza z pierścieniem w pysku"], "Dodatek."),
+ "F": ("F", "Zaćmienie", ["ciemna rura z krwistym brzegiem", "biała nić w środku", "kłęby czarnego dymu", "czerwony pierścień wokół pyska"], "Dodatek."),
  "G": ("G", "Dwie spirale", ["złota i czerwona wstęga oplatają nić", "ciemne przerwy między nimi", "wirujący pysk", "wir na ziemi"], "Dodatek."),
  "H": ("H", "Krwista błyskawica", ["ciemnoczerwona rura", "różowobiałe wyładowania", "migotanie pyska", "pęknięcia z błyskawic na ziemi"], "Dodatek."),
  "I": ("I", "Pulsy", ["cienka linia", "osobne krople ognia pędzą po niej", "pierścienie", "pysk bije w tym samym rytmie"], "Kolory z DS3, reszta to dodatek."),

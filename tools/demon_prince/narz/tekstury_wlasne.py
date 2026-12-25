@@ -79,7 +79,8 @@ def crackle(seed=61, n=9):
     L = [np.asarray(q.resize((Q, Q), Image.LANCZOS)) / 255. for q in (S, S.filter(ImageFilter.GaussianBlur(16)))]; return np.clip(L[0] + 1.2 * L[1], 0, 1) * smooth(1, .8, qr)
 def splinter(): return smooth(1, .75, abs(qx) * 2.4 + abs(qy + .25 * qx) * 1.05)
 TEX = {30050: lambda: rgba(ruler()), 30051: lambda: flames(1), 30052: lambda: flames(4), 30053: lambda: rgba(helix(0)), 30054: lambda: rgba(helix(.5)), 30055: lambda: rgba(arcs(2)), 30056: lambda: rgba(arcs(3, 4, 1, (26, 60), 9)), 30057: pulses,
-       30058: lava, 30059: eclipse, 30060: lambda: rgba(smoke(9)), 30061: diamonds, 30062: lambda: rgba(ragged(31, .76, .16, 11)), 30063: lambda: rgba(arcs(6, 2, .5)), 30064: lambda: rgba(swirl()), 30065: lambda: rgba(crackle()), 30066: lambda: rgba(crackle(62, 7)), 30067: lambda: rgba(splinter())}
+       30058: lava, 30059: eclipse, 30060: lambda: rgba(smoke(9)), 30061: diamonds, 30062: lambda: rgba(ragged(31, .76, .16, 11)), 30063: lambda: rgba(arcs(6, 2, .5)), 30064: lambda: rgba(swirl()), 30065: lambda: rgba(crackle()), 30066: lambda: rgba(crackle(62, 7)), 30067: lambda: rgba(splinter()), 30068: lambda: flames(1), 30069: lambda: flames(4)}   # 30068-69: the flames once, not four times, for slow bullets (the picture lies on 0.4 s of flight, whatever the speed)
+ONCE = (30050, 30068, 30069)
 def lay(a): return a if a.shape[1] != W else np.tile(np.asarray(Image.fromarray(a, "RGBA").resize((W // 2, V), Image.LANCZOS)), (1, 4, 1))   # 4096 x 256
 def dds(a):
     """RGBA array -> DXT5 DDS with all mips (Pillow writes one level at a time)"""
@@ -98,10 +99,10 @@ def pack(D, path):
     sys.path.insert(0, str(R / "tools")); import ntpath; from sfbridge import load_soulsformats, net_bytes, read_binder, read_file, to_memory
     path = Path(path).resolve(); sf = load_soulsformats(); b = read_binder(sf.BND3, str(path)); F = {ntpath.basename(str(f.Name)).lower(): f for f in b.Files}; ids = {int(f.ID): f for f in b.Files}; donor = F["s20029.tpf"]; folder = str(donor.Name).rsplit("\\", 1)[0]
     for k, a in D.items():
-        t = read_file(sf.TPF, donor.Bytes); x = t.Textures[0]; x.Name = f"s{k:05d}"; x.Format = 5; x.Bytes = to_memory(net_bytes(dds(a if k == 30050 else lay(a)))); raw = to_memory(t.Write()); n, i = f"s{k:05d}.tpf", 100350 + k - 30050; old = ids.get(i); assert old is None or ntpath.basename(str(old.Name)).lower() == n, (i, old and str(old.Name))
+        t = read_file(sf.TPF, donor.Bytes); x = t.Textures[0]; x.Name = f"s{k:05d}"; x.Format = 5; x.Bytes = to_memory(net_bytes(dds(a if k in ONCE else lay(a)))); raw = to_memory(t.Write()); n, i = f"s{k:05d}.tpf", 100350 + k - 30050; old = ids.get(i); assert old is None or ntpath.basename(str(old.Name)).lower() == n, (i, old and str(old.Name))
         if old is not None: old.Bytes = raw
         else: assert n not in F, n; b.Files.Add(sf.BinderFile(donor.Flags, i, f"{folder}\\{n}", raw))
     L = sorted(list(b.Files), key=lambda f: int(f.ID)); b.Files.Clear(); [b.Files.Add(f) for f in L]; tmp = path.with_suffix(".tmp"); b.Write(str(tmp)); b.Dispose(); tmp.replace(path); print("textures", list(D), "->", path)
 if __name__ == "__main__":
-    D = {k: f() for k, f in TEX.items()}; T.mkdir(parents=True, exist_ok=True); [(T / f"s{k:05d}.dds").write_bytes(dds(a if k == 30050 else lay(a))) for k, a in D.items()]; sheet(D); print(T / "sheet.jpg")
+    D = {k: f() for k, f in TEX.items()}; T.mkdir(parents=True, exist_ok=True); [(T / f"s{k:05d}.dds").write_bytes(dds(a if k in ONCE else lay(a))) for k, a in D.items()]; sheet(D); print(T / "sheet.jpg")
     if "lab" in sys.argv[1:]: import pakuj; pack(D, pakuj.LAB)

@@ -17,3 +17,12 @@ def pack(effects, src, dst, out=None):
         else: b.Files.Add(sf.BinderFile(sf.Binder.FileFlags.Flag1, i, f"N:\\FRPG\\data\\Sfx\\OutputData\\Main\\Effect_x64\\{n}", raw))
     L = sorted(list(b.Files), key=lambda f: int(f.ID)); b.Files.Clear(); [b.Files.Add(f) for f in L]
     dst.parent.mkdir(parents=True, exist_ok=True); tmp = dst.with_suffix(".tmp"); b.Write(str(tmp)); b.Dispose(); tmp.replace(dst); print("packed", [e[0] for e in built], "->", dst)
+def pack_files(pairs, dst):
+    """ready .ffx files as (effect ID, path); textures are not checked"""
+    sys.path.insert(0, str(R / "tools")); from sfbridge import load_soulsformats, net_bytes, read_binder, to_memory
+    dst = Path(dst).resolve(); sf = load_soulsformats(); b = read_binder(sf.BND3, str(dst)); ids = {int(f.ID): f for f in b.Files}
+    for eid, path in pairs:
+        n, i = f"f{eid:08d}.ffx", 1450 + eid - 200000500; raw = to_memory(net_bytes(Path(path).read_bytes())); old = ids.get(i); assert old is None or ntpath.basename(str(old.Name)).lower() == n, (i, str(old.Name))
+        if old is not None: old.Bytes = raw
+        else: b.Files.Add(sf.BinderFile(sf.Binder.FileFlags.Flag1, i, f"N:\\FRPG\\data\\Sfx\\OutputData\\Main\\Effect_x64\\{n}", raw))
+    L = sorted(list(b.Files), key=lambda f: int(f.ID)); b.Files.Clear(); [b.Files.Add(f) for f in L]; tmp = dst.with_suffix(".tmp"); b.Write(str(tmp)); b.Dispose(); tmp.replace(dst); print("packed files", [e for e, _ in pairs])
