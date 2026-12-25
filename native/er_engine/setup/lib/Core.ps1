@@ -113,6 +113,9 @@ function Update-OldDefaults {
     if ((Test-Path -LiteralPath $oldIni) -and [IO.File]::ReadAllText($oldIni) -notmatch '(?m)^Shortcut=') {
         $vals['Launcher|Shortcut'] = if (Test-Path -LiteralPath (Get-ShortcutPath)) { 'game' } else { 'none' }
     }
+    foreach ($o in Get-Options | Where-Object { $_.formerly }) {
+        if ((Test-Path -LiteralPath $oldIni) -and $ini["Content|$($o.id)"] -eq 'auto' -and [IO.File]::ReadAllText($oldIni) -match "(?m)^$($o.formerly)=0\s*$") { $vals["Content|$($o.id)"] = '0' }
+    }
     foreach ($c in $ChangedDefaults) { if ($from -lt [version]$c[3] -and $c[1] -contains $ini[$c[0]]) { $vals[$c[0]] = $c[2] } }
     if ($vals.Count) { Set-IniValues $vals; Write-Host "New defaults (from v$from): $($vals.Keys -join ', ')" }
 }

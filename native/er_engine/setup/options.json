@@ -1,5 +1,5 @@
 {
-  "_comment": "Options and presets of the launcher window (Setup.ps1) and of the Linux setup. An option is one of two kinds. 'ini': a key of bin/er_engine.ini read by the DLL ('key', its values 'on' / 'off', 'also' = keys that always follow it, 'master' = an older switch that turns several options off at once). 'content': game files, id = a folder condition in layers.json, state in [Content] of the ini. An option is shown only when this package has it: the ini key exists, or layers.json lists the id. 'files': true = the option also changes which game files are loaded. 'parent' = works only together with that option. A preset lists the options it turns OFF; everything else is on, except the options with 'default': false.",
+  "_comment": "Options and presets of the launcher window (Setup.ps1) and of the Linux setup. An option is one of two kinds. 'ini': a key of bin/er_engine.ini read by the DLL ('key', its values 'on' / 'off', 'also' = keys that always follow it, 'master' = an older switch that turns several options off at once). 'content': game files, id = a folder condition in layers.json, state in [Content] of the ini. An option is shown only when this package has it: the ini key exists, or layers.json lists the id. 'files': true = the option also changes which game files are loaded. 'parent' = works only together with that option. 'formerly' = the ini key of an older version that turned this option off with 0; an update keeps that choice. A preset lists the options it turns OFF; everything else is on, except the options with 'default': false.",
   "presets": [
     {
       "id": "Normal",
@@ -147,6 +147,12 @@
       "place": "Lower Undead Burg"
     },
     {
+      "id": "capra_arena", "group": "bosses", "kind": "content",
+      "title": {"pl": "Większa arena Capra Demona", "en": "Larger Capra Demon arena"},
+      "text": {"pl": "Pusty środek i więcej miejsca dla kamery.", "en": "An open middle and more room for the camera."},
+      "place": "Lower Undead Burg"
+    },
+    {
       "id": "gaping", "group": "bosses", "kind": "content",
       "title": {"pl": "Gaping Dragon", "en": "Gaping Dragon"},
       "text": {"pl": "Dobiera atak do odległości i strony, po której stoisz, na wzór Nightreign.", "en": "Picks attacks by your distance and side, modelled on Nightreign."},
@@ -169,6 +175,17 @@
       "title": {"pl": "Stray Demon", "en": "Stray Demon"},
       "text": {"pl": "Ciosy Avatara z Nightreign w seriach po dwa i trzy.", "en": "Avatar strikes from Nightreign in chains of two and three."},
       "place": "Undead Asylum"
+    },
+    {
+      "id": "ornstein_smough", "group": "bosses", "kind": "content",
+      "title": {"pl": "Ornstein i Smough", "en": "Ornstein and Smough"},
+      "text": {"pl": "W drugiej fazie częściej łączą ciosy, a rzadziej skaczą z siadem.", "en": "In the second phase they chain attacks more often and use the butt slam less."},
+      "place": "Anor Londo"
+    },
+    {
+      "id": "waves", "group": "bosses", "kind": "content",
+      "title": {"pl": "Fale zamiast wybuchów", "en": "Waves instead of blasts"},
+      "text": {"pl": "Wybuchy Quelaag, Smougha, Ornsteina, Four Kings, Nito i Seatha idą falą: omija ją przewrót w stronę bossa.", "en": "The blasts of Quelaag, Smough, Ornstein, the Four Kings, Nito and Seath spread as a wave: a roll towards the boss avoids it."}
     },
     {
       "id": "kaiden", "group": "enemies", "kind": "content",
@@ -205,6 +222,18 @@
       "title": {"pl": "Firesage", "en": "Firesage"},
       "text": {"pl": "Ognisty mag z Elden Ringa zamiast Demon Firesage.", "en": "A fire mage from Elden Ring in place of the Demon Firesage."},
       "place": "Demon Ruins"
+    },
+    {
+      "id": "demon_prince", "group": "enemies", "kind": "content",
+      "title": {"pl": "Demon Prince", "en": "Demon Prince"},
+      "text": {"pl": "Boss z Dark Souls III: dwa demony, potem laser albo deszcz meteorów. Zastępuje stado Taurus Demonów.", "en": "A Dark Souls III boss: two demons, then a laser or a rain of meteors. Replaces the herd of Taurus Demons."},
+      "place": "Demon Ruins"
+    },
+    {
+      "id": "bonfire_izalith", "group": "world", "kind": "content", "formerly": "BedOfChaosBonfire",
+      "title": {"pl": "Ognisko przed Bed of Chaos", "en": "Bonfire before Bed of Chaos"},
+      "text": {"pl": "Dodatkowe ognisko na placu przed mostem do bossa.", "en": "An extra bonfire on the platform before the bridge to the boss."},
+      "place": "Lost Izalith"
     }
   ]
 }

@@ -5,8 +5,9 @@ package's own Core.ps1 (as the window does), reads the written Mod Engine 2 conf
 for every path (the first folder that has it). Checks:
   - Normal and Easy, with every mix of the original camera / Estus / jump, load byte for byte the same files as the last
     release with one boss folder (--old),
-  - each boss or enemy off: its files are gone, its AI script and its GameParam rows are the game's own, the rest is
-    untouched (scripts and rows compared one by one through SoulsFormats); the same for --random mixed choices,
+  - each boss or enemy off: its files are gone, its AI script, its GameParam rows and its entries in shared maps and map
+    events are the game's own, the rest is untouched (compared one by one through SoulsFormats); the same for --random
+    mixed choices,
   - the ini: the DLL sees exactly the chosen switches, every other line stays as it was,
   - setup/linux_config.py gives the same config and the same GameParam for every case.
 
@@ -30,32 +31,53 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from split_package import GAME, PARAM_REL, SCRIPT_TABLES, entries, row_bytes  # noqa: E402
+from map_mixes import emevd_plain, msb_plain, numbers  # noqa: E402
+from split_package import GAME, PARAM_REL, entries, row_bytes  # noqa: E402
 from sfbridge import DEFAULT_SF_DIR, load_soulsformats  # noqa: E402
 
 BASE = "ER-Inspired_DSR_Remake"
-# Written by hand on purpose, not taken from modules.json: what must disappear with the option (files), which script of a
-# shared map script file must be the game's again, which GameParam rows must be the game's again.
+# Written by hand on purpose, not taken from modules.json: what must disappear with the option (files) and which GameParam
+# rows must be the game's again.
 OPTIONS = {
-    "artorias": (r"chr/c4100\.|script/m12_01", {}, {"npcparam.param": {410000}, "speffectvfxparam.param": {*range(220, 232), 241}}),
-    "capra": (r"chr/c2240\.", {}, {}),
-    "gaping": (r"chr/c5260\.|script/m10_00", {}, {}),
-    "centipede": (r"chr/c5200\.", {}, {}),
-    "gwyn": (r"chr/c5370\.|event/m18_00", {"script/m18_00_00_00.luabnd.dcx": "537000_battle.lua"},
+    "artorias": (r"chr/c4100\.|script/m12_01", {"npcparam.param": {410000}, "speffectvfxparam.param": {*range(220, 232), 241}}),
+    "capra": (r"chr/c2240\.", {"atkparam_npc.param": {*range(224000, 224007)}}),
+    "capra_arena": (r"^map/m10_01_00_00/", {}),
+    "gaping": (r"chr/c5260\.|script/m10_00", {}),
+    "centipede": (r"chr/c5200\.", {"bullet.param": {52003}}),
+    "gwyn": (r"chr/c5370\.|event/m18_00",
              {"npcparam.param": {537000}, "speffectvfxparam.param": {206, 207, 208}}),
-    "asylum": (r"chr/c2232\.|sfx/frpg_sfxbnd_m18_01", {"script/m18_01_00_00.luabnd.dcx": "223200_battle.lua"}, {}),
-    "stray": (r"chr/c2230\.", {"script/m18_01_00_00.luabnd.dcx": "223000_battle.lua"}, {}),
-    "kaiden": (r"chr/c4050\.|mapstudio/m18_00", {}, {}),
-    "gwynfrey": (r"c4720\.|m15_01_00_00", {}, {}),
-    "devonia": (r"c5800\.|m15_00_00_00|obj/o5402", {}, {}),
-    "ordovis": (r"c5810\.|m12_00_00_0", {}, {}),
-    "dragonslayer": (r"c3160\.|m10_01_00_00|remo/scn100198", {}, {}),
-    "firesage": (r"c3910\.|m14_01_00_00|remo/scn140199", {}, {}),
+    "asylum": (r"chr/c2232\.|sfx/frpg_sfxbnd_m18_01", {}),
+    "stray": (r"chr/c2230\.", {"bullet.param": {22300, 22301, 22305, 22306}}),
+    "ornstein_smough": (r"$^", {}),
+    "waves": (r"chr/(c2360|c5220|c5250|c5271|c5290|c5390)\.", {"bullet.param": {23600, 32321, 32330, 52201, 52711, 52805, 52806, 52908, 53900}}),
+    "kaiden": (r"chr/c4050\.", {}),
+    "gwynfrey": (r"c4720\.|(event|mapstudio)/m15_01", {}),
+    "devonia": (r"c5800\.|m15_00_00_00|obj/o5402", {}),
+    "ordovis": (r"c5810\.|m12_00_00_0", {}),
+    "dragonslayer": (r"c3160\.|remo/scn100198", {}),
+    "firesage": (r"c3910\.|remo/scn140199", {}),
+    "demon_prince": (r"c5020\.|^map/m14_01_00_00/", {}),
+    "bonfire_izalith": (r"$^", {}),
+}
+NO_ROWS = {"capra_arena", "bonfire_izalith"}   # need nothing in the GameParam
+# Files of several options: entries that belong to each (names; for events the ID, or a number in a line of the start event).
+# An option whose entries are not in this package's file has no part in it.
+MAPS = {
+    "script/m18_00_00_00.luabnd.dcx": {"gwyn": r"537000_battle", "kaiden": r"405000_"},
+    "script/m18_01_00_00.luabnd.dcx": {"asylum": r"223200_battle", "stray": r"223000_battle"},
+    "script/m10_01_00_00.luabnd.dcx": {"dragonslayer": r"316000_", "capra": r"224000_battle", "kaiden": r"405000_"},
+    "script/m14_01_00_00.luabnd.dcx": {"firesage": r"391000_|391010_", "demon_prince": r"50200\d_"},
+    "script/m15_01_00_00.luabnd.dcx": {"gwynfrey": r"472000_", "ornstein_smough": r"527100_battle|236001_battle"},
+    "map/mapstudio/m18_00_00_00.msb": {"kaiden": r"c4050|c2790_0005"},
+    "map/mapstudio/m10_01_00_00.msb": {"dragonslayer": r"c3160|c2550_001[1-5]", "capra_arena": r"arena torch|c2240_0000|c3340_000[3478]|中ボス2 (BGM領域|戦闘開始)", "kaiden": r"c4050"},
+    "map/mapstudio/m14_01_00_00.msb": {"firesage": r"c3910|c2231|o4360_001[234]|o4362_0013|o4611_10|o4840_30", "demon_prince": r"c5020|c2240_0000|c2250_000[3-9]|h108[89]B1", "bonfire_izalith": r"1411965|o0200_0007|c1000_0007"},
+    "event/m10_01_00_00.emevd.dcx": {"dragonslayer": r"^110107(80|91)$|^11010880$|start.*\b11010(880|896|900)\b", "capra": r"\b11015597\b",
+                                     "capra_arena": r"^11015372$", "kaiden": r"start.*\b405000\b"},
+    "event/m14_01_00_00.emevd.dcx": {"firesage": r"^11415342$", "demon_prince": r"\b1141088\d\b|^11410800$|start.*\b141045\d\b",
+                                     "bonfire_izalith": r"start.*\b1411965\b"},
 }
 SHARED = {  # file -> it is loaded when any of these is on
-    "sfx/frpg_sfxbnd_commoneffects.ffxbnd.dcx": {"gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage"},
-    "script/m18_00_00_00.luabnd.dcx": {"gwyn", "kaiden"},
-    "script/m18_01_00_00.luabnd.dcx": {"asylum", "stray"},
+    "sfx/frpg_sfxbnd_commoneffects.ffxbnd.dcx": {"gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage", "demon_prince", "stray", "waves"},
 }
 # Option -> what the DLL must read: key, value on, value off.
 INI = {
@@ -99,6 +121,23 @@ def loaded(pkg: Path, toml: Path, custom: Path | None = None) -> dict[str, Path]
         files = {PARAM_REL.lower(): custom} if f == "custom/params" else tree(pkg / f)
         for k, v in files.items():
             out.setdefault(k, v)
+    return out
+
+
+def map_entries(sf, k: str, p: Path) -> dict[str, object]:
+    """Entries of a script binder, a map or an event file, by a name the patterns of MAPS can match."""
+    if k.endswith(".luabnd.dcx"):
+        return {n: v for n, v in entries(sf, p).items() if n.endswith(".lua")}   # goal name tables may hold more than is in use
+    if k.endswith(".msb"):
+        return {f"{s}/{t}/{n}/{i}": v for (s, t, n, i), v in msb_plain(sf, p).items()}
+    out: dict[str, object] = {}
+    for i, ev in emevd_plain(sf, p).items():
+        if i not in (0, 50):
+            out[str(i)] = ev
+            continue
+        for line in ev[1]:   # start events: every line for itself
+            key = f"start {i}: {line[0]}/{line[1]} " + " ".join(str(x) for x in sorted(numbers(line)))
+            out[key] = out.get(key, 0) + 1
     return out
 
 
@@ -168,8 +207,16 @@ def main() -> int:
     game_param = entries(sf, a.game / PARAM_REL)
     full = {k: v for d in [pkg / l["path"] for l in layers["layers"] if not l.get("none")] for k, v in tree(d).items()}
     full_param = entries(sf, pkg / "files/params/bosses_cam_er" / PARAM_REL)
-    full_scripts = {k: entries(sf, full[k]) for k in SHARED if k.startswith("script/")}
-    game_scripts = {k: entries(sf, a.game / k) for k in full_scripts}
+    owned: dict[str, dict[str, set[str]]] = {}   # shared file -> option -> its entries in this package
+    full_map, game_map, map_cache = {}, {}, {}
+    for k, who in MAPS.items():
+        if k not in full:
+            continue
+        full_map[k], game_map[k] = map_entries(sf, k, full[k]), map_entries(sf, k, a.game / k)
+        diff = {e for e in full_map[k].keys() | game_map[k].keys() if full_map[k].get(e) != game_map[k].get(e)}
+        owned[k] = {o: m for o, pat in who.items() if o in content and (m := {e for e in diff if re.search(pat, e)})}
+        lost = diff - set().union(*owned[k].values())
+        check(not lost and sum(map(len, owned[k].values())) == len(diff), f"{k}: entries without one owner in this test: {sorted(lost)[:5]}")
     rows = lru_cache(None)(lambda d: row_bytes(d))
     param_cache: dict[str, dict] = {}
     mixed = 0
@@ -186,19 +233,29 @@ def main() -> int:
             pat = re.compile(OPTIONS[o][0])
             mine = {k: v for k, v in full.items() if pat.search(k)}
             if st[o]:
-                check(all(k in got and digest(got[k]) == digest(v) for k, v in mine.items() if k not in SHARED), f"{n}: files of {o} are missing")
+                check(all(k in got and digest(got[k]) == digest(v) for k, v in mine.items() if k not in SHARED and k not in MAPS), f"{n}: files of {o} are missing")
             else:
-                check(not [k for k in mine if k in got and k not in SHARED], f"{n}: files of {o} are still loaded")
+                check(not [k for k in mine if k in got and k not in SHARED and k not in MAPS], f"{n}: files of {o} are still loaded")
         for k, who in SHARED.items():
+            check((k in got) == any(st.get(o) for o in who), f"{n}: {k}")
+        for k, who in owned.items():
             check((k in got) == any(st[o] for o in who), f"{n}: {k}")
-        for k, ours in full_scripts.items():
             if k not in got:
                 continue
-            e = entries(sf, got[k])
-            back = {OPTIONS[o][1][k] for o in content if not st[o] and k in OPTIONS[o][1]}
-            check(e == {s: (game_scripts[k][s] if s in back else v) for s, v in ours.items()}, f"{n}: scripts in {k}")
+            key = digest(got[k])
+            if key not in map_cache:
+                map_cache[key] = map_entries(sf, k, got[k])
+            e = map_cache[key]
+            for name in full_map[k].keys() | game_map[k].keys() | e.keys():
+                on = any(st[o] for o, m in who.items() if name in m)
+                ok = e.get(name) == (full_map if on else game_map)[k].get(name)
+                if not ok and k.startswith("script/") and name not in game_map[k]:
+                    continue   # an added script of an option that is off is never started
+                if not ok:
+                    check(False, f"{n}: {k}: {name}")
+                    break
         known = "|".join(OPTIONS[o][0] for o in content)
-        rest = [k for k in got if not re.search(known, k) and k not in SHARED and k != PARAM_REL.lower()]
+        rest = [k for k in got if not re.search(known, k) and k not in SHARED and k not in MAPS and k != PARAM_REL.lower()]
         check(all(got[k].is_relative_to(pkg / "files/movement") or got[k].is_relative_to(pkg / "files/player") for k in rest), f"{n}: other files changed")
         # GameParam, row by row
         gp = got[PARAM_REL.lower()]
@@ -208,8 +265,8 @@ def main() -> int:
             param_cache[key] = entries(sf, gp)
         e = param_cache[key]
         back = {("lockcamparam.param", i) for i, _ in rows(game_param["lockcamparam.param"])} if not st["camera"] else set()
-        back |= {(t, i) for o in content if not st[o] for t, ids in OPTIONS[o][2].items() for i in ids}
-        any_boss = any(st[o] for o in content)
+        back |= {(t, i) for o in content if not st[o] for t, ids in OPTIONS[o][1].items() for i in ids}
+        any_boss = any(st[o] for o in content if o not in NO_ROWS)
         for t, data in full_param.items():
             want, have, van = rows(data), rows(e[t]), rows(game_param[t])
             for r in want:
@@ -239,7 +296,7 @@ def main() -> int:
             shutil.rmtree(pkg / "custom")
     if "ini_easy_estus" in names:
         st = json.loads((work / "out" / "ini_easy_estus" / "states.json").read_text("utf-8-sig"))
-        check(not any(st[o] for o in [*content, "estus", "roll", "sprint", "attackturn"]) and st["jump"] and st["camera"], "settings of a 0.5.12 user (Easy, original Estus and rolls)")
+        check(not any(st[o] for o in [*(set(content) - {"bonfire_izalith"}), "estus", "roll", "sprint", "attackturn"]) and st["jump"] and st["camera"], "settings of a 0.5.12 user (Easy, original Estus and rolls)")
     if "preset_Normal" in names:
         st = json.loads((work / "out" / "preset_Normal" / "states.json").read_text("utf-8-sig"))
         check(all(v for k, v in st.items() if k != "wallclip"), "preset Normal is not the whole mod")
@@ -263,6 +320,8 @@ def main() -> int:
                     now = loaded(pkg, work / "out" / n / f"{BASE}.toml", work / "out" / n / "gameparam.dcx")
                     diff = [k for k in was.keys() | now.keys() if k not in was or k not in now or digest(was[k]) != digest(now[k])]
                     diff = [k for k in diff if k != "menu/menu.drb.dcx"]   # holds the version number
+                    diff = [k for k in diff if not (k in was and k not in now and digest(was[k]) == digest(a.game / k))]   # the game's own file
+                    diff = [k for k in diff if not (k in MAPS and k in was and k in now and map_entries(sf, k, was[k]) == map_entries(sf, k, now[k]))]
                     check(not diff, f"{n}: not the files of {old.name}: {diff[:4]}")
         finally:
             ini.write_bytes(keep)

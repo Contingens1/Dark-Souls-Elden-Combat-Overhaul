@@ -1,33 +1,60 @@
 {
-  "_comment": "Build-time split of the release files into options (tools/launcher/split_package.py). Every file of files/bosses must belong to exactly one option or to one shared entry; an unknown file stops the build. Option ids are those of native/er_engine/setup/options.json.",
+  "_comment": "Build-time split of the release files into options (tools/launcher/split_package.py). Every file of files/bosses must belong to exactly one option, to one shared_files entry or to shared_maps; an unknown file stops the build. Option ids are those of native/er_engine/setup/options.json. An 'optional' option may be missing from a package; 'rows': false = it needs no added GameParam rows. shared_maps: one file, several options; the rules are explained in tools/launcher/map_mixes.py (scripts of the game an option changes, '+' = scripts it adds; map entries by name; event IDs and the numbers in its lines of the start event).",
   "options": {
     "artorias":     {"files": ["chr/c4100.*", "script/m12_01_00_00.luabnd.dcx"], "note": "files_c4100_v2",
                      "params": {"npcparam.param": "410000", "speffectvfxparam.param": "220-231,241"}},
-    "capra":        {"files": ["chr/c2240.*"]},
+    "capra":        {"files": ["chr/c2240.*"], "params": {"atkparam_npc.param": "224000-224006"}},
+    "capra_arena":  {"optional": true, "rows": false, "files": ["map/m10_01_00_00/*"]},
     "gaping":       {"files": ["chr/c5260.*", "script/m10_00_00_00.luabnd.dcx"]},
-    "centipede":    {"files": ["chr/c5200.*"]},
+    "centipede":    {"files": ["chr/c5200.*"], "params": {"bullet.param": "52003"}},
     "gwyn":         {"files": ["chr/c5370.*", "event/m18_00_00_00.emevd.dcx"], "note": "files_c5370_p2",
                      "params": {"npcparam.param": "537000", "speffectvfxparam.param": "206-208"}},
     "asylum":       {"files": ["chr/c2232.*", "sfx/FRPG_SfxBnd_m18_01.ffxbnd.dcx"]},
-    "stray":        {"files": ["chr/c2230.*"]},
-    "kaiden":       {"files": ["chr/c4050.*", "map/MapStudio/m18_00_00_00.msb"]},
-    "gwynfrey":     {"files": ["chr/c4720.*", "sound/frpg_c4720.*", "map/MapStudio/m15_01_00_00.msb",
-                               "event/m15_01_00_00.emevd.dcx", "script/m15_01_00_00.luabnd.dcx"]},
+    "stray":        {"files": ["chr/c2230.*"], "params": {"bullet.param": "22300-22306"}},
+    "ornstein_smough": {"optional": true},
+    "waves":        {"optional": true, "files": ["chr/c2360.*", "chr/c5220.*", "chr/c5250.*", "chr/c5271.*", "chr/c5290.*", "chr/c5390.*"],
+                     "params": {"bullet.param": "23600,32321,32330,52201,52711,52805-52806,52908,53900"}},
+    "kaiden":       {"files": ["chr/c4050.*"]},
+    "gwynfrey":     {"files": ["chr/c4720.*", "sound/frpg_c4720.*", "map/MapStudio/m15_01_00_00.msb", "event/m15_01_00_00.emevd.dcx"]},
     "devonia":      {"files": ["chr/c5800.*", "sound/frpg_c5800.*", "map/MapStudio/m15_00_00_00.msb",
                                "event/m15_00_00_00.emevd.dcx", "script/m15_00_00_00.luabnd.dcx", "obj/o5402.objbnd.dcx"]},
     "ordovis":      {"files": ["chr/c5810.*", "sound/frpg_c5810.*", "map/MapStudio/m12_00_00_01.msb",
                                "event/m12_00_00_00.emevd.dcx", "script/m12_00_00_00.luabnd.dcx"]},
-    "dragonslayer": {"files": ["chr/c3160.*", "sound/frpg_c3160.*", "map/MapStudio/m10_01_00_00.msb",
-                               "event/m10_01_00_00.emevd.dcx", "script/m10_01_00_00.luabnd.dcx", "remo/scn100198.*"]},
-    "firesage":     {"files": ["chr/c3910.*", "map/MapStudio/m14_01_00_00.msb", "event/m14_01_00_00.emevd.dcx",
-                               "script/m14_01_00_00.luabnd.dcx", "remo/scn140199.*"]}
+    "dragonslayer": {"files": ["chr/c3160.*", "sound/frpg_c3160.*", "remo/scn100198.*"]},
+    "firesage":     {"files": ["chr/c3910.*", "remo/scn140199.*"]},
+    "demon_prince": {"optional": true, "files": ["chr/c5020.*", "sound/frpg_c5020.*", "map/m14_01_00_00/*"]},
+    "bonfire_izalith": {"optional": true, "rows": false}
   },
   "shared_files": {
-    "effects": {"files": ["sfx/FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"], "any": ["gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage"]}
+    "effects": {"files": ["sfx/FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"],
+                "any": ["gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage", "demon_prince", "stray", "waves"]}
   },
-  "shared_scripts": {
-    "script/m18_00_00_00.luabnd.dcx": {"gwyn": ["537000_battle.lua"], "kaiden": []},
-    "script/m18_01_00_00.luabnd.dcx": {"asylum": ["223200_battle.lua"], "stray": ["223000_battle.lua"]}
+  "shared_maps": {
+    "script/m18_00_00_00.luabnd.dcx": {"gwyn": ["537000_battle.lua"], "kaiden": ["+405000_*"]},
+    "script/m18_01_00_00.luabnd.dcx": {"asylum": ["223200_battle.lua"], "stray": ["223000_battle.lua"]},
+    "script/m10_01_00_00.luabnd.dcx": {"capra": ["224000_battle.lua"], "dragonslayer": ["+316000_*"], "kaiden": ["+405000_*"]},
+    "script/m14_01_00_00.luabnd.dcx": {"firesage": ["+3910?0_*"], "demon_prince": ["+50200?_*"]},
+    "script/m15_01_00_00.luabnd.dcx": {"ornstein_smough": ["527100_battle.lua", "236001_battle.lua"], "gwynfrey": ["+472000_*"]},
+    "map/MapStudio/m18_00_00_00.msb": {"kaiden": ["c4050*", "c2790_0005"]},
+    "map/MapStudio/m10_01_00_00.msb": {
+      "dragonslayer": ["c3160*", "c2550_001[1-5]"],
+      "capra_arena": ["*arena torch*", "event 中ボス2 *", "c2240_0000", "c3340_000[3478]"],
+      "kaiden": ["c4050*"]},
+    "event/m10_01_00_00.emevd.dcx": {
+      "dragonslayer": {"events": [11010880, 11010791, 11010780], "init": [11010896, 11010900, 11010880]},
+      "capra": {"events": [11015597], "init": [11015597]},
+      "capra_arena": {"events": [11015372]},
+      "kaiden": {"init": [405000]}},
+    "map/MapStudio/m14_01_00_00.msb": {
+      "firesage": ["c3910*", "c2231*", "o4360_001[234]", "o4362_0013", "o4611_10*", "o4840_30*"],
+      "demon_prince": ["c5020*", "h1088B1", "h1089B1", "c2240_0000", "c2250_000[3-9]"],
+      "bonfire_izalith": ["bonfire*1411965", "o0200_0007", "c1000_0007"]},
+    "event/m14_01_00_00.emevd.dcx": {
+      "firesage": {"events": [11415342]},
+      "demon_prince": {"events": [11410800, 11410880, 11410881, 11410882, 11410883, 11410884, 11410885, 11410886],
+                       "init": [11410880, 11410881, 11410882, 11410883, 11410884, 11410885, 11410886,
+                                1410450, 1410451, 1410452, 1410453, 1410454, 1410455, 1410456]},
+      "bonfire_izalith": {"init": [1411965]}}
   },
   "params": {
     "base": "bosses_cam_er",
