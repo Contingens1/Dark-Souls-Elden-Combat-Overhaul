@@ -42,7 +42,7 @@ NEW = {
     502004: (None, "laser_final_blast", 6310, {**STILL, "atkId_Bullet": 502041, "sfxId_Bullet": FX["laser_blast"], "life": 0.30, "hitRadius": 1.8, "hitRadiusMax": 2.6, "spreadTime": 0.2, "dmgHitRecordLifeTime": 1.0}),
     # Homing stops 5 m away, scatter 8 m, both from DS3. Tried 9 / 12 m: in two fights 0 and 1 of 12 fell where the player could see them (before: 5 hits of 12), the special attack vanished.
     # OURS: the falling rock itself does not hurt, its burst does: otherwise one meteor hit twice (0.02-0.04 s apart in the fight).
-    # The fall has two legs (OURS). The west side of the south edge lies under rock (ceiling 26 m, a ledge 7-13 m); the rocks climb to 31 m, so there they burst on the ceiling, 12-23 m from the player (12-25: 0 hits in three series, in the middle of the arena 9 in one).
+    # The fall has two legs (OURS). The west side of the south edge lies under rock (ceiling 26 m, a ledge 7-13 m); the rocks climb to 31 m, so there they burst on the ceiling, 12-23 m from the player (12-25: 0 hits in a measured series, in the middle of the arena 9).
     # The first leg passes through the map, the second one (502069) is the old rock again. Path, speed and homing stay. The first leg ends when the rock is on its way down and below the ceiling: one row per throw, times from salwa/met3.txt and met4.txt
     # (the rocks of 502012 land after 3.0-4.1 s, of 502015 after 3.7-5.0, of 502013 after 4.7).
     **{i: (None, n, 6300, {**ROCK, "life": t, "HitBulletID": 502069, "isPenetrate": 1, "isPenetrateMap": 1}) for i, n, t in ((502017, "meteor_fall", 2.4), (502018, "meteor_fall_015", 3.5), (502019, "meteor_fall_013", 3.2))},
