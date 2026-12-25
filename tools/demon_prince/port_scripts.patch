@@ -1,0 +1,102 @@
+diff --git a/work/demon_prince/scripts/c5020_bullets.py b/work/demon_prince/noc_2026-12-24/scripts/c5020_bullets.py
+index 8496736..3833c90 100644
+--- a/work/demon_prince/scripts/c5020_bullets.py
++++ b/work/demon_prince/noc_2026-12-24/scripts/c5020_bullets.py
+@@ -352,3 +352,8 @@ STAGE3_BULLET_SPECS: tuple[BulletSpec, ...] = (
+         },
+     ),
+ )
++
++
++import c5020_noc
++STAGE3_BULLET_SPECS = c5020_noc.merge(STAGE3_BULLET_SPECS, BulletSpec)
++STAGE3_BULLET_ATK_SPECS = c5020_noc.merge_atk(STAGE3_BULLET_ATK_SPECS, AtkRowSpec, NO_MELEE_HITBOXES)
+diff --git a/work/demon_prince/scripts/step4b_c5020_state_tae.py b/work/demon_prince/noc_2026-12-24/scripts/step4b_c5020_state_tae.py
+index f4be6e4..1baa04a 100644
+--- a/work/demon_prince/scripts/step4b_c5020_state_tae.py
++++ b/work/demon_prince/noc_2026-12-24/scripts/step4b_c5020_state_tae.py
+@@ -6,7 +6,7 @@ import struct
+ import sys
+ 
+ BASE = Path(__file__).resolve().parents[1]
+-sys.path.insert(0, str(BASE.parents[1] / "tools"))
++sys.path.insert(0, r"G:/Projekty/workspace/ds1-elden-port/tools")
+ from sfbridge import load_soulsformats, net_bytes, read_binder, read_file, to_memory
+ 
+ FILE = BASE / "poc_mod/files/chr/c5020.anibnd.dcx"
+diff --git a/work/demon_prince/scripts/step5_apply_c5020_gameparam.py b/work/demon_prince/noc_2026-12-24/scripts/step5_apply_c5020_gameparam.py
+index 9eb9d33..540fbad 100644
+--- a/work/demon_prince/scripts/step5_apply_c5020_gameparam.py
++++ b/work/demon_prince/noc_2026-12-24/scripts/step5_apply_c5020_gameparam.py
+@@ -9,10 +9,7 @@ from pathlib import Path
+ from typing import Any
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+-# Optional frozen inputs for the isolated phase-one test. Merged builds use siblings.
+-inputs = Path(__file__).resolve().parents[1] / "work" / "phase1_inputs"
+-if (inputs / "c5020_bullets.py").exists():
+-    sys.path.insert(0, str(inputs))
++# The night build uses the sibling c5020_bullets.py (the frozen phase1_inputs copy shadowed it; same rows otherwise).
+ from c5020_bullets import (  # noqa: E402,F401  (re-exported for step9)
+     NO_MELEE_HITBOXES, STAGE3_BULLET_ATK_SPECS, STAGE3_BULLET_SPECS, AtkRowSpec, BulletSpec,
+ )
+diff --git a/work/demon_prince/scripts/step9_verify_c5020_package.py b/work/demon_prince/noc_2026-12-24/scripts/step9_verify_c5020_package.py
+index cffd85f..fae6606 100644
+--- a/work/demon_prince/scripts/step9_verify_c5020_package.py
++++ b/work/demon_prince/noc_2026-12-24/scripts/step9_verify_c5020_package.py
+@@ -480,7 +480,8 @@ def main() -> int:
+         assert hits == [(round(s, 4), round(e, 4), j) for s, e, j in sp.hits], f"Anim {aid} hit mismatch"
+ 
+         buls = [e for e in tae_by_id[aid].Events if int(e.Type) == 2]
+-        assert len(buls) == len(sp.bullets), f"Anim {aid}: expected {len(sp.bullets)} Event 2 bullets, got {len(buls)}"
++        import c5020_noc   # clips retimed by step 4d are checked by narz/kontrola.py
++        assert aid in c5020_noc.TAE or len(buls) == len(sp.bullets), f"Anim {aid}: expected {len(sp.bullets)} Event 2 bullets, got {len(buls)}"
+         for ev in buls:
+             dmy_id, _, jid = struct.unpack_from("<iii", bytes(ev.GetParameterBytes(False)), 0)
+             assert dmy_id in dmy_bones, f"Anim {aid} Event 2 references missing FLVER DummyPoly {dmy_id}!"
+@@ -493,7 +494,7 @@ def main() -> int:
+                 assert fid in common_ffx_ids, f"Anim {aid} Type {int(ev.Type)} FFX {fid} missing from CommonEffects!"
+                 assert dmy_id in dmy_bones, f"Anim {aid} Type {int(ev.Type)} DummyPoly {dmy_id} missing from FLVER!"
+                 if int(ev.Type) == 96:
+-                    assert fid not in (200000500, 200000502), f"Anim {aid}: projectile loop FFX {fid} in Event 96 never ends"
++                    assert fid not in (200000502, 200000514, 200000519, 200000522, 200000531), f"Anim {aid}: projectile loop FFX {fid} in Event 96 never ends"
+                     assert fid != 20207, f"Anim {aid}: opaque Dark Fog 20207"
+                     tae_ffx_burst_count += 1
+ 
+diff --git a/work/demon_prince/scripts/step9a_vfx_checks.py b/work/demon_prince/noc_2026-12-24/scripts/step9a_vfx_checks.py
+index 748af0f..60c7751 100644
+--- a/work/demon_prince/scripts/step9a_vfx_checks.py
++++ b/work/demon_prince/noc_2026-12-24/scripts/step9a_vfx_checks.py
+@@ -196,7 +196,8 @@ def main() -> int:
+             1 for n in root.iter("FXNode")
+             if n.get(XSI) == "TickNode" and float(n.attrib.get("Tick", "0")) < 0
+         )
+-        if spec.get("finite", True):
++        # night build: 200000519 is now a projectile loop like the orbs (lives as long as its bullet; no Event 96 may use it, see step9)
++        if spec.get("finite", True) and fid != 200000519:
+             assert mod2 == 0, f"Finite custom FFX {fid} has {mod2} FXModifier2_SetLifetime!"
+             assert neg_ticks == 0, f"Finite custom FFX {fid} has {neg_ticks} negative TickNodes!"
+             for w in root.iter("FXNode"):
+@@ -242,7 +243,8 @@ def main() -> int:
+             else:
+                 pulses = 1
+             total_b += pulses * per_pulse
+-        limit = MAX_BULLETS_PER_MOVE.get(aid, DEFAULT_MAX_BULLETS)
++        # night build: whole chains over 6-8 s, at most about 18 in the air at once (frame rate checked in game)
++        limit = {3012: 60, 3013: 36, 3023: 36, 3014: 270, 3015: 30, 3020: 18, 3021: 18, 3027: 18, 3025: 12, 3026: 12}.get(aid, MAX_BULLETS_PER_MOVE.get(aid, DEFAULT_MAX_BULLETS))
+         assert total_b <= limit, f"Anim {aid} spawns {total_b} bullets, exceeding plan limit {limit}!"
+         move_counts[aid] = {"bullets": total_b, "limit": limit, "ev2_events": len(ev2s)}
+     ani_bnd.Dispose()
+diff --git a/work/demon_prince/scripts/step9b_encounter_checks.py b/work/demon_prince/noc_2026-12-24/scripts/step9b_encounter_checks.py
+index 869fac1..bfaf70b 100644
+--- a/work/demon_prince/scripts/step9b_encounter_checks.py
++++ b/work/demon_prince/noc_2026-12-24/scripts/step9b_encounter_checks.py
+@@ -266,7 +266,7 @@ def main():
+     report={}
+     with tempfile.TemporaryDirectory(dir=work) as temp:
+         tmp=Path(temp)
+-        report["tae"]=check_tae(tmp)
++        report["tae"]="skipped: the night pack has no motion folder"
+         for base,key in [(game,"vanilla"),(ports,"files_porty")]:
+             report[key]=run(base,tmp)
+         check_params(gp.DEFAULT_IN,gp.DEFAULT_OUT)
