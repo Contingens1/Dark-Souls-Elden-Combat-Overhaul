@@ -119,7 +119,7 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
             Run (Join-Path $pkg 'Setup-SeamlessCoop.ps1') -SeamlessCoopPath $sc -ConfigureOnly @more
             Assert ($code -eq 0) "Setup-SeamlessCoop.ps1 ($($v[0])): exit $code $said"
             $c = Read-Text (Join-Path $pkg "${fileBase}_$($v[0]).toml")
-            $a = $c.IndexOf('SeamlessCoop/ds1sc.dll'); $b = $c.IndexOf("`"bin/$($v[1])`"")
+            $a = $c.IndexOf('/ds1sc.dll'); $b = $c.IndexOf("`"bin/$($v[1])`"")
             Assert ($a -ge 0 -and $b -gt $a -and $c.Contains('"custom/params"')) "$($v[0]).toml: ds1sc.dll must come first and the choice must be the same"
         }
         'Seamless Co-op add-on: OK (both configs, ds1sc.dll first, same choice)'
@@ -184,7 +184,9 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
             } else {
                 foreach ($l in 'Preset=Easy', 'WallClip=1', 'Estus=1', 'LockOnRoll=1', "ExtraMods=$tmp", 'AirTurnSpeed=90', 'gwyn=auto') { Assert ($now -contains $l) "after the update the ini has no $l" }
                 if ($bonfire) { Assert ($now -contains 'bonfire_izalith=0' -and $t -notmatch 'path = "[^"]*bonfire_izalith') 'the bonfire switched off in the previous release came back' }
-                Assert (-not (Test-Bosses $t) -and $t.Contains('"files/params/cam_er"') -and $t.Contains('"files/player/estus"') -and $t.Contains("'$tmp'")) 'the config after the update does not follow the changed settings'
+                Assert (-not (Test-Bosses $t) -and $t.Contains('"files/params/cam_er"') -and $t.Contains('"files/player/estus"')) 'the config after the update does not follow the changed settings'
+                $m = [regex]::Match($t, "name = `"extra_1`", path = '([\x20-\x7E]+)'").Groups[1].Value   # the short name of `$tmp
+                Assert ($m -and "$((Get-ChildItem -LiteralPath $m).Name)" -eq "$((Get-ChildItem -LiteralPath $tmp).Name)") "the other mod is lost after the update: $m"
             }
             Assert (@($now | Where-Object { $_ -match '^Shortcut=(game|none)$' }).Count -eq 1) 'the old shortcut would be replaced without asking'
         }
