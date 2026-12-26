@@ -321,7 +321,7 @@ def main() -> int:
             shutil.rmtree(pkg / "custom")
     if "ini_easy_estus" in names:
         st = json.loads((work / "out" / "ini_easy_estus" / "states.json").read_text("utf-8-sig"))
-        check(not any(st[o] for o in [*(set(content) - {"bonfire_izalith"}), "estus", "roll", "sprint", "attackturn"]) and st["jump"] and st["camera"], "settings of a 0.5.12 user (Easy, original Estus and rolls)")
+        check(not any(st[o] for o in [*(set(content) - {"bonfire_izalith"}), "tempo", "estus", "roll", "sprint", "attackturn"]) and st["jump"] and st["camera"], "settings of a 0.5.12 user (Easy, original Estus and rolls)")
     if "preset_Normal" in names:
         st = json.loads((work / "out" / "preset_Normal" / "states.json").read_text("utf-8-sig"))
         check(all(v for k, v in st.items() if k != "wallclip"), "preset Normal is not the whole mod")

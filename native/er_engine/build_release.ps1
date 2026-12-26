@@ -244,6 +244,11 @@ Copy-Item "$PSScriptRoot\setup\lib\Window.xaml" "$out\setup\lib\"
 if ($LASTEXITCODE -ne 0) { throw 'tools\launcher\make_icon.ps1 failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File "$out\setup\Setup.ps1" -WriteConfigOnly
 if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 -WriteConfigOnly failed (exit $LASTEXITCODE)." }
+# It also wrote BossTempo for the preset Normal. The package must keep "as in the preset": a player of Easy whose old ini has no
+# such key (0.5.12) would get the faster bosses after the update.
+$iniText = [IO.File]::ReadAllText("$out\bin\er_engine.ini")
+if ([regex]::Matches($iniText, '(?m)^BossTempo=1\r?$').Count -ne 1) { throw 'BossTempo=1 not found once in the ini written by Setup.ps1.' }
+[IO.File]::WriteAllText("$out\bin\er_engine.ini", ($iniText -replace '(?m)^BossTempo=1', 'BossTempo=2'), $utf8NoBom)
 $mainToml = [IO.File]::ReadAllText("$out\$fileBase.toml")
 $logsToml = [IO.File]::ReadAllText("$out\${fileBase}_logs.toml")
 if (-not $mainToml.Contains('"bin/er_engine.dll"') -or -not $logsToml.Contains('"bin/er_engine_diag.dll"')) { throw 'Generated tomls lack the DLL entries.' }

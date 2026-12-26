@@ -183,7 +183,8 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
             $now = [IO.File]::ReadAllLines($oi)
             $t = Read-Text (Join-Path $old "$fileBase.toml")
             if ($round -ne 'changed') {   # every value the user did not touch must be as in this package (Shortcut keeps what is on the desktop)
-                $want = $fresh
+                Assert ($fresh -contains 'BossTempo=2') 'the package does not leave the pace of the bosses to the preset'
+                $want = $fresh -replace '^BossTempo=2$', "BossTempo=$([int]($round -ne 'easy'))"   # written out for the preset
                 if ($round -eq 'easy') { $want = $want -replace '^Preset=Normal$', 'Preset=Easy' }
                 if ($round -eq 'no_bonfire') { $want = $want -replace '^bonfire_izalith=auto$', 'bonfire_izalith=0' }
                 $diff = Compare-Object @($want | Where-Object { $_ -and $_ -notlike 'Shortcut=*' }) @($now | Where-Object { $_ -and $_ -notlike 'Shortcut=*' }) | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
