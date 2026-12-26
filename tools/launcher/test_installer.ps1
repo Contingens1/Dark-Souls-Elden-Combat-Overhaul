@@ -200,7 +200,9 @@ Remove-Item -LiteralPath $sc -Recurse
             Assert ($c -eq $(if ($read -like 'custom*') { Read-Text (Join-Path $old $read) } else { $t })) 'the config read by the old start file is not the current choice'
             $base = Split-Path -Parent (Join-Path $old $read)
             $folders = @([regex]::Matches($c, 'path = "([^"]+)"') + [regex]::Matches($c, '(?m)^    "([^"]+\.dll)",') | ForEach-Object { $_.Groups[1].Value })
-            Assert ($folders.Count -gt 5 -and -not @($folders | Where-Object { -not (Test-Path -LiteralPath (Join-Path $base $_)) }).Count) 'the config names folders that do not exist'
+            Assert ($folders.Count -ge 4) "the config has only $($folders.Count) entries"   # the smallest choice: DLL, params, movement and one more
+            $gone = @($folders | Where-Object { -not (Test-Path -LiteralPath (Join-Path $base $_)) })
+            Assert (-not $gone.Count) "the config names folders that do not exist: $($gone -join ', ')"
             $top = @(Get-ChildItem -LiteralPath $old -File | ForEach-Object { $_.Name } | Sort-Object) -join ', '
             Assert ($top -eq "$(if ($read -like 'custom*') { '' } else { "$fileBase.toml, " })Launch_$fileBase.bat, README.txt, Setup.bat, Setup_Linux") "left in the mod folder after the update: $top"
             if ($round -ne 'changed') {   # every value the user did not touch must be as in this package (Shortcut keeps what is on the desktop)
