@@ -1,11 +1,12 @@
-# Axe of Godfrey as a player weapon
+# Axe of Gwynfrey as a player weapon
 
-Elden Ring's Axe of Godfrey (`EquipParamWeapon` 23050000, model `wp_a_0755`) as a new Dark Souls Remastered greataxe, given once for beating the ported Godfrey.
+Elden Ring's Axe of Godfrey as a new Dark Souls Remastered greataxe, given once for beating the ported Godfrey (called Gwynfrey in the mod). Values come from `EquipParamWeapon` 23050000,
+the model is the axe the boss himself carries (both blades), scaled to the size of the player weapon `wp_a_0755`. `build_model.py --blade broken` makes the player version of Elden Ring, with the back blade broken off.
 
 | File | What it does |
 |---|---|
 | `axe_spec.py` | every id and value, each with its source |
-| `build_model.py --out DIR [--scale 1.0] [--blade broken\|whole]` | `parts/wp_a_0755.partsbnd.dcx`: ER mesh and textures in the container of the Black Knight Greataxe, hit points fitted to the head |
+| `build_model.py --out DIR [--scale 1.0] [--blade whole\|broken]` | `parts/wp_a_0755.partsbnd.dcx`: ER mesh and textures in the container of the Black Knight Greataxe, hit points fitted to the head |
 | `icon.py`, `icon_blender.py` | 160 x 180 inventory icon rendered from the model |
 | `apply_axe.py STEP --in FILE --out FILE` | idempotent steps `gameparam`, `msg`, `atlas`, `menu`, `event`, `labevent`; stops on an id that is already used by something else |
 | `build_pack.py` | test pack `dist/mods/topor_proba` from the current port files (read only) |
@@ -34,7 +35,7 @@ whatever the player switches off. In `build_release.ps1` (branch `wip/0.7`):
 3. After the two `apply_cud.py` calls and **before** `gameparam_vanilla_cam.py` makes `cam_orig` from `cam_er`:
 
 ```powershell
-# Axe of Godfrey (Gwynfrey's reward) also stays in the save: its icon sprite and rows in every preset, like the ring.
+# Axe of Gwynfrey (Gwynfrey's reward) also stays in the save: its icon sprite and rows in every preset, like the ring.
 & python -B "$root\tools\axe_godfrey\apply_axe.py" menu --in $releaseMenu --out $releaseMenu
 if ($LASTEXITCODE -ne 0) { throw 'apply_axe.py menu failed.' }
 & python -B "$root\tools\axe_godfrey\apply_axe.py" gameparam --in "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx"
@@ -45,7 +46,7 @@ if ($LASTEXITCODE -ne 0) { throw 'apply_axe.py gameparam (cam_er) failed.' }
 
 ```powershell
 & python -B "$root\tools\axe_godfrey\verify_params.py" @variants
-if ($LASTEXITCODE -ne 0) { throw 'The GameParam variants do not hold the same Axe of Godfrey.' }
+if ($LASTEXITCODE -ne 0) { throw 'The GameParam variants do not hold the same Axe of Gwynfrey.' }
 ```
 
 No change is needed in `modules.json` (the axe only adds rows, and `m15_01` with the reward belongs to option `gwynfrey` alone), `options.json` and `test_package.py`

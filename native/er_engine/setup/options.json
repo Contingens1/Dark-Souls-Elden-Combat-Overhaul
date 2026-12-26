@@ -126,7 +126,7 @@
     {
       "id": "tempo", "group": "bosses", "kind": "ini", "key": "Bosses|BossTempo", "on": "1", "off": "0", "explicit": true,
       "title": {"pl": "Szybsze tempo bossów", "en": "Faster bosses"},
-      "text": {"pl": "Ornstein, Smough, Quelaag, Nito, Iron Golem, Taurus Demon i kilku innych atakują o 5-15% szybciej.", "en": "Ornstein, Smough, Quelaag, Nito, Iron Golem, Taurus Demon and a few others attack 5-15% faster."}
+      "text": {"pl": "Ornstein, Smough, Quelaag, Nito, Iron Golem, Taurus Demon i kilku innych atakują o 5-15% szybciej, Pinwheel o 35%.", "en": "Ornstein, Smough, Quelaag, Nito, Iron Golem, Taurus Demon and a few others attack 5-15% faster, Pinwheel 35%."}
     },
     {
       "id": "artorias", "group": "bosses", "kind": "content",
@@ -183,6 +183,18 @@
       "place": "Anor Londo"
     },
     {
+      "id": "taurus", "group": "bosses", "kind": "content",
+      "title": {"pl": "Taurus Demon", "en": "Taurus Demon"},
+      "text": {"pl": "Rani tylko tym, co widać: stopy nie biją przy obrocie, a cios kończy się razem z ruchem topora.", "en": "Hurts only with what you see: no damage from his feet while he turns, and a blow ends when the axe stops."},
+      "place": "Undead Burg"
+    },
+    {
+      "id": "pinwheel", "group": "bosses", "kind": "content",
+      "title": {"pl": "Pinwheel", "en": "Pinwheel"},
+      "text": {"pl": "Krótsze przerwy, więcej ataków z bliska i więcej życia.", "en": "Shorter pauses, more attacks up close and more health."},
+      "place": "The Catacombs"
+    },
+    {
       "id": "waves", "group": "bosses", "kind": "content",
       "title": {"pl": "Fale zamiast wybuchów", "en": "Waves instead of blasts"},
       "text": {"pl": "Wybuchy Quelaag, Smougha, Ornsteina, Four Kings, Nito i Seatha idą falą: omija ją przewrót w stronę bossa.", "en": "The blasts of Quelaag, Smough, Ornstein, the Four Kings, Nito and Seath spread as a wave: a roll towards the boss avoids it."}
@@ -197,7 +209,7 @@
       "id": "gwynfrey", "group": "enemies", "kind": "content",
       "title": {"pl": "Gwynfrey, Champion of Another Age", "en": "Gwynfrey, Champion of Another Age"},
       "text": {"pl": "Dodatkowy boss z Elden Ringa w przejściu do windy.", "en": "An extra boss from Elden Ring in the passage to the elevator."},
-      "reward": {"file": "files/movement/parts/wp_a_0755.partsbnd.dcx", "pl": "Nagroda: Axe of Godfrey.", "en": "Reward: Axe of Godfrey."},
+      "reward": {"file": "files/movement/parts/wp_a_0755.partsbnd.dcx", "pl": "Nagroda: Axe of Gwynfrey.", "en": "Reward: Axe of Gwynfrey."},
       "place": "Anor Londo"
     },
     {

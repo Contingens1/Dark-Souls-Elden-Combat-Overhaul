@@ -59,6 +59,19 @@ An update changes only the files in the mod folder — it does not touch the gam
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
 
+## New in 0.7.1
+
+Test version (pre-release).
+
+- **Axe of Gwynfrey** (formerly Axe of Godfrey) now looks like the axe Gwynfrey fights with: both blades, scaled down to the size of a player's weapon. New name, description and icon. Its strength is the same. An axe from version 0.7.0 changes in your save by itself.
+- **Taurus Demon** hurts only with what you see. His feet no longer hit while he turns on the spot or steps sideways. The invisible second hit after a blow, when the axe was already lying still, is gone. This also applies to the Taurus Demons in the Demon Ruins.
+- **Pinwheel** is harder: shorter pauses, faster attacks, more attacks up close and more health (about 2200 instead of 1326). His copies also wait less.
+- Taurus Demon and Pinwheel have options of their own in the mod's window. The faster moves of Pinwheel belong to the option "Faster bosses".
+
+### Possible bugs in 0.7.1
+- **Pinwheel:** the values are a trial. He may be too hard for the start of the Catacombs, or still too easy.
+- **Taurus Demon:** the hitboxes were checked in the data and in a short trial, not in a whole fight.
+
 ## New in 0.7.0
 
 Test version (pre-release).
@@ -71,13 +84,13 @@ Test version (pre-release).
 - The files of the bosses are now in separate folders in `files\bosses`, one per option.
 
 **A new weapon**
-- **Axe of Godfrey** — a great axe from Elden Ring, the reward for Gwynfrey in Anor Londo, one per character. If Gwynfrey is already dead in your save, the axe comes when you enter Anor Londo. Needs 42 strength (28 with two hands) and 14 dexterity, weighs 20, upgraded with Twinkling Titanite up to +5. It has the moves of the normal great axes, also from a run, a roll and a jump. Resins and weapon spells cannot be used on it.
+- **Axe of Godfrey** ("Axe of Gwynfrey" since 0.7.1) — a great axe from Elden Ring, the reward for Gwynfrey in Anor Londo, one per character. If Gwynfrey is already dead in your save, the axe comes when you enter Anor Londo. Needs 42 strength (28 with two hands) and 14 dexterity, weighs 20, upgraded with Twinkling Titanite up to +5. It has the moves of the normal great axes, also from a run, a roll and a jump. Resins and weapon spells cannot be used on it.
 
 **Fixed**
 - The desktop shortcut was not created when the path of the mod had letters outside the Windows code page.
 
 ### Possible bugs in 0.7.0
-- **Axe of Godfrey:** its strength comes from a comparison with the axes of the game and was checked on enemies standing still, not in a normal fight. The strong jump attack may fall short from about 5 m. The axe stays in the save: without the mod or with an older version its place is empty and the character fights with fists; back in this version the axe is there again.
+- **Axe of Gwynfrey:** its strength comes from a comparison with the axes of the game and was checked on enemies standing still, not in a normal fight. The strong jump attack may fall short from about 5 m. The axe stays in the save: without the mod or with an older version its place is empty and the character fights with fists; back in this version the axe is there again.
 - **Your own choice:** it is checked that the game gets the right files, but not every fight with every mix. If something is wrong, tell us which options were on (they are in `bin\er_engine.ini`, sections `[Launcher]` and `[Content]`).
 - **Linux:** checked only on a mock Steam installation, without starting the game.
 

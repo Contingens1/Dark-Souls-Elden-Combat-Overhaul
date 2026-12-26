@@ -40,7 +40,7 @@
 # the ZIP go (default dist\release); -PrevZip = the release the update test starts from (default: the newest older ZIP in -OutDir).
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
-    [string]$Version = '0.7.0',
+    [string]$Version = '0.7.1',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
@@ -66,7 +66,7 @@ $devBossParam = Join-Path $root 'dist\mods\bossy_nightreign\files_bosses_param'
 # Since 0.6.0 the whole boss module (reworked bosses, Elden Ring / Dark Souls 3 ports, Capra Demon's arena) is one folder merged by
 # tools\porty\merge_release.py from the packs under dist\mods; which pack a file came from: files_release_sources.tsv next to it.
 $devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_release'
-$portFileCount = 103
+$portFileCount = 105
 # Map files with the optional bonfire before Bed of Chaos (merge_release.py)
 $devOptions = Join-Path $root 'dist\mods\bossy_nightreign\files_release_options'
 # Whips: weapon models with the draw-out clip of the jump attack (tools\whip_jump_clips.py), part of the movement module
@@ -188,7 +188,7 @@ if ($LASTEXITCODE -ne 0) { throw 'apply_ring.py gameparam (cam_er) failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'apply_cud.py menu failed.' }
 & python -B "$root\tools\porty\apply_cud.py" gameparam --in "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx"
 if ($LASTEXITCODE -ne 0) { throw 'apply_cud.py gameparam (cam_er) failed.' }
-# Axe of Godfrey (Gwynfrey's reward) also stays in the save: its icon sprite and rows in every preset, like the ring.
+# Axe of Gwynfrey (Gwynfrey's reward) also stays in the save: its icon sprite and rows in every preset, like the ring.
 & python -B "$root\tools\axe_godfrey\apply_axe.py" menu --in $releaseMenu --out $releaseMenu
 if ($LASTEXITCODE -ne 0) { throw 'apply_axe.py menu failed.' }
 & python -B "$root\tools\axe_godfrey\apply_axe.py" gameparam --in "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx"
@@ -198,7 +198,7 @@ if ($LASTEXITCODE -ne 0) { throw 'tools\gameparam_vanilla_cam.py (cam_orig) fail
 # The strong jump attack clips point at rows 340-342: every GameParam variant must have them.
 $variants = 'cam_er', 'cam_orig', 'bosses_cam_er', 'bosses_cam_orig' | ForEach-Object { "$prm\$_\param\GameParam\GameParam.parambnd.dcx" }
 & python -B "$root\tools\axe_godfrey\verify_params.py" @variants
-if ($LASTEXITCODE -ne 0) { throw 'The GameParam variants do not hold the same Axe of Godfrey.' }
+if ($LASTEXITCODE -ne 0) { throw 'The GameParam variants do not hold the same Axe of Gwynfrey.' }
 & python -B "$root\tools\strong_jump_attacks.py" check @variants --anibnd "$mov\chr\c0000.anibnd.dcx"
 if ($LASTEXITCODE -ne 0) { throw 'Strong jump attack clips and GameParam rows do not match - see the order in tools\strong_jump_attacks.py.' }
 # Player files with the game's Estus / jump (built from files\movement\chr, so they follow every movement change).

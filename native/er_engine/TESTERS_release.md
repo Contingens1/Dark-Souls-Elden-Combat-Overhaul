@@ -4,12 +4,17 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 
 **Jak zgłaszać:** uruchom grę plikiem `Launch_with_logs.bat`. Gdy coś wygląda źle, od razu naciśnij **F8**, a po wyjściu z gry dołącz plik `bin\er_engine.log` do zgłoszenia na GitHubie. Panel testowy (README, „Zgłaszanie błędów”) pozwala szybko przywrócić bossa; używaj go na osobnej postaci.
 
+## Nowe w 0.7.1
+- **Taurus Demon:** czy obrażenia dostajesz tylko wtedy, gdy topór albo noga naprawdę Cię dotyka. Stój przy nogach, gdy się obraca, i tuż obok miejsca, w które uderzył.
+- **Pinwheel:** czy jest wyzwaniem na ten etap gry, ale nie chaosem, zwłaszcza gdy stoją przy nim kopie.
+- **Axe of Gwynfrey:** wygląd w ręce, na plecach i ikona; czy oba ostrza trafiają.
+
 ## Nowe w 0.7.0
 - **Okno moda:** czy wszystko jest czytelne na Twoim ekranie (także przy skalowaniu 125 % i 150 %) i czy wiadomo, co kliknąć.
 - **Presety:** Easy i Oryginalni bossowie: bossowie walczą jak w grze. Tylko ruch: także stamina i upadki jak w grze.
 - **Własny wybór:** wyłącz jednego bossa, zagraj i sprawdź, czy walczy jak w oryginale, a reszta moda działa.
 - **Aktualizacja** ze starszej wersji: czy zostały Twoje ustawienia i czy gra rusza.
-- **Axe of Godfrey** (nagroda za Gwynfrey, Anor Londo): czy przychodzi raz; siła na tle innych wielkich toporów; czy trafia wtedy, gdy głowica dotyka wroga; wygląd w ręce i na plecach.
+- **Axe of Gwynfrey** (nagroda za Gwynfrey, Anor Londo): czy przychodzi raz; siła na tle innych wielkich toporów; czy trafia wtedy, gdy głowica dotyka wroga; wygląd w ręce i na plecach.
 
 ## Nowe w 0.6.0
 - **Fale** (Quelaag, Stray Demon, Four Kings, Smough, duży Ornstein, Nito, Seath): przewrót w stronę bossa, gdy fala dochodzi, ma ją omijać, a od bossa nie. Czy okienko jest za krótkie, dobre czy za długie?

@@ -1,4 +1,5 @@
-"""Single source of truth for the Axe of Godfrey as a player weapon (Elden Ring EquipParamWeapon 23050000, model wp_a_0755).
+"""Single source of truth for the Axe of Gwynfrey (Elden Ring's Axe of Godfrey) as a player weapon: values from ER EquipParamWeapon 23050000,
+model = the axe the boss c4720 carries, both blades whole, at the size of the ER player weapon (wp_a_0755).
 
 Where the numbers come from (ER = vanilla regulation, DSR = the game's own GameParam):
   attackBasePhysics 255 : DSR Greataxe +15 (140 x 2.5 = 350) x ER ratio Axe of Godfrey / Greataxe (165 / 151) = 382 at +5, divided by the 1.5 of the
@@ -19,7 +20,7 @@ FIELDS = {
     "trophySGradeId": -1, "trophySeqId": -1, "reinforceTypeId": 1200, "materialSetId": 1200,
     **{"originEquipWep" + (str(i) if i else ""): WEAPON for i in range(6)},
 }
-HEAD_RADIUS = .42                               # hit0 of every blow: capsule from model point 100 (middle of the blade) to 130 (neck)
+HEAD_RADIUS = .46                               # hit0 of every blow: capsule from model point 100 (middle of the head) to 130 (neck); 97 % of the two-bladed head lies inside, stock axes 81-100 %
 LOT, LOT_TEMPLATE = 4720, 1160
 FLAG = 11510881                                 # "axe received", m15_01 group: reset in NG+ together with Godfrey (11510880)
 PORT, MAP = "c4720", "m15_01_00_00"
@@ -32,10 +33,10 @@ ICON_TEXTURE, ICON_TEXTURE_INDEX, ICON_SPRITE_TEMPLATE = "Icon40", 1, "EquIcon_0
 NAME_FMGS, SUMMARY_FMGS, DESC_FMGS = (11, 115), (21, 114), (25, 106)
 # English everywhere, Polish only in the POLISH folder. The weapon type line and the "Weapon type / Attack type" header are copied from the
 # Black Knight Greataxe in each language.
-NAME = ("Axe of Godfrey", "Topór Godfreya")
+NAME = ("Axe of Gwynfrey", "Topór Gwynfreya")   # the boss is called Gwynfrey in the mod (player, 2026-12-26)
 LORE = (
-    "Greataxe of a champion from an age that\nLordran does not remember.\n\n"
-    "Its blade was chipped in wars against\ngiants, and never mended. He needed\nno better edge than his own two arms.",
-    "Wielki topór czempiona z epoki, której\nLordran nie pamięta.\n\n"
-    "Ostrze wyszczerbiło się w wojnach\nz gigantami i nikt go nie naprawił.\nZa całą ostrość starczały jego ramiona.",
+    "Greataxe of Gwynfrey, champion from an\nage that Lordran does not remember.\n\n"
+    "Its blades were chipped in wars against\ngiants, and never mended. He needed\nno better edge than his own two arms.",
+    "Wielki topór Gwynfreya, czempiona\nz epoki, której Lordran nie pamięta.\n\n"
+    "Ostrza wyszczerbiły się w wojnach\nz gigantami i nikt ich nie naprawił.\nZa całą ostrość starczały jego ramiona.",
 )

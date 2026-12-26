@@ -32,7 +32,7 @@ Przeróbki walk z bossami trwają. W paczce są:
 * **Stray Demon** *(w fazie testów, od 0.5.8)* — część ciosów zastąpiona ciosami Avatara z Nightreign.
 * **Przeciwnicy z Elden Ringa** *(w fazie testów, od 0.5.8)* — Kaiden (od 0.6.0 w Undead Burg), Gwynfrey, Champion of Another Age (Anor Londo) i Devonia, Knight of the Crucible (dach Twierdzy Sena), z modelami, animacjami i AI z Elden Ringa.
 * **Demon Prince** *(w fazie testów, od 0.6.0)* — boss z Dark Souls III w Demon Ruins: dwa demony, potem Demon Prince.
-* **Axe of Godfrey** *(w fazie testów, od 0.7.0)* — wielki topór z Elden Ringa jako broń gracza, nagroda za Gwynfrey.
+* **Axe of Gwynfrey** *(w fazie testów, od 0.7.0)* — wielki topór z Elden Ringa jako broń gracza, nagroda za Gwynfrey.
 
 Bossów można wyłączyć w launcherze (wariant Easy). Kolejni bossowie są w planie.
 

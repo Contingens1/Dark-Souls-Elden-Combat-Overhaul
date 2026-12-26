@@ -50,6 +50,8 @@ OPTIONS = {
     "asylum": (r"chr/c2232\.|sfx/frpg_sfxbnd_m18_01", {}),
     "stray": (r"chr/c2230\.", {"bullet.param": {22300, 22301, 22305, 22306}}),
     "ornstein_smough": (r"$^", {}),
+    "taurus": (r"chr/c2250\.", {}),
+    "pinwheel": (r"script/m13_00", {"npcparam.param": {332000}}),
     "waves": (r"chr/(c2360|c5220|c5250|c5271|c5290|c5390)\.", {"bullet.param": {23600, 32321, 32330, 52201, 52711, 52805, 52806, 52908, 53900}}),
     "kaiden": (r"chr/c4050\.", {}),
     "gwynfrey": (r"c4720\.|(event|mapstudio)/m15_01", {}),
@@ -86,12 +88,12 @@ ITEMS = {
     "Ring of the Crucible": ({"equipparamaccessory.param": (151, 151), "speffectparam.param": (2400, 2401), "itemlotparam.param": (5810, 5810)}, []),
     "Crucible Tremor": ({"equipparamgoods.param": (5920, 5920), "equipmtrlsetparam.param": (5920, 5920), "magic.param": (5920, 5920), "bullet.param": (12900, 12900),
                          "atkparam_pc.param": (592000, 592000), "itemlotparam.param": (5920, 5920), "shoplineupparam.param": (10067, 10067)}, []),
-    "Axe of Godfrey": ({"equipparamweapon.param": (754000, 754005), "behaviorparam_pc.param": (103205000, 103205999), "atkparam_pc.param": (3205000, 3205999),
+    "Axe of Gwynfrey": ({"equipparamweapon.param": (754000, 754005), "behaviorparam_pc.param": (103205000, 103205999), "atkparam_pc.param": (3205000, 3205999),
                         "itemlotparam.param": (4720, 4720)}, ["parts/wp_a_0755.partsbnd.dcx"]),
 }
 # An item that the older package (--old) did not have may change these files, and only its own rows of the GameParam.
 NEW_ITEM_FILES = r"^msg/[a-z]+/item\.msgbnd\.dcx$|^menu/menu_0\.tpf\.dcx$"
-NEW_ITEM_REWARD = {"Axe of Godfrey": r"^event/m15_01_00_00\.emevd\.dcx$"}
+NEW_ITEM_REWARD = {"Axe of Gwynfrey": r"^event/m15_01_00_00\.emevd\.dcx$"}
 # Option -> what the DLL must read: key, value on, value off.
 INI = {
     "roll": [("Roll|OmniRoll", "1", "0"), ("Roll|RollBuffer", "1", "0")], "attackturn": [("Roll|AttackFaceTarget", "1", "0")],

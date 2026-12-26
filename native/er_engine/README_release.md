@@ -59,6 +59,19 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
 
+## Nowe w 0.7.1
+
+Wersja testowa (pre-release).
+
+- **Axe of Gwynfrey** (dawniej Axe of Godfrey, po polsku „Topór Gwynfreya”) wygląda teraz tak jak topór, którym walczy Gwynfrey: z oboma ostrzami, pomniejszony do rozmiaru broni gracza. Nowa nazwa, opis i ikona. Siła bez zmian. Topór z wersji 0.7.0 zmieni się w zapisie sam.
+- **Taurus Demon** rani tylko tym, co widać. Stopy nie biją już przy obrocie w miejscu i przy krokach w bok. Zniknął niewidoczny drugi cios, który trafiał po uderzeniu, gdy topór już leżał. Dotyczy też Taurus Demonów w Demon Ruins.
+- **Pinwheel** jest trudniejszy: krótsze przerwy, szybsze ataki, więcej ataków z bliska i więcej życia (ok. 2200 zamiast 1326). Kopie też czekają krócej.
+- Taurus Demon i Pinwheel mają w oknie moda osobne opcje. Szybsze ruchy Pinwheela należą do opcji „Szybsze tempo bossów”.
+
+### Możliwe błędy w 0.7.1
+- **Pinwheel:** wartości są dobrane na próbę. Może się okazać za trudny na początek Catacombs albo nadal za łatwy.
+- **Taurus Demon:** hitboxy sprawdzone w danych i w krótkiej próbie, nie w całej walce.
+
 ## Nowe w 0.7.0
 
 Wersja testowa (pre-release).
@@ -71,13 +84,13 @@ Wersja testowa (pre-release).
 - Pliki bossów leżą teraz w osobnych folderach w `files\bosses`, po jednym na opcję.
 
 **Nowa broń**
-- **Axe of Godfrey** (po polsku „Topór Godfreya”) — wielki topór z Elden Ringa, nagroda za Gwynfrey w Anor Londo, jeden na postać. Jeśli Gwynfrey już u Ciebie nie żyje, topór przyjdzie po wejściu do Anor Londo. Wymaga 42 siły (28 oburącz) i 14 zręczności, waży 20, ulepsza się go Twinkling Titanite do +5. Ma ruchy zwykłych wielkich toporów, także z biegu, z przewrotu i z wyskoku. Żywic i czarów na broń nie da się na niego nałożyć.
+- **Axe of Godfrey** (od 0.7.1 „Axe of Gwynfrey”) — wielki topór z Elden Ringa, nagroda za Gwynfrey w Anor Londo, jeden na postać. Jeśli Gwynfrey już u Ciebie nie żyje, topór przyjdzie po wejściu do Anor Londo. Wymaga 42 siły (28 oburącz) i 14 zręczności, waży 20, ulepsza się go Twinkling Titanite do +5. Ma ruchy zwykłych wielkich toporów, także z biegu, z przewrotu i z wyskoku. Żywic i czarów na broń nie da się na niego nałożyć.
 
 **Naprawione**
 - Skrót na pulpicie nie powstawał, gdy ścieżka moda zawierała litery, których nie zna systemowe kodowanie Windows.
 
 ### Możliwe błędy w 0.7.0
-- **Axe of Godfrey:** siła dobrana z porównania z toporami z gry, sprawdzona na nieruchomych wrogach, nie w zwykłej walce. Silny atak z wyskoku z ok. 5 m potrafi nie dosięgnąć. Topór zostaje w zapisie: w grze bez moda albo ze starszą wersją jego miejsce jest puste, a postać bije pięściami; po powrocie do tej wersji topór wraca.
+- **Axe of Gwynfrey:** siła dobrana z porównania z toporami z gry, sprawdzona na nieruchomych wrogach, nie w zwykłej walce. Silny atak z wyskoku z ok. 5 m potrafi nie dosięgnąć. Topór zostaje w zapisie: w grze bez moda albo ze starszą wersją jego miejsce jest puste, a postać bije pięściami; po powrocie do tej wersji topór wraca.
 - **Własny wybór:** sprawdzone jest, że gra dostaje właściwe pliki, ale nie każda walka przy każdej mieszance. Jeśli coś jest nie tak, napisz, które opcje były włączone (są w `bin\er_engine.ini`, sekcje `[Launcher]` i `[Content]`).
 - **Linux:** sprawdzone tylko na próbnej instalacji Steam, bez uruchomienia gry.
 

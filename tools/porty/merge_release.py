@@ -7,7 +7,7 @@ build_release.ps1 copies to files\\bosses.  Run after the packs are built:
 Order = Mod Engine 2's rule in the combined test pack: the first layer that has a file wins. Steps before the merge: m10_01 is built again from
 the ports without the try-out bonfire next to Andre's (arena of the Capra Demon -> local step -> Kaiden), and the Demon Prince's map script
 without TEST_REPEAT (after the victory the fight stays won). The optional bonfire before Bed of Chaos goes to files_release_options.
-Step after the merge: the Axe of Godfrey (tools/axe_godfrey), a weapon that stays in the save. Its rows, texts, icon and reward are added to the
+Step after the merge: the Axe of Gwynfrey (tools/axe_godfrey), a weapon that stays in the save. Its rows, texts, icon and reward are added to the
 merged files, so it follows whatever layer they came from; the model comes from its pack. verify_pack.py checks the result, a failure stops the merge."""
 import argparse, hashlib, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -41,7 +41,7 @@ def m10_01(porty, ar, ka):
 
 
 def axe(pool, src):
-    """Axe of Godfrey on top of the merged files; returns the files it changed or added"""
+    """Axe of Gwynfrey on top of the merged files; returns the files it changed or added"""
     H = HERE.parent / "axe_godfrey"; S = H / "apply_axe.py"; pack = M / "topor_proba/files"; old = TMP / "before_axe"; icon = R / "work/topor_godfreya/icon/icon.png"
     steps = {GP: ("gameparam",), "menu/menu_0.tpf.dcx": ("atlas", "--icon", icon), "menu/menu.drb.dcx": ("menu",), EV.format("m15_01_00_00"): ("event",)}
     steps |= {k: ("msg", "--lang", k.split("/")[1]) for k in src if k.startswith("msg/") and k.endswith("/item.msgbnd.dcx")}
@@ -70,7 +70,7 @@ def main():
     jobs.append(bon("easy", GAME / MSB.format(m), GAME / EV.format(m)))
     for j in jobs:
         j.result()
-    layers = [ka, dp, ar, M / "kaiden_proba/files", M / "wszystko_proba/files", M / "capra_proba/files", M / "gaping_proba/files", M / "bossy_proba/files", M / "grafika_proba/files", porty,
+    layers = [ka, dp, ar, M / "taurus_proba/files", M / "pinwheel_proba/files", M / "kaiden_proba/files", M / "wszystko_proba/files", M / "capra_proba/files", M / "gaping_proba/files", M / "bossy_proba/files", M / "grafika_proba/files", porty,
               B / "files_c4100_v2", B / "files_c2240_omen", B / "files_c5260_ai", B / "files_c5200_night", B / "files_c5370_p2"]
     skip = {MSB.format("m14_01_00_00"), EV.format("m14_01_00_00"), "script/talk/m14_01_00_00.talkesdbnd.dcx"}   # kaiden_proba holds them with the optional bonfire
     src = {}

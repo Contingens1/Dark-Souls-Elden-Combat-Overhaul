@@ -32,7 +32,7 @@ Boss reworks are in progress. The package contains:
 * **Stray Demon** *(in testing, since 0.5.8)* — some strikes replaced with Avatar strikes from Nightreign.
 * **Enemies from Elden Ring** *(in testing, since 0.5.8)* — Kaiden (in Undead Burg since 0.6.0), Gwynfrey, Champion of Another Age (Anor Londo) and Devonia, Knight of the Crucible (the roof of Sen's Fortress), with Elden Ring models, animations and AI.
 * **Demon Prince** *(in testing, since 0.6.0)* — a boss from Dark Souls III in Demon Ruins: two demons, then the Demon Prince.
-* **Axe of Godfrey** *(in testing, since 0.7.0)* — the great axe from Elden Ring as a weapon for you, the reward for Gwynfrey.
+* **Axe of Gwynfrey** *(in testing, since 0.7.0)* — the great axe from Elden Ring as a weapon for you, the reward for Gwynfrey.
 
 The bosses can be turned off in the launcher (variant Easy). More bosses are planned.
 

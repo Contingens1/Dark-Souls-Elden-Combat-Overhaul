@@ -1,6 +1,6 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-26, po wydaniu 0.6.0 i 0.7.0. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-26, po wydaniu 0.6.0 i 0.7.0, z poprawkami do 0.7.1. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
@@ -17,8 +17,9 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 41 | **Kaiden w Undead Burg** | 10 min | teraz |
 | 42 | **Devonia: mgła nad ogniskiem** | 5 min | teraz |
 | 43 | **Ognisko przed Bed of Chaos** | 3 min | teraz |
-| 44 | **Szybszy Pinwheel** (propozycja, nie wchodzi do 0.6) | 10 min | gdy będzie czas |
-| 45 | **Axe of Godfrey jako Twoja broń** | 15 min | teraz |
+| 44 | **Trudniejszy Pinwheel** | 10 min | teraz |
+| 45 | **Axe of Gwynfrey jako Twoja broń** | 15 min | teraz |
+| 47 | **Taurus Demon: rani tylko tym, co widać** | 5 min | teraz |
 | 46 | **Nowy launcher z presetami** | 10 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
 | 22 | **Demon Prince: druga faza i efekty (laser i meteory)** | 20 min | teraz |
@@ -41,7 +42,7 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 **Fale (sekcja z falami):** wybrane 25.12. Quelaag, Stray Demon i Four Kings mają falę z żarem, Smough i wielki Ornstein spokojniejszą falę piorunów. Na stronie to wersja „Nowa fala”. Oceniasz ją w grze, test 33.
 
 ### Wszystkie próby za jednym razem (ok. 100 min)
-**Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. To cała wydana wersja 0.7.0 z panelem do testów, razem z Axe of Godfrey; `normal.bat` bez zmian. `M` = teleport do ogniska.
+**Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. To wersja 0.7.1 (0.7.0 z nowym wyglądem topora, poprawionym Taurusem i trudniejszym Pinwheelem) z panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
 Wersje 0.6.0 i 0.7.0 są już na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
 Przy numerach 22, 32–38 i 40–43 niżej możesz zamiast podanego pliku użyć tego jednego. Wyjątek: drugie ognisko przy Andre z testu 32 jest tylko w `wszystko_proba.bat`. Pokonani bossowie, także Demon Prince i Kaiden, wracają po klawiszu `9`.
 Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są niżej, pod numerem testu.
@@ -49,6 +50,8 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 | Gdzie (`M`) | Co sprawdzić | Test |
 |---|---|---|
 | Undead Burg, w dół na plac z psami | Kaiden w nowym miejscu; namierz go, biegnij w bok i skocz; potem Whip albo Notched Whip: lekki i silny atak z wyskoku; przy okazji jego zbroja i futro | 41, 36, 34, 35 |
+| Undead Burg, wieża za mostem | Taurus Demon: stój przy nogach, gdy się obraca, i tuż obok miejsca uderzenia | 47 |
+| Catacombs, na sam dół | Pinwheel: trudniejszy | 44 |
 | Undead Parish | most: wygląd Dragonslayer Armour i jego przerywnik; drugie ognisko przy schodach tylko w `wszystko_proba.bat` | 35, 32 |
 | Undead Burg, arena Capra Demona | nowa, szersza arena, schody i kamera; jego ruchy i kombinacje | 40, 37 |
 | Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą | 38 |
@@ -58,7 +61,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 | Demon Ruins: Bonfire 1, za Ceaseless Discharge (najpierw go pokonaj) | Demon Prince: raz wersja z laserem, raz z meteorami; drugi wygląd lasera w `wszystko_proba_laser_D.bat` | 22 |
 | Sen's Fortress, dach | wygląd Devonii i mgła w wyrwie nad ogniskiem | 35, 42 |
 | Lost Izalith: Bonfire 2 | nowe ognisko w małej wieży przed Bed of Chaos | 43 |
-| Anor Londo: Interior | Ornstein i Smough, druga faza (najważniejsze z testu 33); potem wygląd Godfreya i jego topór jako nagroda | 33, 35, 45 |
+| Anor Londo: Interior | Ornstein i Smough, druga faza (najważniejsze z testu 33); potem Gwynfrey i jego topór jako nagroda | 33, 35, 45 |
 | Tomb of the Giants: Nito | krzyk Nito jako fala | 33 |
 | Crystal Cave: Seath | kryształy Seatha jako fala | 33 |
 
@@ -125,25 +128,27 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 - **Sprawdź:** rozpal, odpocznij, zgiń u bossa. W wydaniu wyłącza się je w `Setup.bat`, zakładka „Rozgrywka”.
 - **Oddajesz:** czy miejsce jest dobre i czy ma być domyślnie włączone (teraz jest).
 
-### 44. Szybszy Pinwheel (propozycja)
-- **Uruchom:** `GRACZ\uruchom\pinwheel_proba.bat`. `M`, Catacombs, na sam dół.
-- **Co się zmieniło:** ataki szybsze o 35%, krótsze przerwy, rzadziej ucieka po ataku, więcej życia (ok. 12 ciosów zamiast 7). W próbie boss atakował ok. dwa razy częściej, kopie bez większej różnicy. Animacje te same.
-- **Oddajesz:** „wchodzi do gry”, „popraw: co” albo „nie”.
+### 44. Trudniejszy Pinwheel
+- **Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. `M`, Catacombs, na sam dół.
+- **Co się zmieniło:** ataki szybsze o 35%, krótsze przerwy, rzadziej ucieka po ataku, więcej życia (ok. 12 ciosów zamiast 7). W próbie boss atakował ok. dwa razy częściej. Animacje te same.
+- **Oddajesz:** za łatwy, dobry czy za trudny; czy z kopiami robi się chaos.
 
-### 45. Axe of Godfrey: topór dla gracza (jest już w 0.7.0, do oceny)
+### 45. Axe of Gwynfrey: topór dla gracza
 - **Uruchom:** `GRACZ\uruchom\topor_proba_wyglad.bat` i naciśnij `1`. Topór i 20 Twinkling Titanite przychodzą same kilka sekund po wczytaniu, w dowolnym miejscu. Dusze: `F3`. Oburącz (`F`) wystarczy 28 siły, w jednej ręce 42 siły, do tego 14 zręczności.
-- **Co to jest:** topór z Elden Ring z oryginalnego modelu, jedno ostrze całe, drugie odłamane. Jest na liście tuż za Dragon King Greataxe, po polsku nazywa się „Topór Godfreya”. Walczy jak zwykły wielki topór.
+- **Co to jest:** ten sam topór, którym walczy Gwynfrey, z oboma ostrzami, pomniejszony do 2,25 m (u bossa ma 5,2 m). Po polsku „Topór Gwynfreya”. Walczy jak zwykły wielki topór.
 - **Sprawdź:**
-  1. Wygląd: w ręce, na ramieniu i w biegu, w jasnym i w ciemnym miejscu. Do porównania ten sam plik i `2` (dwa całe ostrza, jak u bossa), `3` (o 10 % mniejszy), `4` (o 10 % większy).
+  1. Wygląd: w ręce, na ramieniu i w biegu, w jasnym i w ciemnym miejscu. Do porównania ten sam plik i `2` (o 10 % mniejszy) albo `3` (o 20 % mniejszy).
   2. Walka: kilku zwykłych wrogów i jeden boss, R1, R2, atak z biegu, z przewrotu, z wyskoku. Czy trafia wtedy, gdy głowica dotyka wroga?
   3. Siła: ulepsz go do +5 przy ognisku i porównaj z Black Knight Greataxe +5. Za słaby, dobry czy za mocny?
-  4. Nagroda (osobno): `GRACZ\uruchom\topor_proba.bat`, `M`, Anor Londo: Interior, pokonaj Godfreya. Topór ma przyjść raz, zaraz po walce. Na zapisie, na którym Godfrey już nie żyje, przyjdzie po wejściu do Anor Londo.
-- **Oddajesz:**
-  1. „wchodzi do gry”, „popraw: co” albo „nie”.
-  2. Wygląd: 1, 2, 3 czy 4 (bez odpowiedzi zostaje 1).
-  3. Siła: za słaby / dobra / za mocny (bez odpowiedzi zostaje obecna).
-  4. Nazwa: boss nazywa się w grze „Gwynfrey”. Topór ma być „Axe of Godfrey” (jak teraz) czy „Axe of Gwynfrey”?
-- **Uwaga:** po próbie zapis z toporem można wczytać w zwykłej grze. Topór jest wtedy pustym miejscem bez nazwy, postać bije pięściami, a po powrocie do próby topór wraca. Zapis przeżywa, ale najlepiej użyj zapisu testowego.
+  4. Nagroda (osobno): `GRACZ\uruchom\wersja_07_test.bat`, `M`, Anor Londo: Interior, pokonaj Gwynfreya. Topór ma przyjść raz, zaraz po walce. Na zapisie, na którym Gwynfrey już nie żyje, przyjdzie po wejściu do Anor Londo.
+- **Oddajesz:** rozmiar 1, 2 czy 3 (bez odpowiedzi zostaje 1); siła: za słaby / dobra / za mocny; inne uwagi.
+- **Uwaga:** po próbie zapis z toporem można wczytać w zwykłej grze. Topór jest wtedy pustym miejscem bez nazwy, postać bije pięściami, a po powrocie do próby topór wraca.
+
+### 47. Taurus Demon: rani tylko tym, co widać
+- **Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. `M`, Undead Burg, wieża za mostem. Po wygranej `9` go przywraca.
+- **Co się zmieniło:** stopy nie ranią, gdy obraca się w miejscu albo idzie bokiem. Zniknęła niewidoczna kula, która biła po uderzeniu, gdy topór już leżał. Bieg i marsz prosto na Ciebie dalej ranią stopą.
+- **Sprawdź:** stój przy jego nogach, gdy się obraca. Potem przeturlaj się tuż obok miejsca, w które uderza, i zostań przy leżącym toporze.
+- **Oddajesz:** czy coś jeszcze trafia, chociaż nic Cię nie dotknęło, i przy którym ciosie.
 
 ### 46. Nowy launcher z presetami (jest już w 0.7.0, do oceny)
 - **Uruchom:** `GRACZ\uruchom\launcher_proba.bat`. To osobna paczka, zwykłej instalacji nie rusza. Trzy wyglądy obok siebie: `GRACZ\launcher_podglad\index.html`.

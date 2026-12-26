@@ -1,11 +1,11 @@
-"""build_model.py --out DIR [--scale 1.0] [--shift 0.0] [--blade broken|whole] : Elden Ring's Axe of Godfrey (wp_a_0755) as a player weapon of Dark Souls Remastered.
+"""build_model.py --out DIR [--scale 1.0] [--shift 0.0] [--blade whole|broken] : Elden Ring's Axe of Godfrey (wp_a_0755) as a player weapon of Dark Souls Remastered.
 
 Writes DIR/parts/wp_a_0755.partsbnd.dcx (model id 755 is free in DSR). The container, material flags, bone names and vertex layout come from
 the Black Knight Greataxe (WP_A_0507), whose size is almost the same (2.17 m against 2.25 m). Source: tools/er_extract.py
 /parts/wp_a_0755.partsbnd.dcx (game data, local only). Both games point the head of an axe to -Y with the hand at the origin.
 
 --scale is uniform (the shape stays the original one), --shift moves the axe along its shaft in metres after scaling (+ = towards the pommel).
---blade broken = Elden Ring's player weapon (the back blade is broken off), whole = both blades, as the boss c4720 carries it: his "#00#Axe" and
+--blade broken = Elden Ring's player weapon (the back blade is broken off), whole (default) = both blades, as the boss c4720 carries it: his "#00#Axe" and
 "#02#Unbroken blade" meshes (nuxe\\chr\\c4720.chrbnd.dcx) moved onto the weapon model (same axe, 2.3186 times bigger; median distance of the fit 0.2 mm).
 Materials: P_Metal[DSB]_Edge (alpha test for the fur strips). Gloss map as in tools/grafika/port_gloss_maps.py: R roughness = 255 - blue of
 the ER normal map, G metal = the ER metal map, B reflectance of non-metals = 10 (median of the stock maps), A 255 = no glow."""
@@ -56,7 +56,7 @@ def source(blade: str):
     return a, [(s.flags, np.concatenate([np.array(s.vertex_indices), np.array(q.vertex_indices) + n0])) for s, q in zip(*(m.face_sets for m in part))]
 
 
-def build(out: Path, scale: float, shift: float, blade: str = "broken"):
+def build(out: Path, scale: float, shift: float, blade: str = "whole"):
     a, faces = source(blade); HP = HIT if blade == "broken" else HIT_WHOLE; b = Binder.from_path(DONOR); fe, F = flver_of(b); te = next(x for x in b.entries if x.name.lower().endswith(".tpf"))
     mesh = F.meshes[0]; F.meshes[:] = [mesh]
     # vertices in the donor's layout
@@ -97,4 +97,4 @@ def build(out: Path, scale: float, shift: float, blade: str = "broken"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", type=Path, required=True); ap.add_argument("--scale", type=float, default=1.); ap.add_argument("--shift", type=float, default=0.); ap.add_argument("--blade", choices=("broken", "whole"), default="broken"); o = ap.parse_args(); build(o.out, o.scale, o.shift, o.blade)
+    ap.add_argument("--out", type=Path, required=True); ap.add_argument("--scale", type=float, default=1.); ap.add_argument("--shift", type=float, default=0.); ap.add_argument("--blade", choices=("whole", "broken"), default="whole"); o = ap.parse_args(); build(o.out, o.scale, o.shift, o.blade)

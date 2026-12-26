@@ -13,8 +13,9 @@ static Row g_rows[24] = {
     {232000, 1.10f}, {225000, 1.10f},  // Iron Golem, Taurus Demon
     {522000, 1.10f}, {323000, 1.10f},  // Nito, Moonlight Butterfly
     {520000, 1.10f},                   // Centipede Demon
+    {332000, 1.35f}, {332001, 1.35f},  // Pinwheel and his copies (GUESS of 2026-12-25, accepted by the player to try 2026-12-26)
 };
-constexpr int kTableRows = 10;
+constexpr int kTableRows = 12;
 static int g_count = 0;  // 0 = off, nothing is written
 
 static void Configure(bool on) {
