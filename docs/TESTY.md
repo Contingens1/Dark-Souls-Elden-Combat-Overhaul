@@ -242,8 +242,13 @@ zestaw).
 Czeka do zamknięcia tematu skoku (decyzja 03.12). Nową paczkę i kroki testu dostaniesz wtedy.
 
 ### Linux
-Tylko gdy będziesz mieć Linuksa pod ręką: rozpakuj paczkę poza folderem gry, uruchom `setup/Setup.sh` i sprawdź, czy
-mod działa (przy namierzeniu przewrót w każdą stronę). Pełne kroki: [TESTY_TECH.md](TESTY_TECH.md).
+Tylko gdy Ty albo kolega macie Linuksa. Na prawdziwym Linuksie mod był ostatnio uruchamiany w wersji 0.5.9.
+1. Rozpakuj paczkę 0.7.2 poza folderem gry i w terminalu, w folderze moda, uruchom `bash setup/Setup.sh`.
+2. Wklej wypisaną linię w Steamie (Właściwości → Opcje uruchamiania) i kliknij Graj.
+3. Sprawdź skok (pad L3, klawiatura `J`), przewrót w każdą stronę przy namierzeniu i jedną walkę z bossem.
+4. Dopiero potem próbujcie co-opu z drugą osobą.
+
+**Napisz:** czy gra wstała, czy skok działa, jaki to system i Proton. Pełne kroki: [TESTY_TECH.md](TESTY_TECH.md).
 
 ## Przy zwykłej grze
 - Gwyn (Kiln): przy wbiciu miecza ostrze idzie teraz łukiem do pionu (przed wbiciem lekko do przodu). Jeśli wygląda źle, napisz.
