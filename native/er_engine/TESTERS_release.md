@@ -4,6 +4,13 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 
 **Jak zgłaszać:** uruchom grę plikiem `Launch_with_logs.bat`. Gdy coś wygląda źle, od razu naciśnij **F8**, a po wyjściu z gry dołącz plik `bin\er_engine.log` do zgłoszenia na GitHubie. Panel testowy (README, „Zgłaszanie błędów”) pozwala szybko przywrócić bossa; używaj go na osobnej postaci.
 
+## Nowe w 0.7.2
+- **Taurus Demon i Asylum Demon:** jeden przewrót tuż przed uderzeniem ma wystarczyć na cios i na falę. Czy coś trafia, chociaż nic Cię nie dotknęło?
+- **Ornstein i Smough:** po śmierci pierwszego przerywnik i druga faza mają działać jak zawsze, a w sali nie może zostać niewidoczny cios.
+- **Mody graficzne** (strona w oknie moda): czy pobrany plik sam się znalazł, czy gra rusza i czy nic nie wygląda źle. Napisz, który to mod i jaka wersja.
+- **Demon Ruins i Lost Izalith:** czy łagodniejsze światło wygląda dobrze.
+- **Co-op:** oboje ta sama wersja, ten sam preset i te same opcje.
+
 ## Nowe w 0.7.1
 - **Taurus Demon:** czy obrażenia dostajesz tylko wtedy, gdy topór albo noga naprawdę Cię dotyka. Stój przy nogach, gdy się obraca, i tuż obok miejsca, w które uderzył.
 - **Pinwheel:** czy jest wyzwaniem na ten etap gry, ale nie chaosem, zwłaszcza gdy stoją przy nim kopie.

@@ -327,10 +327,11 @@ function Test-Condition($c, $states) {
 
 # Folders of this package for the choices, in the order Mod Engine 2 looks through them (it takes a file from the first
 # folder that has it): player files with the game's Estus / jump, the GameParam, the folders of the bosses and enemies,
-# the movement. Returns objects Name, Path, Note, Off (GameParam options that need the mixed file, else $null).
+# the movement. Folders with "last" in layers.json (light of a map) come at the end, even after the player's other mods: a
+# graphics mod with the same file wins there. Returns objects Name, Path, Note, Off (GameParam options that need the mixed file, else $null).
 function Get-ActiveFolders($states) {
     $r = New-Object System.Collections.Generic.List[object]
-    $add = { param($name, $path, $note, $mix) $r.Add([pscustomobject]@{ Name = $name; Path = $path; Note = $note; Mix = $mix }) }
+    $add = { param($name, $path, $note, $mix, $last) $r.Add([pscustomobject]@{ Name = $name; Path = $path; Note = $note; Mix = $mix; Last = [bool]$last }) }
     $player = if (-not $states.estus -and -not $states.jump) { 'estus_jump' } elseif (-not $states.estus) { 'estus' } elseif (-not $states.jump) { 'jump' } else { '' }
     if ($player) { & $add 'player' "files/player/$player" '' $null }
     $off = @($script:Layers.params.groups | Where-Object { -not $states[$_] })
@@ -340,21 +341,23 @@ function Get-ActiveFolders($states) {
     }
     if ($ready) { & $add 'params' $ready '' $null } else { & $add 'params' 'custom/params' '' $off }
     foreach ($l in $script:Layers.layers) {
-        if (Test-Condition $l $states) { & $add (([string]$l.path) -replace '^files/bosses/_?' -replace '/', '_') ([string]$l.path) ([string]$l.note) $null }
+        if (Test-Condition $l $states) { & $add (([string]$l.path) -replace '^files/bosses/_?' -replace '/', '_') ([string]$l.path) ([string]$l.note) $null $l.last }
     }
     & $add 'movement' 'files/movement' '' $null
-    return $r.ToArray()
+    return @($r | Where-Object { -not $_.Last }) + @($r | Where-Object { $_.Last })
 }
 
 # Main config (bin/er_engine.dll) and the tester one (bin/er_engine_diag.dll, Launch_with_logs.bat). Other mods come last:
-# this mod wins where both change the same file.
+# this mod wins where both change the same file (except in the folders marked Last).
 # The comment behind the Artorias and Gwyn folders is read by the DLL: [Bosses] ArtoriasPhase2 / GwynPhase2 = 2 (automatic)
 # turns the second phase on when the config loads a folder with that name.
 function Write-Tomls($states) {
     $mods = New-Object System.Collections.Generic.List[string]
-    foreach ($f in Get-ActiveFolders $states) {
+    $line = { param($f) $mods.Add("    { enabled = true, name = `"er_inspired_$($f.Name)`", path = `"$($f.Path)`" }," + $(if ($f.Note) { "  # $($f.Note)" })) }
+    $folders = @(Get-ActiveFolders $states)
+    foreach ($f in $folders | Where-Object { -not $_.Last }) {
         if ($f.Mix) { [void](New-MixedGameParam $f.Mix) }
-        $mods.Add("    { enabled = true, name = `"er_inspired_$($f.Name)`", path = `"$($f.Path)`" }," + $(if ($f.Note) { "  # $($f.Note)" }))
+        & $line $f
     }
     $dlls = New-Object System.Collections.Generic.List[string]
     $n = 0
@@ -366,6 +369,7 @@ function Write-Tomls($states) {
             $mods.Add("    { enabled = true, name = `"extra_$n`", path = $(ConvertTo-TomlString (Get-PlainPath $e)) },")
         }
     }
+    foreach ($f in $folders | Where-Object { $_.Last }) { & $line $f }
     $preset = Get-PresetId
     $diff = @(Get-Differences $states $preset)
     $what = "preset $preset" + $(if ($diff.Count) { ", changed: $($diff -join ', ')" })
@@ -398,7 +402,7 @@ function Write-Tomls($states) {
 # Game files of another mod that this mod (with the given choices) also replaces; Mod Engine 2 then takes ours.
 function Get-ModConflicts([string]$dir, $states) {
     $ours = @{}
-    foreach ($f in Get-ActiveFolders $states) {
+    foreach ($f in Get-ActiveFolders $states | Where-Object { -not $_.Last }) {
         if ($f.Mix) { $ours[$GameParamRel.ToLower()] = $true; continue }
         $base = Join-Path $PackageDir $f.Path.Replace('/', '\')
         if (-not (Test-Path -LiteralPath $base)) { continue }

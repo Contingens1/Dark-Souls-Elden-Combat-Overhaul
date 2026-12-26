@@ -149,7 +149,7 @@ def split_files(pkg: Path, mods: dict, shared: dict) -> list[dict]:
         dst.parent.mkdir(parents=True, exist_ok=True)
         (bosses / r).rename(dst)
         shared.pop(r, None)
-    layers = [{"path": f"files/bosses/{n}", "all": [n], **({"note": m["note"]} if "note" in m else {})}
+    layers = [{"path": f"files/bosses/{n}", "all": [n], **({"note": m["note"]} if "note" in m else {}), **({"last": True} if m.get("last") else {})}
               for n, m in mods["options"].items() if (bosses / n).is_dir()]
     layers += [{"path": f"files/bosses/_{n}", "any": m["any"]} for n, m in mods["shared_files"].items()]
     return layers

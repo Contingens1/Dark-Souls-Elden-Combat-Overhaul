@@ -31,7 +31,7 @@ function Invoke-SelfTest([string]$me2) {
     }
     Invoke-Click $w.Fold
     Assert-Self ($w.OptionsPanel.Visibility -eq 'Visible') 'the option list does not fold out'
-    foreach ($p in 'Mods', 'Settings', 'Play') { Invoke-Click $w["Nav$p"]; Assert-Self ($w["Page$p"].Visibility -eq 'Visible') "page $p" }
+    foreach ($p in @(if ($script:CatMods) { 'Catalog' }) + @('Mods', 'Settings', 'Play')) { Invoke-Click $w["Nav$p"]; Assert-Self ($w["Page$p"].Visibility -eq 'Visible') "page $p" }
     Add-ExtraMod (Join-Path $PackageDir 'files\movement')
     Assert-Self ($w.ModsList.Items.Count -eq @(Get-ExtraMods).Count) 'the folder of this mod was accepted as another mod'
     $w.Me2Path.Text = $me2

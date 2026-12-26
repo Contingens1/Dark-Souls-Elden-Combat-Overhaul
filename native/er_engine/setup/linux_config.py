@@ -153,8 +153,9 @@ def entries(st):
     if not ready:
         mixed_gameparam(off)
     out.append(("params", ready or "custom/params", ""))
-    out += [(re.sub("^files/bosses/_?", "", l["path"]).replace("/", "_"), l["path"], l.get("note", "")) for l in LAYERS["layers"] if holds(l, st)]
+    out += [(re.sub("^files/bosses/_?", "", l["path"]).replace("/", "_"), l["path"], l.get("note", "")) for l in LAYERS["layers"] if holds(l, st) and not l.get("last")]
     out.append(("movement", "files/movement", ""))
+    out += [(re.sub("^files/bosses/_?", "", l["path"]).replace("/", "_"), l["path"], l.get("note", "")) for l in LAYERS["layers"] if holds(l, st) and l.get("last")]
     return out
 
 

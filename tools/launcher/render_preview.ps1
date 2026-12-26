@@ -1,6 +1,6 @@
 # Draws the launcher window of a package into PNG files, so that its look can be judged without installing anything.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher\render_preview.ps1 -Pkg <package> -Out <folder>
-#       [-Looks ember,lordran,abyss] [-Langs pl,en] [-Scales 100,150] [-Views play,options,custom,mods,settings,nome2]
+#       [-Looks ember,lordran,abyss] [-Langs pl,en] [-Scales 100,150] [-Views play,options,custom,mods,catalog,catalogadd,settings,nome2]
 # The window is opened off the screen; the package is not changed. A scale draws the same layout with that many pixels, as
 # Windows does; -Width / -Height give the window size in units of 1/96 inch (a 1920 x 1080 screen at 150 % has 1280 x 680 free).
 param([string]$Pkg, [string]$Out, [string]$Looks = 'ember', [string]$Langs = 'pl', [string]$Scales = '100', [string]$Views = 'play', [int]$Width = 0, [int]$Height = 0, [string]$ShownMe2 = 'C:\ModEngine2')
@@ -64,6 +64,18 @@ foreach ($theme in $Looks.Split(',')) {
                     Set-Page 'Mods'
                     foreach ($i in 'D:\Mods\Shader Overhaul', 'D:\Mods\Shader Overhaul\dsr-lighting.dll', 'D:\Mods\Classic Armor Pack') { [void]$w.ModsList.Items.Add($i) }
                     Update-ModsNote
+                }
+                'catalog*' {   # catalog = nothing downloaded yet; catalogadd = one archive in Downloads, one mod added (made-up files in a temp folder)
+                    $fake = Join-Path ([IO.Path]::GetTempPath()) 'er_catalog_preview'
+                    if (Test-Path -LiteralPath $fake) { Remove-Item -LiteralPath $fake -Recurse -Force }
+                    New-Item -ItemType Directory -Force "$fake\dl", "$fake\vo\param\DrawParam" | Out-Null
+                    function global:Get-DownloadsDir { return Join-Path ([IO.Path]::GetTempPath()) 'er_catalog_preview\dl' }
+                    if ($view -eq 'catalogadd') {
+                        [IO.File]::WriteAllText("$fake\dl\DSR Shader Overhaul-652-0-2-2-1712345678.zip", 'x')
+                        [IO.File]::WriteAllText("$fake\vo\param\DrawParam\a10_DrawParam.parambnd.dcx", 'x')
+                        [void]$w.ModsList.Items.Add("$fake\vo")
+                    }
+                    Set-Page 'Catalog'; Update-CatalogPage
                 }
                 'settings' { Set-Page 'Settings' }
             }

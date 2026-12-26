@@ -40,7 +40,7 @@
 # the ZIP go (default dist\release); -PrevZip = the release the update test starts from (default: the newest older ZIP in -OutDir).
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
-    [string]$Version = '0.7.1',
+    [string]$Version = '0.7.2',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
@@ -66,7 +66,7 @@ $devBossParam = Join-Path $root 'dist\mods\bossy_nightreign\files_bosses_param'
 # Since 0.6.0 the whole boss module (reworked bosses, Elden Ring / Dark Souls 3 ports, Capra Demon's arena) is one folder merged by
 # tools\porty\merge_release.py from the packs under dist\mods; which pack a file came from: files_release_sources.tsv next to it.
 $devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_release'
-$portFileCount = 105
+$portFileCount = 106
 # Map files with the optional bonfire before Bed of Chaos (merge_release.py)
 $devOptions = Join-Path $root 'dist\mods\bossy_nightreign\files_release_options'
 # Whips: weapon models with the draw-out clip of the jump attack (tools\whip_jump_clips.py), part of the movement module
@@ -240,12 +240,12 @@ for %%I in ("%MODENGINE2%\modengine2_launcher.exe") do "%%~dpsImodengine2_launch
 # 4. Launcher and setup. The scripts are saved with a BOM: Windows PowerShell 5.1 reads BOM-less files as ANSI and
 #    would break Polish text. options.json, texts.json and Window.xaml are read as UTF-8 by the scripts themselves.
 New-Item -ItemType Directory -Force "$out\setup\lib" | Out-Null
-foreach ($f in 'Setup.ps1', 'Update.ps1', 'lib\Core.ps1', 'lib\Window.ps1', 'lib\SelfTest.ps1') {
+foreach ($f in 'Setup.ps1', 'Update.ps1', 'lib\Core.ps1', 'lib\Window.ps1', 'lib\ModCatalog.ps1', 'lib\CatalogPage.ps1', 'lib\SelfTest.ps1') {
     $s = [IO.File]::ReadAllText("$PSScriptRoot\setup\$f", [Text.Encoding]::UTF8)
     $s = $s.Replace('{VERSION}', $Version).Replace('{EXE_SHA256}', $exeSha256).Replace('{REPO}', $Repo)
     [IO.File]::WriteAllText("$out\setup\$f", $s.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8Bom)
 }
-Copy-Item "$PSScriptRoot\setup\options.json", "$PSScriptRoot\setup\texts.json" "$out\setup\"
+Copy-Item "$PSScriptRoot\setup\options.json", "$PSScriptRoot\setup\texts.json", "$PSScriptRoot\setup\mods_catalog.json" "$out\setup\"
 Copy-Item "$PSScriptRoot\setup\lib\Window.xaml" "$out\setup\lib\"
 & powershell -NoProfile -ExecutionPolicy Bypass -File "$repoRoot\tools\launcher\make_icon.ps1" -Out "$out\setup\launcher.ico"
 if ($LASTEXITCODE -ne 0) { throw 'tools\launcher\make_icon.ps1 failed.' }
@@ -261,7 +261,7 @@ $logsToml = [IO.File]::ReadAllText("$out\${fileBase}_logs.toml")
 if (-not $mainToml.Contains('"bin/er_engine.dll"') -or -not $logsToml.Contains('"bin/er_engine_diag.dll"')) { throw 'Generated tomls lack the DLL entries.' }
 foreach ($l in $layers.layers | Where-Object { -not $_.none }) {   # with every option on: all folders but the mixes for options that are off
     $at = $mainToml.IndexOf("`"$($l.path)`"")
-    if ($at -lt 0 -or $at -gt $mainToml.IndexOf('"files/movement"')) { throw "Generated toml: $($l.path) must be there, before files/movement (preset Normal)." }
+    if ($at -lt 0 -or ($at -gt $mainToml.IndexOf('"files/movement"')) -ne [bool]$l.last) { throw "Generated toml: $($l.path) must be there, before files/movement (behind it only with `"last`"; preset Normal)." }
 }
 # Linux setup (experimental): bash needs LF line endings and no BOM.
 $sh = [IO.File]::ReadAllText("$PSScriptRoot\setup\Setup.sh", [Text.Encoding]::UTF8)

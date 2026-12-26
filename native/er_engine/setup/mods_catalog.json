@@ -1,0 +1,23 @@
+{
+  "_comment": "Graphics mods of other authors that the launcher helps to add (page 'Graphics mods'). Only names, links and checks: no file of those mods is shipped, the player downloads them from Nexus Mods. 'nexus_id' = number in the archive name '<name>-<id>-<version>-<time>', by which the launcher finds the archive in Downloads. 'marker' = a file that tells where the mod folder is inside the archive; the first entry whose marker fits names a folder, so the bigger mod comes first; 'place' = order on the page. 'dlls' = DLLs of the mod folder that Mod Engine 2 must load too. 'in_game' = true only after a test in the game together with this mod.",
+  "mods": [
+    {
+      "id": "re_remastered", "place": 3, "name": "Dark Souls Re-Remastered", "nexus_id": 642, "url": "https://www.nexusmods.com/darksoulsremastered/mods/642",
+      "in_game": false, "marker": "map/MapStudio/m12_00_00_01.msb", "dlls": [],
+      "text": {"pl": "Największa zmiana: nowe modele miejsc, przedmioty i światło w całej grze.", "en": "The biggest change: new models of places, objects and lighting in the whole game."},
+      "note": {"pl": "Najlepiej z presetem Easy albo Tylko ruch. W Normal miejsca z naszymi nowymi przeciwnikami zostają po naszemu.", "en": "Best with the preset Easy or Movement only. In Normal the places with our new enemies stay as in this mod."}
+    },
+    {
+      "id": "visual_overhaul", "place": 1, "name": "Visual Overhaul - Upgraded", "nexus_id": 1150, "url": "https://www.nexusmods.com/darksoulsremastered/mods/1150",
+      "in_game": false, "marker": "param/DrawParam/a10_DrawParam.parambnd.dcx", "dlls": [],
+      "text": {"pl": "Lekka zmiana: inne światło, mgła i kolory. Modele i tekstury zostają.", "en": "A light change: different lighting, fog and colours. Models and textures stay."},
+      "note": {"pl": "Pasuje do każdego presetu. Od tego moda najłatwiej zacząć.", "en": "Fits every preset. The easiest one to start with."}
+    },
+    {
+      "id": "shader_overhaul", "place": 2, "name": "DSR Shader Overhaul", "nexus_id": 652, "url": "https://www.nexusmods.com/darksoulsremastered/mods/652",
+      "in_game": false, "marker": "dsr-lighting.dll", "dlls": ["dsr-lighting.dll"],
+      "text": {"pl": "Nowy sposób liczenia światła i odbić. Obraz może być ciemniejszy, wtedy podnieś jasność w opcjach gry.", "en": "A new way of computing light and reflections. The picture may be darker; raise the brightness in the game options."},
+      "note": {"pl": "Dodaje własną DLL. Jeśli gra przestanie się uruchamiać, usuń go stąd jako pierwszy.", "en": "Adds its own DLL. If the game stops starting, remove this one first."}
+    }
+  ]
+}

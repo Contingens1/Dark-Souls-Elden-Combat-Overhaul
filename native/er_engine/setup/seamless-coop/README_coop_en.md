@@ -8,21 +8,21 @@ Two-player play with this mod through **Seamless Co-op for Dark Souls Remastered
 
 ## Requirements
 
-- Both players have **the same mod release** (same version), **the same variant** in `Setup.bat` (Normal or Easy) and the same settings on the "Rozgrywka" (gameplay) tab.
+- Both players have **the same mod release** (same version, shown in the window), **the same preset** and **the same options** in the mod window (`Setup.bat`). The simplest way: both on Normal without changes. A different set of bosses means different enemies on each screen.
 - Both players have **the same SC version** and the same scaling settings in `ds1sc_settings.ini`.
-- For the first try: no extra mods from the "Inne mody" (other mods) tab.
+- For the first try: no mods from the pages "Graphics mods" and "Other mods".
 
 ## Installation
 
-1. Extract the mod and run its **`Setup.bat`** as usual (point it to Mod Engine 2, pick the variant, "Zapisz i utwórz launcher" (save and create launcher)).
-2. Download Seamless Co-op for Dark Souls Remastered and extract it to a **separate** folder (not into the mod folder and not into the game folder). The SC installer and its launcher are not needed.
+1. Extract the mod and run its **`Setup.bat`** as usual (the window looks for Mod Engine 2 by itself; choose a preset and click "Save").
+2. Download Seamless Co-op for Dark Souls Remastered (<https://www.nexusmods.com/darksoulsremastered/mods/899>) and extract it to a **separate** folder (not into the mod folder and not into the game folder). The SC installer and its launcher are not needed.
 3. In `SeamlessCoop\ds1sc_settings.ini` both players enter **the same session password**. For the first private try also set `allow_invaders = 0` and `serverless_features = 0`.
-4. In the mod folder run **`Launch_SeamlessCoop.bat`**. The first time, paste the path to the extracted SC folder (the one that contains the `SeamlessCoop` subfolder). The path is remembered in `seamless_coop_path.txt`.
+4. In the mod window: **Settings → Start co-op** (the file `Launch_SeamlessCoop.bat` does the same). The first time, paste the path to the extracted SC folder (the one that contains the `SeamlessCoop` subfolder). The path is remembered in `seamless_coop_path.txt`.
 5. In the game: first each player checks that the character has the SC items. The host creates a session with the **Blessed Eye Orb**, the guest joins with the **Crystal Eye Orb**.
 
 ## How it works
 
-On every start `Launch_SeamlessCoop.bat` creates `ER-Inspired_DSR_Remake_coop.toml` from the current `Setup.bat` configuration, adds `ds1sc.dll` to it (before the mod's DLL) and starts the game through Mod Engine 2. After changing the variant in `Setup.bat` nothing else is needed.
+On every start `Launch_SeamlessCoop.bat` creates `ER-Inspired_DSR_Remake_coop.toml` from the current `Setup.bat` configuration, adds `ds1sc.dll` to it (before the mod's DLL) and starts the game through Mod Engine 2. After changing the preset or an option and clicking "Save" nothing else is needed.
 
 - Normal play without co-op: the usual `Launch_ER-Inspired_DSR_Remake.bat` (it also checks for updates; the co-op launcher does not).
 - To change the SC folder or check the configuration without starting the game, in PowerShell in the mod folder:

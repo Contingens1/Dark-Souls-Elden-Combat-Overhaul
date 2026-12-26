@@ -61,8 +61,9 @@ OPTIONS = {
     "firesage": (r"c3910\.|remo/scn140199", {}),
     "demon_prince": (r"c5020\.|^map/m14_01_00_00/", {}),
     "bonfire_izalith": (r"^script/talk/m14_01", {}),
+    "izalith_light": (r"^param/drawparam/a14_", {}),
 }
-NO_ROWS = {"capra_arena", "bonfire_izalith"}   # need nothing in the GameParam
+NO_ROWS = {"capra_arena", "bonfire_izalith", "izalith_light"}   # need nothing in the GameParam
 # Files of several options: entries that belong to each (names; for events the ID, or a number in a line of the start event).
 # An option whose entries are not in this package's file has no part in it.
 MAPS = {

@@ -247,6 +247,12 @@
       "title": {"pl": "Ognisko przed Bed of Chaos", "en": "Bonfire before Bed of Chaos"},
       "text": {"pl": "Dodatkowe ognisko na placu przed mostem do bossa.", "en": "An extra bonfire on the platform before the bridge to the boss."},
       "place": "Lost Izalith"
+    },
+    {
+      "id": "izalith_light", "group": "world", "kind": "content",
+      "title": {"pl": "Łagodniejsze światło w Izalith", "en": "Softer light in Izalith"},
+      "text": {"pl": "Skały przestają być czarne, a lawa zalewać obraz pomarańczem. Mod graficzny z własnym światłem ma tu pierwszeństwo.", "en": "Rocks are no longer black and the lava no longer floods the picture with orange. A graphics mod with its own light goes first here."},
+      "place": "Demon Ruins, Lost Izalith"
     }
   ]
 }

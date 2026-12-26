@@ -4,6 +4,13 @@ These things work for the author but have not been checked in detail. You do not
 
 **How to report:** start the game with `Launch_with_logs.bat`. When something looks wrong, press **F8** right away, and after quitting the game attach `bin\er_engine.log` to a GitHub issue. The test panel (README, "Reporting bugs") can bring a boss back quickly; use it on a separate character.
 
+## New in 0.7.2
+- **Taurus Demon and Asylum Demon:** one roll right before the blow should be enough for the blow and the wave. Does anything hurt although nothing touched you?
+- **Ornstein and Smough:** after the first one dies, the cutscene and phase two should work as always, and no unseen hit may stay in the room.
+- **Graphics mods** (page in the mod window): was the downloaded file found, does the game start, does anything look wrong? Tell which mod and version.
+- **Demon Ruins and Lost Izalith:** does the softer light look good?
+- **Co-op:** the same version, preset and options for both players.
+
 ## New in 0.7.1
 - **Taurus Demon:** do you take damage only when the axe or a foot really touches you? Stand at his feet while he turns, and right next to the place he has just struck.
 - **Pinwheel:** a challenge for this stage of the game, but not chaos, above all with his copies around.

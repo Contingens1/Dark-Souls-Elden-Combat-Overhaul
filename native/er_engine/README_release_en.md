@@ -39,6 +39,7 @@ If you move the Mod Engine 2 folder elsewhere, run `Setup.bat` again. You can mo
 - **Every option separately** (the folded list below the presets): each movement feature, each reworked boss and each new enemy can be switched on or off by itself. The window then says "Your own choice", and **Back to ...** restores the preset.
 - The walk, run and roll animations are in one shared file of the character, so they are always on.
 - Switching a boss off does not change your save: a beaten one stays beaten, and items you got stay with you.
+- **Graphics mods**: recommended mods of other authors; the window leads to their pages and adds the downloaded file by itself.
 - **Other mods**: the folder of a graphics mod or its DLL. The window checks whether both mods change the same files with the current choice.
 - **Settings**: Mod Engine 2, shortcut, update check, Seamless Co-op, the game with a log.
 
@@ -58,6 +59,24 @@ An update changes only the files in the mod folder — it does not touch the gam
 
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
+
+## New in 0.7.2
+
+Test version (pre-release).
+
+**Fair hits of the bosses**
+- **Taurus Demon:** the axe blow has a short shock wave, at the same moment as the dust, with a smaller reach. The axe lying on the ground does not hurt.
+- **Asylum Demon:** after a jump the wave hurts at the moment of the landing, not after it. One well-timed roll is enough.
+- **Gaping Dragon:** the feet he stands on do not hurt. Turning, stepping and charging hurt as before.
+- **Ornstein and Smough:** the big Ornstein no longer hurts with a spear that has already stopped. A bug of the original game is fixed: when one of them died during an attack of the other, an unseen hit stayed in the room after the cutscene.
+
+**Graphics**
+- **Page "Graphics mods" in the mod window:** three recommended mods of other authors with links. You download a mod from Nexus Mods; the window finds the file in Downloads, unpacks it and adds it. The mods themselves are not part of this package.
+- **Softer light in Izalith** (Demon Ruins and Lost Izalith), an option of its own: rocks are no longer black and the lava no longer floods the picture.
+
+### Possible bugs in 0.7.2
+- **Graphics mods:** not tested in the game together with this mod yet. If the game stops starting, turn off the one you added last.
+- **Taurus Demon:** the reach of the wave is a first guess.
 
 ## New in 0.7.1
 

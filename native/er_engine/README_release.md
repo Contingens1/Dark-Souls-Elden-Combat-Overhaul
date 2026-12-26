@@ -39,6 +39,7 @@ Jeśli przeniesiesz folder Mod Engine 2 w inne miejsce, uruchom `Setup.bat` jesz
 - **Wszystkie opcje osobno** (rozwijana lista pod presetami): każdą funkcję ruchu, każdego przerobionego bossa i każdego nowego przeciwnika włączysz lub wyłączysz osobno. Okno pokazuje wtedy „Własny wybór”, a **Wróć do ...** przywraca preset.
 - Animacje chodu, biegu i przewrotu są w jednym wspólnym pliku postaci, więc działają zawsze.
 - Wyłączony boss nie cofa zapisu gry: pokonany zostaje pokonany, a zdobyte przedmioty zostają.
+- **Mody graficzne**: polecane mody innych autorów; okno prowadzi do ich stron i samo dodaje pobrany plik.
 - **Inne mody**: folder moda graficznego albo jego DLL. Okno sprawdza, czy oba mody zmieniają te same pliki przy obecnym wyborze.
 - **Ustawienia**: Mod Engine 2, skrót, sprawdzanie aktualizacji, Seamless Co-op, gra z logiem.
 
@@ -58,6 +59,24 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
+
+## Nowe w 0.7.2
+
+Wersja testowa (pre-release).
+
+**Uczciwe trafienia bossów**
+- **Taurus Demon:** uderzenie topora ma krótką falę, w tej samej chwili co kurz, i mniejszy zasięg. Leżący topór nie rani.
+- **Asylum Demon:** po skoku fala rani w chwili lądowania, a nie po nim. Wystarcza jeden dobrze zrobiony przewrót.
+- **Gaping Dragon:** nie rani stopami, na których stoi. Przy obrocie, kroku i szarży rani jak dotąd.
+- **Ornstein i Smough:** wielki Ornstein nie rani włócznią, która już się zatrzymała. Naprawiony błąd oryginalnej gry: gdy jeden ginął w chwili ataku drugiego, po przerywniku w sali zostawał niewidoczny cios.
+
+**Grafika**
+- **Strona „Mody graficzne” w oknie moda:** trzy polecane mody innych autorów z linkami. Pobierasz mod z Nexus Mods, a okno samo znajduje plik w Pobranych, rozpakowuje go i dodaje. Same mody nie są częścią tej paczki.
+- **Łagodniejsze światło w Izalith** (Demon Ruins i Lost Izalith), osobna opcja: skały nie są już czarne, a lawa nie zalewa obrazu.
+
+### Możliwe błędy w 0.7.2
+- **Mody graficzne:** nie były jeszcze sprawdzone w grze razem z tym modem. Jeśli gra przestanie się uruchamiać, wyłącz ostatnio dodany.
+- **Taurus Demon:** zasięg fali jest dobrany na próbę.
 
 ## Nowe w 0.7.1
 
