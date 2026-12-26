@@ -50,7 +50,7 @@ OPTIONS = {
     "asylum": (r"chr/c2232\.|sfx/frpg_sfxbnd_m18_01", {}),
     "stray": (r"chr/c2230\.", {"bullet.param": {22300, 22301, 22305, 22306}}),
     "ornstein_smough": (r"$^", {}),
-    "taurus": (r"chr/c2250\.", {}),
+    "taurus": (r"chr/c2250\.", {"atkparam_npc.param": {225001, 225003, 225005, 225009, 225013, 225015, 225017, 225026}}),
     "pinwheel": (r"script/m13_00", {"npcparam.param": {332000}}),
     "waves": (r"chr/(c2360|c5220|c5250|c5271|c5290|c5390)\.", {"bullet.param": {23600, 32321, 32330, 52201, 52711, 52805, 52806, 52908, 53900}}),
     "kaiden": (r"chr/c4050\.", {}),
