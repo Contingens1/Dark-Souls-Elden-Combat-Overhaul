@@ -72,7 +72,7 @@ Wersja testowa (pre-release). Dużo zmian u bossów; sprawdzone przez autora w k
 - **Mod w folderze z polskimi literami:** gdy ścieżka moda zawierała litery, których nie zna systemowe kodowanie Windows (np. `C:\Users\Łukasz` na angielskim Windowsie), gra uruchamiała się bez moda i bez komunikatu. Teraz mod działa. Po aktualizacji uruchom raz `Setup.bat`.
 
 ### Możliwe błędy w 0.6.0
-- **Demon Prince:** siła ciosów jest dobrana z grubsza. Dwa meteory tuż po sobie mogą trafić mimo jednego przewrotu.
+- **Demon Prince:** siła ciosów jest dobrana z grubsza. Dwa meteory tuż po sobie mogą trafić mimo jednego przewrotu. Seria komet w drugiej fazie sprawdzona tylko w kilku walkach.
 - **Kaiden w Undead Burg:** nowe miejsce i nowa siła, sprawdzone tylko krótko. Jeśli pokonałeś go w Kiln, w Undead Burg stoi znowu.
 - **Capra Demon:** wygląd nowej areny i zachowanie psów na schodach.
 - **Fale:** czy obraz zgadza się z obrażeniami, zwłaszcza tuż przy bossie. Kryształy Seatha po fali stoją jeszcze kilka sekund i ranią, jak w grze.

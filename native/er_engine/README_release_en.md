@@ -72,7 +72,7 @@ Test version (pre-release). Many boss changes; the author checked them in short 
 - **The mod in a folder with special letters:** when the path of the mod had letters outside the Windows code page (e.g. `C:\Users\Łukasz` on an English Windows), the game started without the mod and without a message. Now the mod works. Run `Setup.bat` once after the update.
 
 ### Possible bugs in 0.6.0
-- **Demon Prince:** the strength of his attacks is only a rough choice. Two meteors right after each other may hit in spite of one roll.
+- **Demon Prince:** the strength of his attacks is only a rough choice. Two meteors right after each other may hit in spite of one roll. The series of comets in the second phase was checked in only a few fights.
 - **Kaiden in Undead Burg:** a new place and a new strength, checked only briefly. If you defeated him in the Kiln, he stands in Undead Burg again.
 - **Capra Demon:** the look of the new arena and how the dogs behave on the stairs.
 - **Waves:** does the picture match the damage, above all right next to the boss? Seath's crystals stand for a few more seconds after the wave and hurt, as in the game.
