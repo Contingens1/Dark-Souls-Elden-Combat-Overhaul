@@ -70,10 +70,14 @@ Wersja testowa (pre-release).
 - **Po aktualizacji ustawienia zostają.** Kto miał wariant Easy, ma preset Easy, a wyłączone ognisko zostaje wyłączone.
 - Pliki bossów leżą teraz w osobnych folderach w `files\bosses`, po jednym na opcję.
 
+**Nowa broń**
+- **Axe of Godfrey** (po polsku „Topór Godfreya”) — wielki topór z Elden Ringa, nagroda za Gwynfrey w Anor Londo, jeden na postać. Jeśli Gwynfrey już u Ciebie nie żyje, topór przyjdzie po wejściu do Anor Londo. Wymaga 42 siły (28 oburącz) i 14 zręczności, waży 20, ulepsza się go Twinkling Titanite do +5. Ma ruchy zwykłych wielkich toporów, także z biegu, z przewrotu i z wyskoku. Żywic i czarów na broń nie da się na niego nałożyć.
+
 **Naprawione**
 - Skrót na pulpicie nie powstawał, gdy ścieżka moda zawierała litery, których nie zna systemowe kodowanie Windows.
 
 ### Możliwe błędy w 0.7.0
+- **Axe of Godfrey:** siła dobrana z porównania z toporami z gry, sprawdzona na nieruchomych wrogach, nie w zwykłej walce. Silny atak z wyskoku z ok. 5 m potrafi nie dosięgnąć. Topór zostaje w zapisie: w grze bez moda albo ze starszą wersją jego miejsce jest puste, a postać bije pięściami; po powrocie do tej wersji topór wraca.
 - **Własny wybór:** sprawdzone jest, że gra dostaje właściwe pliki, ale nie każda walka przy każdej mieszance. Jeśli coś jest nie tak, napisz, które opcje były włączone (są w `bin\er_engine.ini`, sekcje `[Launcher]` i `[Content]`).
 - **Linux:** sprawdzone tylko na próbnej instalacji Steam, bez uruchomienia gry.
 

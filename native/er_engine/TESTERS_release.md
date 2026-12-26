@@ -9,6 +9,7 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 - **Presety:** Easy i Oryginalni bossowie: bossowie walczą jak w grze. Tylko ruch: także stamina i upadki jak w grze.
 - **Własny wybór:** wyłącz jednego bossa, zagraj i sprawdź, czy walczy jak w oryginale, a reszta moda działa.
 - **Aktualizacja** ze starszej wersji: czy zostały Twoje ustawienia i czy gra rusza.
+- **Axe of Godfrey** (nagroda za Gwynfrey, Anor Londo): czy przychodzi raz; siła na tle innych wielkich toporów; czy trafia wtedy, gdy głowica dotyka wroga; wygląd w ręce i na plecach.
 
 ## Nowe w 0.6.0
 - **Fale** (Quelaag, Stray Demon, Four Kings, Smough, duży Ornstein, Nito, Seath): przewrót w stronę bossa, gdy fala dochodzi, ma ją omijać, a od bossa nie. Czy okienko jest za krótkie, dobre czy za długie?

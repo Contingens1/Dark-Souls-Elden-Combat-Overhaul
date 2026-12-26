@@ -70,10 +70,14 @@ Test version (pre-release).
 - **Your settings stay after the update.** The variant Easy becomes the preset Easy, and a bonfire that was switched off stays off.
 - The files of the bosses are now in separate folders in `files\bosses`, one per option.
 
+**A new weapon**
+- **Axe of Godfrey** — a great axe from Elden Ring, the reward for Gwynfrey in Anor Londo, one per character. If Gwynfrey is already dead in your save, the axe comes when you enter Anor Londo. Needs 42 strength (28 with two hands) and 14 dexterity, weighs 20, upgraded with Twinkling Titanite up to +5. It has the moves of the normal great axes, also from a run, a roll and a jump. Resins and weapon spells cannot be used on it.
+
 **Fixed**
 - The desktop shortcut was not created when the path of the mod had letters outside the Windows code page.
 
 ### Possible bugs in 0.7.0
+- **Axe of Godfrey:** its strength comes from a comparison with the axes of the game and was checked on enemies standing still, not in a normal fight. The strong jump attack may fall short from about 5 m. The axe stays in the save: without the mod or with an older version its place is empty and the character fights with fists; back in this version the axe is there again.
 - **Your own choice:** it is checked that the game gets the right files, but not every fight with every mix. If something is wrong, tell us which options were on (they are in `bin\er_engine.ini`, sections `[Launcher]` and `[Content]`).
 - **Linux:** checked only on a mock Steam installation, without starting the game.
 

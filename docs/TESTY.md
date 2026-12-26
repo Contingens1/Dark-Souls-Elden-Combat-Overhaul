@@ -1,6 +1,6 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-25. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-26, po wydaniu 0.6.0. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
@@ -18,6 +18,8 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 42 | **Devonia: mgła nad ogniskiem** | 5 min | teraz |
 | 43 | **Ognisko przed Bed of Chaos** | 3 min | teraz |
 | 44 | **Szybszy Pinwheel** (propozycja, nie wchodzi do 0.6) | 10 min | gdy będzie czas |
+| 45 | **Axe of Godfrey jako Twoja broń** | 15 min | teraz |
+| 46 | **Nowy launcher z presetami** | 10 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
 | 22 | **Demon Prince: druga faza i efekty (laser i meteory)** | 20 min | teraz |
 | 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
@@ -39,12 +41,13 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 **Fale (sekcja z falami):** wybrane 25.12. Quelaag, Stray Demon i Four Kings mają falę z żarem, Smough i wielki Ornstein spokojniejszą falę piorunów. Na stronie to wersja „Nowa fala”. Oceniasz ją w grze, test 33.
 
 ### Wszystkie próby za jednym razem (ok. 100 min)
-**Uruchom:** `GRACZ\uruchom\wszystko_proba.bat`. To zwykła gra ze wszystkimi próbami naraz; `normal.bat` i wydanie bez zmian. `M` = teleport do ogniska.
+**Uruchom:** `GRACZ\uruchom\kaiden_proba.bat`. To zwykła gra z zawartością wydanej wersji 0.6.0 i panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
+Wersja 0.6.0 jest już na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
 Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są niżej, pod numerem testu.
 
 | Gdzie (`M`) | Co sprawdzić | Test |
 |---|---|---|
-| Firelink Altar, Kaiden | namierz go, biegnij w bok i skocz; potem Whip albo Notched Whip: lekki i silny atak z wyskoku; przy okazji jego zbroja i futro | 36, 34, 35 |
+| Undead Burg, w dół na plac z psami | Kaiden w nowym miejscu; namierz go, biegnij w bok i skocz; potem Whip albo Notched Whip: lekki i silny atak z wyskoku; przy okazji jego zbroja i futro | 41, 36, 34, 35 |
 | Undead Parish | drugie ognisko przy schodach; most: wygląd Dragonslayer Armour i jego przerywnik | 32, 35 |
 | Undead Burg, arena Capra Demona | nowa, szersza arena, schody i kamera; jego ruchy i kombinacje | 40, 37 |
 | Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą | 38 |
@@ -52,7 +55,8 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 | Quelaag's Domain | wybuch Quelaag jako fala ognia | 33 |
 | Demon Ruins: Bonfire 1 | Ceaseless Discharge: ramię po uderzeniu już nie rani | 33 |
 | Demon Ruins: Bonfire 1, za Ceaseless Discharge (najpierw go pokonaj) | Demon Prince: raz wersja z laserem, raz z meteorami; drugi wygląd lasera w `wszystko_proba_laser_D.bat` | 22 |
-| Sen's Fortress, dach | wygląd Devonii | 35 |
+| Sen's Fortress, dach | wygląd Devonii i mgła w wyrwie nad ogniskiem | 35, 42 |
+| Lost Izalith: Bonfire 2 | nowe ognisko w małej wieży przed Bed of Chaos | 43 |
 | Anor Londo: Interior | Ornstein i Smough, druga faza (najważniejsze z testu 33); potem wygląd Godfreya | 33, 35 |
 | Tomb of the Giants: Nito | krzyk Nito jako fala | 33 |
 | Crystal Cave: Seath | kryształy Seatha jako fala | 33 |
@@ -122,8 +126,28 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 
 ### 44. Szybszy Pinwheel (propozycja)
 - **Uruchom:** `GRACZ\uruchom\pinwheel_proba.bat`. `M`, Catacombs, na sam dół.
-- **Co się zmieniło:** animacje ataków szybsze o 35%, kopie strzelają dużo częściej, więcej życia (ok. 12 ciosów zamiast 7). Sam boss w krótkiej próbie nie atakował częściej niż dotąd. Animacje te same.
+- **Co się zmieniło:** ataki szybsze o 35%, krótsze przerwy, rzadziej ucieka po ataku, więcej życia (ok. 12 ciosów zamiast 7). W próbie boss atakował ok. dwa razy częściej, kopie bez większej różnicy. Animacje te same.
 - **Oddajesz:** „wchodzi do gry”, „popraw: co” albo „nie”.
+
+### 45. Axe of Godfrey: topór dla gracza (próba, do decyzji)
+- **Uruchom:** `GRACZ\uruchom\topor_proba_wyglad.bat` i naciśnij `1`. Topór i 20 Twinkling Titanite przychodzą same kilka sekund po wczytaniu, w dowolnym miejscu. Dusze: `F3`. Oburącz (`F`) wystarczy 28 siły, w jednej ręce 42 siły, do tego 14 zręczności.
+- **Co to jest:** topór z Elden Ring z oryginalnego modelu, jedno ostrze całe, drugie odłamane. Jest na liście tuż za Dragon King Greataxe, po polsku nazywa się „Topór Godfreya”. Walczy jak zwykły wielki topór.
+- **Sprawdź:**
+  1. Wygląd: w ręce, na ramieniu i w biegu, w jasnym i w ciemnym miejscu. Do porównania ten sam plik i `2` (dwa całe ostrza, jak u bossa), `3` (o 10 % mniejszy), `4` (o 10 % większy).
+  2. Walka: kilku zwykłych wrogów i jeden boss, R1, R2, atak z biegu, z przewrotu, z wyskoku. Czy trafia wtedy, gdy głowica dotyka wroga?
+  3. Siła: ulepsz go do +5 przy ognisku i porównaj z Black Knight Greataxe +5. Za słaby, dobry czy za mocny?
+  4. Nagroda (osobno): `GRACZ\uruchom\topor_proba.bat`, `M`, Anor Londo: Interior, pokonaj Godfreya. Topór ma przyjść raz, zaraz po walce. Na zapisie, na którym Godfrey już nie żyje, przyjdzie po wejściu do Anor Londo.
+- **Oddajesz:**
+  1. „wchodzi do gry”, „popraw: co” albo „nie”.
+  2. Wygląd: 1, 2, 3 czy 4 (bez odpowiedzi zostaje 1).
+  3. Siła: za słaby / dobra / za mocny (bez odpowiedzi zostaje obecna).
+  4. Nazwa: boss nazywa się w grze „Gwynfrey”. Topór ma być „Axe of Godfrey” (jak teraz) czy „Axe of Gwynfrey”?
+- **Uwaga:** po próbie zapis z toporem można wczytać w zwykłej grze. Topór jest wtedy pustym miejscem bez nazwy, postać bije pięściami, a po powrocie do próby topór wraca. Zapis przeżywa, ale najlepiej użyj zapisu testowego.
+
+### 46. Nowy launcher z presetami (próba, do decyzji)
+- **Uruchom:** `GRACZ\uruchom\launcher_proba.bat`. To osobna paczka, zwykłej instalacji nie rusza. Trzy wyglądy obok siebie: `GRACZ\launcher_podglad\index.html`.
+- **Sprawdź:** wybierz Easy i zagraj chwilę. Potem Normal, w opcjach wyłącz Capra Demona, zapisz, zagraj: ma być taki jak w oryginale.
+- **Oddajesz:** czy okno jest czytelne; który wygląd (A, B czy C); czy cztery presety wystarczą; czy skrót na pulpicie ma otwierać okno (teraz) czy od razu grę; czego brakuje.
 
 ### 38. Gaping Dragon: spójne ruchy
 - **Uruchom:** to samo, `M`, Depths.
@@ -155,7 +179,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 - **Oddajesz:** czy nowe materiały wrogów wchodzą do głównej gry; `0`, `A` czy `B`; czy coś razi.
 
 ### 22. Demon Prince: druga faza i efekty
-- **Uruchom:** `GRACZ\uruchom\wszystko_proba.bat` (albo sam Demon Prince: `demon_prince_noc.bat`). `M`, Demon Ruins: Bonfire 1. Lawa musi być wyschnięta, czyli Ceaseless Discharge pokonany. Pierwszą fazę skróci zabijanie jednym ciosem (klawisz **4**, potem wyłącz tym samym).
+- **Uruchom:** `GRACZ\uruchom\kaiden_proba.bat` albo `wszystko_proba.bat` (sam Demon Prince: `demon_prince_noc.bat`). `M`, Demon Ruins: Bonfire 1. Lawa musi być wyschnięta, czyli Ceaseless Discharge pokonany. Pierwszą fazę skróci zabijanie jednym ciosem (klawisz **4**, potem wyłącz tym samym).
 - **Laser:** zabij najpierw czarnego Demon in Pain, potem Demon from Below. **Meteory:** odwrotnie. Walka wraca po każdym wczytaniu gry.
 - **Przemiana (ok. 22 s):** potem pełny pasek i od razu atak (odskok w tył z ogniem).
 - **Oceń walkę:** czy da się uniknąć każdego ataku jednym przewrotem i czy obrażenia nie są za duże?
@@ -165,7 +189,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 - **Laser** sięga zwykle do ok. 20 m (tak jak w DS3), więc żeby go sprawdzić, podbiegnij po odskoku.
 - **Koniec:** napis zwycięstwa, 40 000 dusz, znika mgła. Zgiń też raz w drugiej fazie: mają wrócić dwa demony z pełnymi paskami.
 - **Oddajesz:** który laser zostaje; czy fiolet jest już dobry, czy ma być bielszy; co działa, a co nie, osobno dla lasera i meteorów; które efekty wyglądają źle.
-- **Do decyzji:** ogniste kule, które wylatują demonowi przy łapach, są teraz tylko ozdobą: lecą pionowo w górę i nikogo nie trafiają. Mogę je skierować w gracza, ale walka będzie trudniejsza. Zostawić czy naprawić?
+- **Kule przy łapach strzelają teraz w gracza:** 6 salw po 4 komety, prosto w Ciebie. Sam bieg nie wystarcza, przewrót omija je łatwo. Jedna salwa zabiera ok. 130 punktów życia. Oceń, czy nie jest za łatwo albo za trudno.
 
 ### 14. Firesage: krótkie potwierdzenie w paczce wydania
 Walka, cutscenka, bruzdy i AI zaakceptowane (19.12). Zostaje tylko sprawdzenie w paczce wydania, nie w wersji testowej.
