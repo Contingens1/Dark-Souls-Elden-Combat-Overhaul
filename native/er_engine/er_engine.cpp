@@ -208,12 +208,41 @@ static DWORD g_t0 = 0;
 constexpr int kJumpFlag = 0xAE;
 constexpr int kAnyRequest = 0x1C4;
 
+// Jump key on the keyboard = the row "Jump" of the game's own control settings (player 2026-12-26; before: always J). The game
+// uses that key only to jump out of a sprint. Its key table: [exe+0x1CB5420] -> +8 -> slot 0 (keyboard / mouse) -> +0x30,
+// 8 bytes per action (key code, modifier); 0x13 = sprint / roll, 0x14 = jump. The game itself compares the two entries
+// (0x398D5B, 0x398E8B: a jump key of its own or the shared one) and asks for the key with vtable +0x18 (0xC96120). By
+// default both are Space: one press would roll and jump, so the jump stays on J until the player gives them two keys.
+static bool GameJumpKey(bool* down) {
+    constexpr int kActRoll = 0x13, kActJump = 0x14;
+    __try {
+        auto base = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr));
+        BYTE* mgr = *reinterpret_cast<BYTE**>(base + 0x1CB5420);
+        if (!mgr || *reinterpret_cast<BYTE**>(mgr) != base + 0x12D2FD0) return false;
+        auto keys = *reinterpret_cast<const unsigned long long* const*>(*reinterpret_cast<BYTE**>(mgr + 8) + 0x30);
+        if (keys[kActRoll] == keys[kActJump]) return false;
+        using KeyFn = unsigned long long(__fastcall*)(void*, int);
+        *down = ((*reinterpret_cast<KeyFn**>(mgr))[0x18 / 8](mgr, kActJump) & 0xFF) != 0;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 static bool JumpButtonDown() {
     if (GetForegroundWindow() == nullptr) return false;
     DWORD pid = 0;
     GetWindowThreadProcessId(GetForegroundWindow(), &pid);
     if (pid != GetCurrentProcessId()) return false;  // tylko gdy gra ma fokus
-    if (GetAsyncKeyState('J') & 0x8000) return true;
+    bool down = false;
+    static int own = -1;
+    const bool ownKey = GameJumpKey(&down);
+    if (own != (ownKey ? 1 : 0)) {
+        own = ownKey ? 1 : 0;
+        Log("[%7lu ms] jump key: %s", GetTickCount() - g_t0,
+            own ? "the one of the game's settings" : "J (the game has jump and roll on the same key)");
+    }
+    if (ownKey ? down : (GetAsyncKeyState('J') & 0x8000) != 0) return true;
     // Pad czytamy przez xinput1_3 zaladowany juz przez gre - bez drugiej wersji XInput w procesie
     // (z dolinkowanym xinput1_4 pad przestawal dzialac w grze).
     using GetStateFn = DWORD(WINAPI*)(DWORD, XINPUT_STATE*);

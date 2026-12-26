@@ -36,7 +36,8 @@ Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy ni
 1. Pobierzcie 0.7.2 z GitHuba i rozpakujcie do nowego folderu. Uruchomcie `Setup.bat`, wybierzcie **Normal**, nic nie zmieniajcie, „Zapisz”.
 2. Pobierzcie Seamless Co-op (<https://www.nexusmods.com/darksoulsremastered/mods/899>), oboje tę samą wersję, i rozpakujcie do osobnego folderu. W `SeamlessCoop\ds1sc_settings.ini` to samo hasło, `allow_invaders = 0`, `serverless_features = 0`.
 3. **Uruchamiajcie oboje** `Launch_SeamlessCoop_with_logs.bat` z folderu moda (to samo co „Uruchom co-op”, tylko z zapisem błędów). Za pierwszym razem poda się ścieżkę do folderu SC.
-4. Na pierwszą sesję bez modów graficznych. Dołóżcie je później na stronie „Mody graficzne” w oknie moda, najlepiej po jednym.
+4. **Skok:** na padzie L3. Na klawiaturze klawisz „Skok” z ustawień gry (spacja), o ile przewrót ma tam inny klawisz. Kto ma przewrót pod spacją (tak jest domyślnie), skacze `J` albo przestawia przewrót: System → Ustawienia sterowania.
+5. Na pierwszą sesję bez modów graficznych. Dołóżcie je później na stronie „Mody graficzne” w oknie moda, najlepiej po jednym.
 
 **Gdy coś jest nie tak:** od razu `F8`, zapiszcie miejsce i godzinę. Potem skopiujcie `bin\er_engine.log` od obu osób, zanim ktoś uruchomi grę ponownie.
 
