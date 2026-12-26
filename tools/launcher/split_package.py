@@ -176,7 +176,7 @@ def check_own_scripts(sf, pkg: Path, game: Path, mods: dict) -> None:
             rel = f.relative_to(bosses / name)
             ours, game_e = entries(sf, f), entries(sf, game / rel)
             changed = [k for k in game_e if ours.get(k) != game_e[k] and not k.endswith(SCRIPT_TABLES)]
-            own = [ntpath.basename(p).split(".")[0][1:] for p in m.get("files", []) if p.startswith("chr/c")]
+            own = [ntpath.basename(p).split(".")[0][1:] for p in m.get("files", []) if p.startswith("chr/c")] + m.get("scripts", [])   # "scripts": AI ids of a boss whose chr file the option does not change
             stray = [k for k in changed if not any(k.startswith(c) for c in own)]
             if stray:
                 fail(f"{rel}: option {name} changes scripts of the game that belong to nobody: {stray}")

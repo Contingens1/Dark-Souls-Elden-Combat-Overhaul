@@ -13,7 +13,7 @@
     "stray":        {"files": ["chr/c2230.*"], "params": {"bullet.param": "22300-22306"}},
     "ornstein_smough": {"optional": true},
     "taurus": {"files": ["chr/c2250.*"]},
-    "pinwheel": {"files": ["script/m13_00_00_00.luabnd.dcx"], "note": "tools/pinwheel_tempo.py", "params": {"npcparam.param": "332000"}},
+    "pinwheel": {"files": ["script/m13_00_00_00.luabnd.dcx"], "scripts": ["332000", "332001"], "note": "tools/pinwheel_tempo.py", "params": {"npcparam.param": "332000"}},
     "waves":        {"optional": true, "files": ["chr/c2360.*", "chr/c5220.*", "chr/c5250.*", "chr/c5271.*", "chr/c5290.*", "chr/c5390.*"],
                      "params": {"bullet.param": "23600,32321,32330,52201,52711,52805-52806,52908,53900"}},
     "kaiden":       {"files": ["chr/c4050.*"]},
