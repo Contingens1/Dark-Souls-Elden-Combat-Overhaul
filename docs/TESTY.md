@@ -18,7 +18,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 42 | **Devonia: mgła nad ogniskiem** | 5 min | teraz |
 | 43 | **Ognisko przed Bed of Chaos** | 3 min | teraz |
 | 44 | **Trudniejszy Pinwheel** | 10 min | teraz |
-| 48 | **Taurus Demon, Asylum Demon, Gaping Dragon, wielki Ornstein: uczciwe trafienia** | 15 min | teraz |
+| 48 | **Taurus Demon, Asylum Demon, Gaping Dragon, Ornstein i Smough: uczciwe trafienia** | 20 min | teraz |
 | 45 | **Axe of Gwynfrey jako Twoja broń** | 15 min | teraz |
 | 46 | **Nowy launcher z presetami** | 10 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
@@ -143,10 +143,10 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 - **Oddajesz:** rozmiar 1, 2 czy 3 (bez odpowiedzi zostaje 1); siła: za słaby / dobra / za mocny; inne uwagi.
 - **Uwaga:** po próbie zapis z toporem można wczytać w zwykłej grze. Topór jest wtedy pustym miejscem bez nazwy, postać bije pięściami, a po powrocie do próby topór wraca.
 
-### 48. Taurus Demon, Asylum Demon, Gaping Dragon, wielki Ornstein: uczciwe trafienia
+### 48. Taurus Demon, Asylum Demon, Gaping Dragon, Ornstein i Smough: uczciwe trafienia
 - **Uruchom:** `GRACZ\uruchom\wersja_07_test.bat` (ta próba jest już w nim, w wydanej 0.7.1 jeszcze nie). `M` = teleport do ogniska, `9` = pokonani bossowie wracają.
-- **Co się zmieniło:** Taurus Demon: uderzenie topora znowu ma falę, ale krótką (0,1 s, razem z pyłem) i mniejszą (1,5 m zamiast 2 m). Asylum Demon: fala po skoku rani w chwili lądowania, a nie po nim, i przy skoku w miejscu widać teraz kurz spod stóp. Gaping Dragon: stopa nie rani, gdy stoi na ziemi; przy obrocie i kroku rani jak dawniej. Wielki Ornstein: włócznia wbita w ziemię po skoku nie rani już, gdy się zatrzyma.
-- **Sprawdź:** stój przy nogach Gaping Dragona, gdy atakuje paszczą i nie rusza stopami. Przy skoku Asylum Demona i przy ciosie Taurus Demona zrób jeden przewrót tuż przed uderzeniem i zostań obok: nie powinno nic trafić. Potem stań tuż obok miejsca uderzenia topora: powinna Cię lekko trafić fala. U Ornsteina (gdy Smough zginie pierwszy) podejdź do włóczni zaraz po lądowaniu.
+- **Co się zmieniło:** Taurus Demon: uderzenie topora znowu ma falę, ale krótką (0,1 s, razem z pyłem) i mniejszą (1,5 m zamiast 2 m). Asylum Demon: fala po skoku rani w chwili lądowania, a nie po nim, i przy skoku w miejscu widać teraz kurz spod stóp. Gaping Dragon: stopa nie rani, gdy stoi na ziemi; przy obrocie i kroku rani jak dawniej. Wielki Ornstein: włócznia wbita w ziemię po skoku nie rani już, gdy się zatrzyma. Ornstein i Smough: gdy jeden ginie w chwili, gdy drugi atakuje, po przerywniku w sali nie zostaje już niewidoczny cios (błąd oryginalnej gry).
+- **Sprawdź:** stój przy nogach Gaping Dragona, gdy atakuje paszczą i nie rusza stopami. Przy skoku Asylum Demona i przy ciosie Taurus Demona zrób jeden przewrót tuż przed uderzeniem i zostań obok: nie powinno nic trafić. Potem stań tuż obok miejsca uderzenia topora: powinna Cię lekko trafić fala. U Ornsteina (gdy Smough zginie pierwszy) podejdź do włóczni zaraz po lądowaniu. Ornstein i Smough: spróbuj dobić jednego, gdy drugi właśnie atakuje, a po przerywniku przejdź przez miejsce, gdzie był ten atak. Przerywnik i druga faza mają działać jak zawsze.
 - **Oddajesz:** czy coś jeszcze trafia, chociaż nic Cię nie dotknęło, i czy któryś z nich nie zrobił się za łatwy.
 
 ### 46. Nowy launcher z presetami (jest już w 0.7.0, do oceny)

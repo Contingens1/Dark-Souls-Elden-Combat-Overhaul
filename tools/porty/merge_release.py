@@ -84,6 +84,7 @@ def main():
     for k, f in src.items():
         d = OUT / k; d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d)
     axed = axe(pool, src)
+    e = OUT / EV.format("m15_01_00_00"); t = TMP / "os_event.emevd.dcx"; run(HERE.parent / "fix_cutscene_hit.py", e, t); shutil.copy2(t, e)   # Ornstein and Smough: no hit stays after the cutscene
     # optional bonfire before Bed of Chaos, for both presets (with the bosses' map and with the game's own map)
     bon("bosses", OUT / MSB.format(m), OUT / EV.format(m)).result()   # needs the merged map
     lines = [f"{hashlib.sha256((OUT / k).read_bytes()).hexdigest()[:16]}\t{k}\t{f.relative_to(R).as_posix()}{' + tools/axe_godfrey' if k in axed else ''}" for k, f in sorted(src.items())]

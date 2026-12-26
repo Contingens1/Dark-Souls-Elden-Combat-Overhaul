@@ -54,7 +54,7 @@ OPTIONS = {
     "pinwheel": (r"script/m13_00", {"npcparam.param": {332000}}),
     "waves": (r"chr/(c2360|c5220|c5250|c5271|c5290|c5390)\.", {"bullet.param": {23600, 32321, 32330, 52201, 52711, 52805, 52806, 52908, 53900}}),
     "kaiden": (r"chr/c4050\.", {}),
-    "gwynfrey": (r"c4720\.|(event|mapstudio)/m15_01", {}),
+    "gwynfrey": (r"c4720\.|mapstudio/m15_01", {}),
     "devonia": (r"c5800\.|m15_00_00_00|obj/o5402", {}),
     "ordovis": (r"c5810\.|m12_00_00_0", {}),
     "dragonslayer": (r"c3160\.|remo/scn100198", {}),
@@ -76,6 +76,7 @@ MAPS = {
     "map/mapstudio/m14_01_00_00.msb": {"firesage": r"c3910|c2231|o4360_001[234]|o4362_0013|o4611_10|o4840_30", "demon_prince": r"c5020|c2240_0000|c2250_000[3-9]|h108[89]B1", "bonfire_izalith": r"1411965|o0200_0007|c1000_0007"},
     "event/m10_01_00_00.emevd.dcx": {"dragonslayer": r"^110107(80|91)$|^11010880$|start.*\b11010(880|896|900)\b", "capra": r"\b11015597\b",
                                      "capra_arena": r"^11015372$", "kaiden": r"start.*\b405000\b"},
+    "event/m15_01_00_00.emevd.dcx": {"ornstein_smough": r"^11515396$", "gwynfrey": r"\b11510880\b"},
     "event/m14_01_00_00.emevd.dcx": {"firesage": r"^11415342$", "demon_prince": r"\b1141088\d\b|^11410800$|start.*\b141045\d\b",
                                      "bonfire_izalith": r"start.*\b1411965\b"},
 }

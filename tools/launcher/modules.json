@@ -17,7 +17,7 @@
     "waves":        {"optional": true, "files": ["chr/c2360.*", "chr/c5220.*", "chr/c5250.*", "chr/c5271.*", "chr/c5290.*", "chr/c5390.*"],
                      "params": {"bullet.param": "23600,32321,32330,52201,52711,52805-52806,52908,53900"}},
     "kaiden":       {"files": ["chr/c4050.*"]},
-    "gwynfrey":     {"files": ["chr/c4720.*", "sound/frpg_c4720.*", "map/MapStudio/m15_01_00_00.msb", "event/m15_01_00_00.emevd.dcx"]},
+    "gwynfrey":     {"files": ["chr/c4720.*", "sound/frpg_c4720.*", "map/MapStudio/m15_01_00_00.msb"]},
     "devonia":      {"files": ["chr/c5800.*", "sound/frpg_c5800.*", "map/MapStudio/m15_00_00_00.msb",
                                "event/m15_00_00_00.emevd.dcx", "script/m15_00_00_00.luabnd.dcx", "obj/o5402.objbnd.dcx"]},
     "ordovis":      {"files": ["chr/c5810.*", "sound/frpg_c5810.*", "map/MapStudio/m12_00_00_01.msb",
@@ -37,6 +37,7 @@
     "script/m10_01_00_00.luabnd.dcx": {"capra": ["224000_battle.lua"], "dragonslayer": ["+316000_*"], "kaiden": ["+405000_*"]},
     "script/m14_01_00_00.luabnd.dcx": {"firesage": ["+3910?0_*"], "demon_prince": ["+50200?_*"]},
     "script/m15_01_00_00.luabnd.dcx": {"ornstein_smough": ["527100_battle.lua", "236001_battle.lua"], "gwynfrey": ["+472000_*"]},
+    "event/m15_01_00_00.emevd.dcx": {"ornstein_smough": {"events": [11515396]}, "gwynfrey": {"events": [11510880], "init": [11510880]}},
     "map/MapStudio/m18_00_00_00.msb": {"kaiden": ["c4050*", "c2790_0005"]},
     "map/MapStudio/m10_01_00_00.msb": {
       "dragonslayer": ["c3160*", "c2550_001[1-5]"],
