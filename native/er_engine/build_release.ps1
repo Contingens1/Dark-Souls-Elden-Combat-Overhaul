@@ -32,19 +32,33 @@
 # The module folders themselves hold no GameParam.
 # -DllSource builds the DLL from another er_engine.cpp (e.g. a clean worktree of main) when the working folder holds
 # uncommitted experiments; its folder must hold the headers it includes.
+# Since 0.7 the launcher switches every boss and enemy separately: after everything is put together as before, step 2b
+#   (tools\launcher\split_package.py, owners in tools\launcher\modules.json) moves the files of files\bosses into one folder per
+#   option and writes setup\layers.json. A new boss file without an owner in modules.json, or without an option in
+#   setup\options.json, stops the build.
+# -DevRoot = the main folder with dist\ and work\ when this script runs from a git worktree; -OutDir = where the package and
+# the ZIP go (default dist\release); -PrevZip = the release the update test starts from (default: the newest older ZIP in -OutDir).
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
     [string]$Version = '0.5.12',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
+    [string]$DevRoot = '',
+    [string]$OutDir = '',
+    [string]$PrevZip = '',
     [switch]$SkipInstallerTest
 )
 $ErrorActionPreference = 'Stop'
-$root = Split-Path (Split-Path $PSScriptRoot)
+$repoRoot = Split-Path (Split-Path $PSScriptRoot)   # this checkout: setup files and tools\launcher
+$root = if ($DevRoot) { (Resolve-Path -LiteralPath $DevRoot).ProviderPath } else { $repoRoot }
+if (-not $OutDir) { $OutDir = Join-Path $root 'dist\release' }
+New-Item -ItemType Directory -Force $OutDir | Out-Null
+$OutDir = (Resolve-Path -LiteralPath $OutDir).ProviderPath
+$sfDir = Join-Path $root 'work\scratch\sf\pub'
 $fileBase = 'ER-Inspired_DSR_Remake'
 $name = "${fileBase}_v$Version"
-$out = Join-Path $root "dist\release\$name"
+$out = Join-Path $OutDir $name
 $mh = 'C:\Users\nemos\workspace\toolsy\minhook'
 $dev = Join-Path $root 'dist\mods\c0000_er_engine'
 # Shared boss GameParam (main + Artorias + Gwyn rows). boss_rows.txt names the sources it was built from.
@@ -53,7 +67,7 @@ $devBossParam = Join-Path $root 'dist\mods\bossy_nightreign\files_bosses_param'
 # tools\porty\merge_release.py from the packs under dist\mods; which pack a file came from: files_release_sources.tsv next to it.
 $devPorts = Join-Path $root 'dist\mods\bossy_nightreign\files_release'
 $portFileCount = 102
-# Optional layers, switched in Setup (files\options\<name>\bosses for the preset Normal, ...\easy for Easy)
+# Map files with the optional bonfire before Bed of Chaos (merge_release.py)
 $devOptions = Join-Path $root 'dist\mods\bossy_nightreign\files_release_options'
 # Whips: weapon models with the draw-out clip of the jump attack (tools\whip_jump_clips.py), part of the movement module
 $devWhips = Join-Path $root 'dist\mods\bicze_proba\files\parts'
@@ -76,9 +90,12 @@ $bos = "$out\files\bosses"
 New-Item -ItemType Directory -Force "$out\bin", $mov, $bos, "$out\setup", "$out\obj" | Out-Null
 
 # 1. Release DLL (ER_DIAG=0).
-$vcvars = @('C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools', 'C:\Program Files\Microsoft Visual Studio\18\Insiders') |
-    ForEach-Object { "$_\VC\Auxiliary\Build\vcvars64.bat" } | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $vcvars) { throw 'vcvars64.bat not found (Visual Studio C++ tools).' }
+# The newest Visual Studio or Build Tools with the C++ compiler, wherever it is installed (vswhere comes with the installer).
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+$vsRoots = @(if (Test-Path -LiteralPath $vswhere) { & $vswhere -products * -prerelease -sort -property installationPath })
+$vcvars = $vsRoots | ForEach-Object { Join-Path $_ 'VC\Auxiliary\Build\vcvars64.bat' } | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $vcvars) { throw 'No Visual Studio / Build Tools with the C++ compiler found (vcvars64.bat).' }
+"Compiler: $vcvars"
 $cl = "cl /nologo /utf-8 /O2 /MT /W3 /EHsc /LD /DER_DIAG=0 /I`"$mh\include`" `"$DllSource`" `"$mh\src\buffer.c`" `"$mh\src\hook.c`" `"$mh\src\trampoline.c`" `"$mh\src\hde\hde64.c`" /Fo`"$out\obj\\`" /Fe`"$out\bin\er_engine.dll`" /link /DEF:`"$PSScriptRoot\dinput8.def`" user32.lib gdi32.lib"
 cmd /c "`"$vcvars`" >nul && $cl" | Select-String 'error' | ForEach-Object { throw "Compile error: $_" }
 Remove-Item -Recurse -Force "$out\obj"
@@ -105,8 +122,8 @@ $iniText = [IO.File]::ReadAllText("$out\bin\er_engine.ini")
 # Sections with the DLL defaults, added when the dev ini lacks them so that users see the switches.
 $iniSections = [ordered]@{
     'Fixes'  = "[Fixes]`r`n; 1 = locked on with the target behind: a held direction ends the turn on the spot (0 = the game: the turn starts`r`n; over and over and the character does not walk until the direction is released)`r`nLockTurnLoop=1"
-    'Bosses' = "[Bosses]`r`n; Artorias phase 2 (part of the boss module files\bosses, launcher preset Normal)`r`n; 2 = automatic: on when the game runs with the boss module, 1 = on, 0 = off (Artorias then dies at 0 HP, no phase 2)`r`nArtoriasPhase2=2`r`n; Gwyn phase 2 (in testing; boss module files\bosses)`r`n; 2 = automatic, 1 = on, 0 = off (Gwyn then dies at 0 HP; for the original Gwyn choose the preset Easy in Setup.bat)`r`nGwynPhase2=2`r`n; Faster attacks of Ornstein, Smough, Quelaag and other base-game bosses`r`n; 2 = automatic: faster when the game runs with the boss module, 1 = faster, 0 = the game's tempo`r`nBossTempo=2"
-    'Launcher' = "[Launcher]`r`n; Set by Setup.bat (read by Setup.bat and the updater; the DLL ignores it). Run Setup.bat after editing by hand.`r`n; Normal = Elden Ring movement + the reworked bosses, Easy = Elden Ring movement only, the original bosses`r`nPreset=Normal`r`n; 1 = an additional bonfire in Lost Izalith, in the small tower before Bed of Chaos, 0 = the game's bonfires only`r`nBedOfChaosBonfire=1`r`n; other mods loaded after this one (graphics mods etc.): Mod Engine 2 mod folders and DLLs, full paths separated by |`r`nExtraMods="
+    'Bosses' = "[Bosses]`r`n; Artorias phase 2 (option Artorias in Setup.bat)`r`n; 2 = automatic: on when the game runs with the files of this boss, 1 = on, 0 = off (Artorias then dies at 0 HP, no phase 2)`r`nArtoriasPhase2=2`r`n; Gwyn phase 2 (option Gwyn in Setup.bat)`r`n; 2 = automatic, 1 = on, 0 = off (Gwyn then dies at 0 HP; for the original Gwyn switch him off in Setup.bat)`r`nGwynPhase2=2`r`n; Faster attacks of Ornstein, Smough, Quelaag and other base-game bosses (option in Setup.bat)`r`n; 1 = faster, 0 = the game's tempo, 2 = automatic: Setup.bat writes 1 or 0 for the chosen preset`r`nBossTempo=2"
+    'Launcher' = "[Launcher]`r`n; Set by Setup.bat (read by Setup.bat and the updater; the DLL ignores it). Run Setup.bat after editing by hand.`r`n; Normal = the whole mod, Easy = Elden Ring movement with the original bosses and no new enemies, OriginalBosses = as Normal, but the`r`n; Dark Souls bosses as in the game, Movement = as Easy, but stamina and falls as in the game. Single options: [Content] and the sections above`r`nPreset=Normal`r`n; language of the window: auto (as Windows), pl, en`r`nLanguage=auto`r`n; desktop shortcut: window (opens Setup.bat), game (starts the game), none`r`nShortcut=window`r`n; other mods loaded after this one (graphics mods etc.): Mod Engine 2 mod folders and DLLs, full paths separated by |`r`nExtraMods="
     'Debug' = "[Debug]`r`n; Test panel (digit keys, Home = key menu; list in README), works only when the game is started with Launch_with_logs.bat`r`n; WARNING: its cheats and the arena reset (boss back) change your save. 1 = on, 0 = off`r`nPanel=0"
     'Update' = "[Update]`r`n; 1 = the launcher checks GitHub for a newer version of the mod before every start and asks before installing it`r`n; 0 = no check`r`nCheckForUpdates=1"
 }
@@ -156,9 +173,9 @@ foreach ($f in $portFiles) {
     New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
     Copy-Item "$devPorts\$f" $dst -Force
 }
-New-Item -ItemType Directory -Force "$out\files\options" | Out-Null
-Copy-Item "$devOptions\*" "$out\files\options\" -Recurse
-foreach ($v in 'bosses', 'easy') { if (-not (Test-Path "$out\files\options\bed_of_chaos_bonfire\$v\map\MapStudio\m14_01_00_00.msb")) { throw "Option bed_of_chaos_bonfire\$v is missing (merge_release.py)." } }
+# The bonfire before Bed of Chaos shares the map file of Firesage and Demon Prince: take the file with everything in it, step 2b
+# makes the mixes without the bonfire (or without the others).
+Copy-Item "$devOptions\bed_of_chaos_bonfire\bosses\*" "$bos\" -Recurse -Force
 & python -B "$root\tools\porty\apply_ring.py" menu --in $releaseMenu --out $releaseMenu
 if ($LASTEXITCODE -ne 0) { throw 'apply_ring.py menu failed.' }
 & python -B "$root\tools\porty\apply_ring.py" gameparam --in "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx" --out "$prm\cam_er\param\GameParam\GameParam.parambnd.dcx"
@@ -180,6 +197,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Strong jump attack clips and GameParam rows do
 if ($LASTEXITCODE -ne 0) { throw 'tools\make_original_variants.py failed.' }
 foreach ($v in 'estus', 'jump', 'estus_jump') { if (-not (Test-Path "$out\files\player\$v\chr\c0000.esd.dcx")) { throw "Variant files\player\$v is missing." } }
 "DLL source: $DllSource"
+
+# 2b. One folder per launcher option (see the header), and the choice of each in the ini (auto = as the preset says).
+& python -B "$repoRoot\tools\launcher\split_package.py" --pkg $out --sf-dir $sfDir
+if ($LASTEXITCODE -ne 0) { throw 'tools\launcher\split_package.py failed.' }
+$layers = [IO.File]::ReadAllText("$out\setup\layers.json") | ConvertFrom-Json
+$iniText = [IO.File]::ReadAllText("$out\bin\er_engine.ini").TrimEnd() + "`r`n`r`n[Content]`r`n; Set by Setup.bat (the DLL ignores it): bosses and enemies one by one. auto = as the preset, 1 = the mod's, 0 = as in the game`r`n" +
+    ((@($layers.content) | ForEach-Object { "$_=auto`r`n" }) -join '')
+[IO.File]::WriteAllText("$out\bin\er_engine.ini", $iniText, $utf8NoBom)
 
 # 3. Mod Engine 2 configs (main + tester) are written by setup\Setup.ps1 -WriteConfigOnly in step 4 (one source for
 #    the module list). Paths in them are relative to the file, so they work wherever the folder is unpacked.
@@ -203,27 +228,36 @@ echo Game with the bug-report log: F8 in the game saves bin\er_engine.log.
 for %%I in ("%MODENGINE2%\modengine2_launcher.exe") do "%%~dpsImodengine2_launcher.exe" -t dsr -c "%~dps0${fileBase}_logs.toml"
 "@ | Set-Content -Encoding ascii "$out\Launch_with_logs.bat"
 
-# 4. Setup tool. Setup.ps1 is saved with a BOM: Windows PowerShell 5.1 reads BOM-less files as ANSI and
-#    would break the Polish text in the window.
-$ps1 = [IO.File]::ReadAllText("$PSScriptRoot\setup\Setup.ps1", [Text.Encoding]::UTF8)
-$ps1 = $ps1.Replace('{VERSION}', $Version).Replace('{EXE_SHA256}', $exeSha256)
-[IO.File]::WriteAllText("$out\setup\Setup.ps1", $ps1.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8Bom)
-$upd = [IO.File]::ReadAllText("$PSScriptRoot\setup\Update.ps1", [Text.Encoding]::UTF8)
-$upd = $upd.Replace('{VERSION}', $Version).Replace('{REPO}', $Repo)
-[IO.File]::WriteAllText("$out\setup\Update.ps1", $upd.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8Bom)
+# 4. Launcher and setup. The scripts are saved with a BOM: Windows PowerShell 5.1 reads BOM-less files as ANSI and
+#    would break Polish text. options.json, texts.json and Window.xaml are read as UTF-8 by the scripts themselves.
+New-Item -ItemType Directory -Force "$out\setup\lib" | Out-Null
+foreach ($f in 'Setup.ps1', 'Update.ps1', 'lib\Core.ps1', 'lib\Window.ps1', 'lib\SelfTest.ps1') {
+    $s = [IO.File]::ReadAllText("$PSScriptRoot\setup\$f", [Text.Encoding]::UTF8)
+    $s = $s.Replace('{VERSION}', $Version).Replace('{EXE_SHA256}', $exeSha256).Replace('{REPO}', $Repo)
+    [IO.File]::WriteAllText("$out\setup\$f", $s.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8Bom)
+}
+Copy-Item "$PSScriptRoot\setup\options.json", "$PSScriptRoot\setup\texts.json" "$out\setup\"
+Copy-Item "$PSScriptRoot\setup\lib\Window.xaml" "$out\setup\lib\"
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$repoRoot\tools\launcher\make_icon.ps1" -Out "$out\setup\launcher.ico"
+if ($LASTEXITCODE -ne 0) { throw 'tools\launcher\make_icon.ps1 failed.' }
 & powershell -NoProfile -ExecutionPolicy Bypass -File "$out\setup\Setup.ps1" -WriteConfigOnly
 if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 -WriteConfigOnly failed (exit $LASTEXITCODE)." }
 $mainToml = [IO.File]::ReadAllText("$out\$fileBase.toml")
 $logsToml = [IO.File]::ReadAllText("$out\${fileBase}_logs.toml")
 if (-not $mainToml.Contains('"bin/er_engine.dll"') -or -not $logsToml.Contains('"bin/er_engine_diag.dll"')) { throw 'Generated tomls lack the DLL entries.' }
-if ($mainToml.IndexOf('"files/bosses"') -lt 0 -or $mainToml.IndexOf('"files/bosses"') -gt $mainToml.IndexOf('"files/movement"')) { throw 'Generated toml: files/bosses must come before files/movement (preset Normal).' }
+foreach ($l in $layers.layers | Where-Object { -not $_.none }) {   # with every option on: all folders but the mixes for options that are off
+    $at = $mainToml.IndexOf("`"$($l.path)`"")
+    if ($at -lt 0 -or $at -gt $mainToml.IndexOf('"files/movement"')) { throw "Generated toml: $($l.path) must be there, before files/movement (preset Normal)." }
+}
 # Linux setup (experimental): bash needs LF line endings and no BOM.
 $sh = [IO.File]::ReadAllText("$PSScriptRoot\setup\Setup.sh", [Text.Encoding]::UTF8)
 [IO.File]::WriteAllText("$out\setup\Setup.sh", $sh.Replace("`r`n", "`n"), $utf8NoBom)
+$py = [IO.File]::ReadAllText("$PSScriptRoot\setup\linux_config.py", [Text.Encoding]::UTF8)
+[IO.File]::WriteAllText("$out\setup\linux_config.py", $py.Replace("`r`n", "`n"), $utf8NoBom)
 @'
 @echo off
 chcp 65001 >nul
-rem ER-Inspired DSR Remake - setup. Finds Mod Engine 2 and creates the launcher for the game. Installs nothing.
+rem ER-Inspired DSR Remake - launcher window: presets, options, Mod Engine 2, start of the game. Installs nothing.
 cd /d "%~dp0"
 if not exist "%~dp0setup\Setup.ps1" (
     echo Najpierw rozpakuj cale archiwum do zwyklego folderu, a potem uruchom Setup.bat.
@@ -231,6 +265,10 @@ if not exist "%~dp0setup\Setup.ps1" (
     pause
     exit /b 1
 )
+if not "%~1"=="" goto console
+start "" /min powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0setup\Setup.ps1"
+exit /b 0
+:console
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup\Setup.ps1" %*
 if errorlevel 1 pause
 '@ | Set-Content -Encoding ascii "$out\Setup.bat"
@@ -255,7 +293,7 @@ $readmeEn = [IO.File]::ReadAllText("$PSScriptRoot\README_release_en.md", [Text.E
 Copy-Item "$root\LICENSE" "$out\LICENSE.txt"
 
 # 5. Archive (with the top-level folder inside, so extracting gives one folder).
-$zip = Join-Path $root "dist\release\$name.zip"
+$zip = Join-Path $OutDir "$name.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 # Entries are written one by one with '/' in the names, as the ZIP format requires. Compress-Archive (Windows PowerShell)
 # writes '\': on Linux unzip then leaves files\* unreadable and 7-Zip makes a flat list of files (0.5.9 and older).
@@ -278,93 +316,12 @@ try {
 Get-ChildItem $out -Recurse -File | Select-Object @{n='File';e={$_.FullName.Substring($out.Length)}}, Length | Format-Table -AutoSize | Out-String -Width 160
 "ZIP: $zip ($([int]((Get-Item $zip).Length/1KB)) KB)"
 
-# 6. Setup tool test on a fresh copy extracted from the ZIP (the package itself stays clean).
+# 6. Tests on fresh copies extracted from the ZIP (the package itself stays clean): tools\launcher\test_installer.ps1 (window,
+#    silent setup, update, Seamless Co-op) and tools\launcher\test_package.py (every choice against the files the game would load).
 if (-not $SkipInstallerTest) {
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("er_remake_installer_test_" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
-    try {
-        Expand-Archive -Path $zip -DestinationPath $tmp
-        $pkg = Join-Path $tmp $name
-        $inst = Join-Path $pkg 'setup\Setup.ps1'
-        "--- setup tool test in $pkg"
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -SelfTest -ModEngine2Path $devModEngine2
-        if ($LASTEXITCODE -ne 0) { throw "Installer -SelfTest failed (exit $LASTEXITCODE)." }
-        & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -Silent -ModEngine2Path (Join-Path $tmp 'no_such_folder')
-        if ($LASTEXITCODE -ne 1) { throw "Installer accepted a folder without Mod Engine 2 (exit $LASTEXITCODE)." }
-        if (Test-Path $devModEngine2) {
-            & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -Silent -ModEngine2Path $devModEngine2
-            if ($LASTEXITCODE -ne 0) { throw "Installer -Silent failed (exit $LASTEXITCODE)." }
-            $bat = Join-Path $pkg "Launch_$fileBase.bat"
-            if (-not (Test-Path $bat)) { throw 'Installer did not create the launcher .bat.' }
-            if (-not ((Get-Content $bat -Raw).Contains("set `"MODENGINE2=$devModEngine2`""))) { throw 'Launcher .bat does not contain the Mod Engine 2 path.' }
-            if (-not ((Get-Content $bat -Raw).Contains('setup\Update.ps1'))) { throw 'Launcher .bat does not run the update check.' }
-            if (-not (Test-Path (Join-Path $pkg "$fileBase.toml"))) { throw 'Installer did not create the .toml.' }
-            $ini = Join-Path $pkg 'bin\er_engine.ini'
-            [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Preset=Normal', 'Preset=Easy'))
-            & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -WriteConfigOnly
-            $t = [IO.File]::ReadAllText((Join-Path $pkg "$fileBase.toml"))
-            if ($LASTEXITCODE -ne 0 -or $t.Contains('"files/bosses"') -or -not $t.Contains('"files/movement"')) { throw 'Preset Easy: the toml still loads the boss module (or lacks movement).' }
-            if (-not $t.Contains('"files/options/bed_of_chaos_bonfire/easy"')) { throw 'Preset Easy: the toml lacks the optional bonfire layer.' }
-            if (-not $t.Contains('"files/params/cam_er"')) { throw 'Preset Easy: the toml lacks the ER camera GameParam.' }
-            [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Camera=0', 'Camera=1' -replace '(?m)^Estus=0', 'Estus=1' -replace '(?m)^Jump=0', 'Jump=1'))
-            & powershell -NoProfile -ExecutionPolicy Bypass -File $inst -WriteConfigOnly
-            $t = [IO.File]::ReadAllText((Join-Path $pkg "$fileBase.toml"))
-            if (-not $t.Contains('"files/params/cam_orig"') -or $t.IndexOf('"files/player/estus_jump"') -lt 0 -or $t.IndexOf('"files/player/estus_jump"') -gt $t.IndexOf('"files/movement"')) { throw 'Original camera / Estus / jump: wrong toml.' }
-            [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^Camera=1', 'Camera=0' -replace '(?m)^Estus=1', 'Estus=0' -replace '(?m)^Jump=1', 'Jump=0'))
-            'Installer test: OK (window builds, wrong folder rejected, launcher and config generated, preset Easy drops the bosses)'
-
-            # Seamless Co-op add-on: config only, against a dummy SC folder (no SC files are needed or shipped).
-            $fakeSc = Join-Path $tmp 'fake_sc'
-            New-Item -ItemType Directory -Force "$fakeSc\SeamlessCoop" | Out-Null
-            Set-Content -LiteralPath "$fakeSc\SeamlessCoop\ds1sc.dll" -Value 'x'
-            Set-Content -LiteralPath "$fakeSc\SeamlessCoop\ds1sc_settings.ini" -Value 'x'
-            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pkg 'Setup-SeamlessCoop.ps1') -SeamlessCoopPath $fakeSc -ConfigureOnly
-            if ($LASTEXITCODE -ne 0) { throw "Setup-SeamlessCoop.ps1 -ConfigureOnly failed (exit $LASTEXITCODE)." }
-            $ct = [IO.File]::ReadAllText((Join-Path $pkg "${fileBase}_coop.toml"))
-            $scAt = $ct.IndexOf('SeamlessCoop/ds1sc.dll'); $erAt = $ct.IndexOf('"bin/er_engine.dll"')
-            if ($scAt -lt 0 -or $erAt -lt 0 -or $scAt -gt $erAt) { throw 'Co-op toml: ds1sc.dll must come before bin/er_engine.dll.' }
-            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pkg 'Setup-SeamlessCoop.ps1') -SeamlessCoopPath $fakeSc -ConfigureOnly -WithLogs
-            if ($LASTEXITCODE -ne 0) { throw "Setup-SeamlessCoop.ps1 -WithLogs failed (exit $LASTEXITCODE)." }
-            $ct = [IO.File]::ReadAllText((Join-Path $pkg "${fileBase}_coop_logs.toml"))
-            $scAt = $ct.IndexOf('SeamlessCoop/ds1sc.dll'); $erAt = $ct.IndexOf('"bin/er_engine_diag.dll"')
-            if ($scAt -lt 0 -or $erAt -lt 0 -or $scAt -gt $erAt) { throw 'Co-op logs toml: ds1sc.dll must come before bin/er_engine_diag.dll.' }
-            'Seamless Co-op add-on test: OK (coop and coop-with-logs tomls generated, ds1sc.dll first)'
-
-            # Updater: install the same package over this copy from the local zip (no network).
-            [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^OmniRoll=1', 'OmniRoll=0'))
-            Set-Content -LiteralPath (Join-Path $pkg 'files\stale_file.txt') -Value 'x'
-            $batBefore = Get-Content $bat -Raw
-            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pkg 'setup\Update.ps1') -FromZip $zip -Yes
-            if ($LASTEXITCODE -ne 0) { throw "Update.ps1 -FromZip failed (exit $LASTEXITCODE)." }
-            if (-not ([IO.File]::ReadAllText($ini) -match '(?m)^OmniRoll=0')) { throw 'Updater did not keep the user value in er_engine.ini.' }
-            if (-not ([IO.File]::ReadAllText($ini) -match '(?m)^CheckForUpdates=1')) { throw 'Updater lost the [Update] section of the new ini.' }
-            if (-not ([IO.File]::ReadAllText($ini) -match '(?m)^Preset=Easy')) { throw 'Updater did not keep the preset.' }
-            if ([IO.File]::ReadAllText((Join-Path $pkg "$fileBase.toml")).Contains('"files/bosses"')) { throw 'Updater did not rewrite the toml for the kept preset Easy.' }
-            if (-not (Test-Path (Join-Path $pkg 'files\bosses\chr\c4100.anibnd.dcx'))) { throw 'Boss module missing after the update.' }
-            if (Test-Path (Join-Path $pkg 'files\stale_file.txt')) { throw 'Updater did not remove a file that is not in the new package.' }
-            if (-not (Test-Path (Join-Path $pkg "_backup\v$Version\files\stale_file.txt"))) { throw 'Updater did not back up the previous files.' }
-            if ((Get-Content $bat -Raw) -ne $batBefore) { throw 'Updater changed the launcher .bat.' }
-            if (-not (Test-Path (Join-Path $pkg 'bin\er_engine.dll'))) { throw 'DLL missing after the update.' }
-            foreach ($f in 'bin\er_engine_diag.dll', "${fileBase}_logs.toml", 'Launch_with_logs.bat', 'setup\Setup.sh') {
-                if (-not (Test-Path (Join-Path $pkg $f))) { throw "$f missing after the update." }
-            }
-            'Updater test: OK (local package installed, ini values and preset kept, toml rewritten, stale file removed, backup made, launcher untouched)'
-
-            # Update from the previous release with ITS updater: every ini value the user did not touch must end up as in this package.
-            $prev = Get-ChildItem (Split-Path $zip) -Filter "${fileBase}_v*.zip" | Where-Object { $_.BaseName -match '_v(\d+(\.\d+)+)$' -and [version]$Matches[1] -lt [version]$Version } |
-                Sort-Object { [version]($_.BaseName -replace '^.*_v') } | Select-Object -Last 1
-            if ($prev) {
-                Expand-Archive -Path $prev.FullName -DestinationPath "$tmp\prev"
-                $old = Join-Path "$tmp\prev" $prev.BaseName
-                & powershell -NoProfile -ExecutionPolicy Bypass -File "$old\setup\Update.ps1" -FromZip $zip -Yes
-                if ($LASTEXITCODE -ne 0) { throw "Update from $($prev.BaseName) failed (exit $LASTEXITCODE)." }
-                $diff = Compare-Object ([IO.File]::ReadAllLines("$out\bin\er_engine.ini")) ([IO.File]::ReadAllLines("$old\bin\er_engine.ini")) | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
-                if ($diff) { throw "After the update from $($prev.BaseName) the ini differs from this package (changed default? add it to `$ChangedDefaults in Setup.ps1):`n$($diff -join "`n")" }
-                "Update from the previous release: OK ($($prev.BaseName), untouched ini values as in this package)"
-            } else { 'Update from the previous release: no older ZIP next to the new one - skipped' }
-        } else {
-            "Installer test: Mod Engine 2 not found at $devModEngine2 - generation step skipped"
-        }
-    } finally {
-        if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+    if (-not $PrevZip) {
+        $PrevZip = Get-ChildItem $OutDir -Filter "${fileBase}_v*.zip" | Where-Object { $_.BaseName -match '_v(\d+(\.\d+)+)$' -and [version]$Matches[1] -lt [version]$Version } |
+            Sort-Object { [version]($_.BaseName -replace '^.*_v') } | Select-Object -Last 1 -ExpandProperty FullName
     }
+    & "$repoRoot\tools\launcher\run_tests.ps1" -Zip $zip -PrevZip $PrevZip -ModEngine2 $devModEngine2 -SfDir $sfDir
 }

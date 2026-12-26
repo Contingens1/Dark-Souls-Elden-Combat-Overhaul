@@ -16,16 +16,31 @@ Elden Ring-style movement, dodging, jumping and drinking Estus in Dark Souls Rem
 The mod does not install anything: it does not change game files or Mod Engine 2. Just unpack the folder and point the tool once to where Mod Engine 2 is.
 
 1. Unpack the **whole** archive into a normal folder, e.g. `Documents\ER-Inspired_DSR_Remake_v{VERSION}`. **Do not unpack into the game folder.**
-2. Run **`Setup.bat`** (double-click). A setup window opens.
-3. The tool searches your drives for Mod Engine 2. If it does not find it, or finds the wrong one, click **Browse...** (*Przeglądaj...*) and select the folder containing `modengine2_launcher.exe`.
-4. A green message means a correct Mod Engine 2 with DSR support. In the tabs **Rozgrywka** (gameplay) and **Inne mody** (other mods) you can choose the mod variant and options (section "New in 0.5.8"). Click **Save and create launcher** (*Zapisz i utwórz launcher*).
-5. Start the game with the mod using **`Launch_ER-Inspired_DSR_Remake.bat`** or the desktop shortcut (if you left shortcut creation checked).
+2. Run **`Setup.bat`** (double-click). The mod window opens, in English or Polish (switch in the top right corner).
+3. The window searches your drives for Mod Engine 2. A green dot at the bottom = ready. If it does not find it, or finds the wrong one, click **Choose the folder** and select the one that holds `modengine2_launcher.exe`.
+4. Choose how you want to play (section "Presets and options" below) and click **PLAY**.
+5. Next time use the desktop shortcut. It opens the mod window; in **Settings** you can make it start the game straight away. The file **`Launch_ER-Inspired_DSR_Remake.bat`** does the same.
 
-**What `Setup.bat` does:** it saves the path to Mod Engine 2 and your choices (in `bin\er_engine.ini`), creates `ER-Inspired_DSR_Remake.toml`, `ER-Inspired_DSR_Remake_logs.toml` and `Launch_ER-Inspired_DSR_Remake.bat` in the mod folder and an optional desktop shortcut. To change the variant or the settings, run `Setup.bat` again. Nothing else: it does not copy anything into the game or Mod Engine 2 and does not register anything in the system.
+**What `Setup.bat` does:** it saves the path to Mod Engine 2 and your choices (in `bin\er_engine.ini`) and creates `ER-Inspired_DSR_Remake.toml`, `ER-Inspired_DSR_Remake_logs.toml` and `Launch_ER-Inspired_DSR_Remake.bat` in the mod folder, for some choices a folder `custom` with one parameter file, and an optional desktop shortcut. Nothing else: it does not copy anything into the game or Mod Engine 2 and does not register anything in the system. You can change your choices at any time; they work from the next start of the game.
 
 If you move the Mod Engine 2 folder elsewhere, run `Setup.bat` again. You can move the mod folder freely; the desktop shortcut then has to be created again (run `Setup.bat` again).
 
 **Uninstalling the mod:** delete the mod folder and the shortcut. Game files are not modified — the game started from Steam always runs without the mod.
+
+### Presets and options
+
+| Preset | Elden Ring movement | Dark Souls bosses | New enemies | Stamina and falls |
+|---|---|---|---|---|
+| **Normal** | yes | reworked | yes | gentler |
+| **Easy** | yes | as in the game | no | gentler |
+| **Original bosses** | yes | as in the game | yes | gentler |
+| **Movement only** | yes | as in the game | no | as in the game |
+
+- **Every option separately** (the folded list below the presets): each movement feature, each reworked boss and each new enemy can be switched on or off by itself. The window then says "Your own choice", and **Back to ...** restores the preset.
+- The walk, run and roll animations are in one shared file of the character, so they are always on.
+- Switching a boss off does not change your save: a beaten one stays beaten, and items you got stay with you.
+- **Other mods**: the folder of a graphics mod or its DLL. The window checks whether both mods change the same files with the current choice.
+- **Settings**: Mod Engine 2, shortcut, update check, Seamless Co-op, the game with a log.
 
 ## Updates *(since 0.3.0)*
 
@@ -37,7 +52,7 @@ An update changes only the files in the mod folder — it does not touch the gam
 
 **Moving from 0.1.0 / 0.2.0:** these versions have no updater. Unpack the new version into a new folder and run `Setup.bat` again (the new launcher includes the update check). Move your settings from `bin\er_engine.ini` by hand if you changed them.
 
-**Windowless setup** (advanced): `Setup.bat -Silent -ModEngine2Path "D:\path\to\ModEngine2" [-Shortcut]`. Manually, without `Setup.bat`: `modengine2_launcher.exe -t dsr -c "<mod folder>\ER-Inspired_DSR_Remake.toml"`.
+**Windowless setup** (advanced): `Setup.bat -Silent -ModEngine2Path "D:\path\to\ModEngine2" [-Preset Easy] [-Shortcut]`. Manually, without `Setup.bat`: `modengine2_launcher.exe -t dsr -c "<mod folder>\ER-Inspired_DSR_Remake.toml"`.
 
 ## IMPORTANT
 
@@ -222,6 +237,7 @@ Checked on CachyOS with Proton Experimental and 11.0. Steam Deck and Flatpak Ste
 2. Download a Mod Engine 2 build with Dark Souls Remastered support (see "Requirements") and unpack it anywhere.
 3. In Steam force Proton for the game (Properties → Compatibility) and start it once so the prefix exists.
 4. In a terminal, in the mod folder, run `bash setup/Setup.sh` (optionally `--me2 /path/to/ModEngine2`). It installs nothing and never touches the game or Steam; it only writes files inside the mod folder.
+   Presets and options: `--preset Easy`, `--off gwyn,estus`, `--on kaiden`; `--options` lists all of them. The choice is saved.
 5. Paste the printed line into the game's Launch Options in Steam: `"/path/to/mod/Launch_ER-Inspired_DSR_Remake.sh" %command%`. For bug reports use the log variant: `--logs` before `%command%`.
 6. Play offline, starting the game with the normal Play button in Steam. To remove: clear the Launch Options.
 
@@ -252,7 +268,7 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - **An enemy from Dark Souls III** *(since 0.5.9)*: **Dragonslayer Armour** (the Hellkite bridge in Undead Parish) — the fight starts after a cutscene; 8,000 souls and the Drake Sword.
 - **Firesage, a fire mage** *(since 0.5.9)* (Demon Ruins, instead of the Demon Firesage) — model and animations from Elden Ring, the fight starts after a cutscene; rewards as in the original game.
 - **Demon Prince** *(since 0.6.0)* (Demon Ruins, after Ceaseless Discharge) — a boss from Dark Souls III: two demons, then the Demon Prince with a laser or meteors; 40,000 souls.
-- To turn all of them off: the variant **Easy** in `Setup.bat` *(since 0.5.8)*. One of them: delete `c5200.anibnd.dcx` (Centipede) from `files\bosses\chr`, or `c5260.anibnd.dcx` together with `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). The others share map, script and parameter files, so they can only be turned off together, with the variant Easy. The updater restores the files on the next update.
+- Turning them off: each boss and enemy separately in `Setup.bat` ("Every option separately"), all at once with the preset **Easy**.
 
 ## New in 0.5.3
 
@@ -360,8 +376,8 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 - section `[Original]` (`Camera`, `Estus`, `Jump`, `AttackSpeed`, `FallDamage`, `LockOnRoll`, `LockOn`, `Stamina`, `Pickup`) — `1` = the whole feature as in the game; `Setup.bat` sets them (after a manual change run it again),
 - `WallClip=0` (section `[Jump]`) — `1` = a jump started at a wall passes through it (skips),
 - `BossTempo=2` (section `[Bosses]`) — faster attacks of Ornstein, Smough, Quelaag and other bosses of the game: `2` = automatic (on in the variant Normal), `1` = on, `0` = off,
-- `BedOfChaosBonfire=1` (section `[Launcher]`) — an additional bonfire before Bed of Chaos (`0` = the game's bonfires only); `Setup.bat` sets it,
-- `Preset=Normal` and `ExtraMods=` (section `[Launcher]`) — the mod variant (`Easy` = the original bosses) and other mods loaded with this one. `Setup.bat` sets them; after a manual change run `Setup.bat` again.
+- `Preset=Normal` (section `[Launcher]`) — the preset: `Normal`, `Easy`, `OriginalBosses` or `Movement`; `ExtraMods=` — other mods loaded with this one,
+- section `[Content]` — bosses and enemies one by one, e.g. `gwyn=0`: `auto` = as in the preset, `1` = on, `0` = as in the game. `Setup.bat` sets both sections; after a manual change run it again.
 
 ## Known limitations
 
@@ -377,11 +393,11 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 
 - **Player Animations Repository** (Nexus Mods, DSR #748) — Elden Ring animations ported to the DSR skeleton, used in the `files\movement\chr\*.anibnd.dcx` files. **Do not redistribute this package further without the repository authors' permission.**
 - **DSROmniRoll** (Nexus Mods, DSR #1378) and **Simple Estus Walking** — ideas that our own implementations of rolling in all directions and drinking while moving are based on. Their files are not part of this package.
-- **Elden Ring Nightreign** (FromSoftware) — second-phase Artorias attack animations ported to his DSR skeleton (`files\bosses\chr\c4100.anibnd.dcx`); Gaping Dragon attack animations and AI logic from Nightreign as the model for `files\bosses\chr\c5260.anibnd.dcx` and `files\bosses\script\m10_00_00_00.luabnd.dcx`.
-- **Elden Ring** (FromSoftware) — Omen Killer attack animations ported to the Capra Demon skeleton (`files\bosses\chr\c2240.anibnd.dcx`); models, animations, sounds and AI of Kaiden, Godfrey and Crucible Knight Devonia (Elden Ring) ported to DSR as Kaiden, Gwynfrey and Devonia (`files\bosses\chr\c4050`, `c4720`, `c5800`).
-- **Dark Souls III** (FromSoftware) — model, animations and sounds of the Dragonslayer Armour ported to DSR (`files\bosses\chr\c3160`, `files\bosses\sound\frpg_c3160`).
-- **Elden Ring** (FromSoftware) — model and animations of the Firesage ported to DSR (`files\bosses\chr\c3910`).
-- **Dark Souls III** (FromSoftware) — Soul of Cinder animations and phase transition ported to the Gwyn skeleton (`files\bosses\chr\c5370.anibnd.dcx`); the SoC attack combos as the model for `files\bosses\script\m18_00_00_00.luabnd.dcx`.
+- **Elden Ring Nightreign** (FromSoftware) — second-phase Artorias attack animations ported to his DSR skeleton (`files\bosses\artorias`); Gaping Dragon attack animations and AI logic from Nightreign as the model for `files\bosses\gaping`.
+- **Elden Ring** (FromSoftware) — Omen Killer attack animations ported to the Capra Demon skeleton (`files\bosses\capra`); models, animations, sounds and AI of Kaiden, Godfrey and Crucible Knight Devonia (Elden Ring) ported to DSR as Kaiden, Gwynfrey and Devonia (`files\bosses\kaiden`, `gwynfrey`, `devonia`).
+- **Dark Souls III** (FromSoftware) — model, animations and sounds of the Dragonslayer Armour ported to DSR (`files\bosses\dragonslayer`).
+- **Elden Ring** (FromSoftware) — model and animations of the Firesage ported to DSR (`files\bosses\firesage`).
+- **Dark Souls III** (FromSoftware) — Soul of Cinder animations and phase transition ported to the Gwyn skeleton (`files\bosses\gwyn`); the SoC attack combos as the model for `files\bosses\_scripts\m18_00_gwyn`.
 - **Mod Engine 2** (soulsmods; DSR-capable build from AltimorFP, distributed in the Nikolay97 package) — mod loading (not included).
 - **MinHook** (Tsuda Kageyu) — hooking library compiled into `er_engine.dll`.
 

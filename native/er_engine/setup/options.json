@@ -1,0 +1,239 @@
+{
+  "_comment": "Options and presets of the launcher window (Setup.ps1) and of the Linux setup. An option is one of two kinds. 'ini': a key of bin/er_engine.ini read by the DLL ('key', its values 'on' / 'off', 'also' = keys that always follow it, 'master' = an older switch that turns several options off at once). 'content': game files, id = a folder condition in layers.json, state in [Content] of the ini. An option is shown only when this package has it: the ini key exists, or layers.json lists the id. 'files': true = the option also changes which game files are loaded. 'parent' = works only together with that option. 'formerly' = the ini key of an older version that turned this option off with 0; an update keeps that choice. A preset lists the options it turns OFF; everything else is on, except the options with 'default': false.",
+  "presets": [
+    {
+      "id": "Normal",
+      "icon": "flame",
+      "title": {"pl": "Normal", "en": "Normal"},
+      "text": {"pl": "Cały mod: ruch z Elden Ringa, przerobieni bossowie i nowi przeciwnicy.", "en": "The whole mod: Elden Ring movement, reworked bosses and new enemies."},
+      "off": []
+    },
+    {
+      "id": "Easy",
+      "icon": "shield",
+      "title": {"pl": "Easy", "en": "Easy"},
+      "text": {"pl": "Ruch z Elden Ringa. Bossowie jak w oryginale, bez nowych przeciwników.", "en": "Elden Ring movement. Bosses as in the original, no new enemies."},
+      "off": ["@bosses", "@enemies"]
+    },
+    {
+      "id": "OriginalBosses",
+      "icon": "crown",
+      "title": {"pl": "Oryginalni bossowie", "en": "Original bosses"},
+      "text": {"pl": "Nowy ruch i nowi przeciwnicy, a bossowie z Dark Souls walczą po staremu.", "en": "New movement and new enemies, while the Dark Souls bosses fight as they always did."},
+      "off": ["@bosses"]
+    },
+    {
+      "id": "Movement",
+      "icon": "roll",
+      "title": {"pl": "Tylko ruch", "en": "Movement only"},
+      "text": {"pl": "Nowe animacje i sterowanie. Bossowie, stamina i upadki jak w oryginale.", "en": "New animations and controls. Bosses, stamina and falls as in the original."},
+      "off": ["@bosses", "@enemies", "@rules", "@world"]
+    }
+  ],
+  "groups": [
+    {"id": "movement", "title": {"pl": "Ruch i walka", "en": "Movement and combat"}},
+    {"id": "rules", "title": {"pl": "Zasady gry", "en": "Game rules"}},
+    {"id": "bosses", "title": {"pl": "Bossowie z Dark Souls", "en": "Dark Souls bosses"}},
+    {"id": "enemies", "title": {"pl": "Nowi przeciwnicy", "en": "New enemies"}},
+    {"id": "world", "title": {"pl": "Świat", "en": "World"}}
+  ],
+  "options": [
+    {
+      "id": "base", "group": "movement", "kind": "always",
+      "title": {"pl": "Animacje chodu, biegu i przewrotu", "en": "Walk, run and roll animations"},
+      "text": {"pl": "Podstawa moda, wspólny plik postaci. Zawsze włączone, razem z tekstami nowych przedmiotów.", "en": "The core of the mod, one shared file of the character. Always on, together with the texts of the new items."}
+    },
+    {
+      "id": "roll", "group": "movement", "kind": "ini", "key": "Roll|OmniRoll", "on": "1", "off": "0", "also": ["Roll|RollBuffer"], "master": "Original|LockOnRoll",
+      "title": {"pl": "Przewrót w każdą stronę", "en": "Roll in every direction"},
+      "text": {"pl": "Przy namierzonym wrogu przewrót idzie dokładnie tam, gdzie wychylasz gałkę. Bez tego są 4 kierunki.", "en": "While locked on, the roll goes exactly where you push the stick. Without it there are 4 directions."}
+    },
+    {
+      "id": "sprint", "group": "movement", "kind": "ini", "key": "Roll|LockOnSprintFree", "on": "1", "off": "0", "also": ["Roll|LockOnSprint"], "master": "Original|LockOnRoll",
+      "title": {"pl": "Sprint w każdą stronę", "en": "Sprint in every direction"},
+      "text": {"pl": "Przy namierzonym wrogu możesz biec także w bok i w tył. Bez tego sprint działa tylko w przód.", "en": "While locked on, you can also sprint sideways and backwards. Without it you sprint forward only."}
+    },
+    {
+      "id": "attackturn", "group": "movement", "kind": "ini", "key": "Roll|AttackFaceTarget", "on": "1", "off": "0", "master": "Original|LockOnRoll",
+      "title": {"pl": "Atak po przewrocie trafia w cel", "en": "Attack after a roll faces the target"},
+      "text": {"pl": "Cios zaraz po przewrocie obraca postać do namierzonego wroga.", "en": "A strike right after a roll turns the character to the locked-on enemy."}
+    },
+    {
+      "id": "lockon", "group": "movement", "kind": "ini", "key": "Original|LockOn", "on": "0", "off": "1",
+      "title": {"pl": "Namierzanie pod kontrolą", "en": "Lock-on under your control"},
+      "text": {"pl": "Cel zmieniasz tylko Ty, a zasięg rośnie z 15 do 20 m.", "en": "Only you change the target, and the range grows from 15 to 20 m."}
+    },
+    {
+      "id": "turnfix", "group": "movement", "kind": "ini", "key": "Fixes|LockTurnLoop", "on": "1", "off": "0",
+      "title": {"pl": "Koniec kręcenia się w miejscu", "en": "No more turning on the spot"},
+      "text": {"pl": "Naprawia błąd gry: przy celu za plecami postać obracała się w kółko zamiast iść.", "en": "Fixes a bug of the game: with the target behind, the character kept turning instead of walking."}
+    },
+    {
+      "id": "camera", "group": "movement", "kind": "ini", "key": "Original|Camera", "on": "0", "off": "1", "files": true,
+      "title": {"pl": "Kamera z Elden Ringa", "en": "Elden Ring camera"},
+      "text": {"pl": "Dystans, wysokość i pole widzenia przy namierzonym wrogu.", "en": "Distance, height and field of view while locked on."}
+    },
+    {
+      "id": "camerapush", "group": "movement", "kind": "ini", "key": "Camera|PushOut", "on": "0", "off": "1", "parent": "camera",
+      "title": {"pl": "Kamera nie odskakuje od olbrzymów", "en": "Large enemies do not push the camera"},
+      "text": {"pl": "Duży wróg nie wypycha kamery na 3-4 m w bok.", "en": "A large enemy no longer moves the camera 3-4 m aside."}
+    },
+    {
+      "id": "jump", "group": "movement", "kind": "ini", "key": "Original|Jump", "on": "0", "off": "1", "files": true,
+      "title": {"pl": "Skok z Elden Ringa", "en": "Elden Ring jump"},
+      "text": {"pl": "Osobny przycisk skoku, sterowanie w locie i ataki z wyskoku. Bez tego skaczesz tylko ze sprintu.", "en": "A jump button of its own, air control and jump attacks. Without it you jump from a sprint only."}
+    },
+    {
+      "id": "jumpdirs", "group": "movement", "kind": "ini", "key": "Jump|LockOnDirections", "on": "1", "off": "0", "parent": "jump",
+      "title": {"pl": "Skok w bok i w tył", "en": "Side and back jumps"},
+      "text": {"pl": "Przy namierzonym wrogu skok leci tam, gdzie gałka. Bez tego zawsze w stronę celu.", "en": "While locked on, the jump goes where the stick points. Without it always towards the target."}
+    },
+    {
+      "id": "landing", "group": "movement", "kind": "ini", "key": "Jump|LandToRun", "on": "1", "off": "0", "parent": "jump",
+      "title": {"pl": "Lądowanie prosto w bieg", "en": "Landing straight into a run"},
+      "text": {"pl": "Po skoku z biegu postać biegnie dalej. Bez tego rusza od nowa z miejsca.", "en": "After a running jump the character keeps running. Without it the run starts again from a standstill."}
+    },
+    {
+      "id": "wallclip", "group": "movement", "kind": "ini", "key": "Jump|WallClip", "on": "1", "off": "0", "parent": "jump", "default": false,
+      "title": {"pl": "Przenikanie przez ściany", "en": "Passing through walls"},
+      "text": {"pl": "Skok zaczęty przy ścianie przechodzi przez nią, także przez drzwi i mgłę bossa. Dla szukających skrótów.", "en": "A jump started at a wall goes through it, doors and boss fog included. For players who look for skips."}
+    },
+    {
+      "id": "attackspeed", "group": "movement", "kind": "ini", "key": "Original|AttackSpeed", "on": "0", "off": "1",
+      "title": {"pl": "Szybsze ataki", "en": "Faster attacks"},
+      "text": {"pl": "Ciosy bronią mają tempo z Elden Ringa. Nigdy nie są wolniejsze niż w grze.", "en": "Weapon strikes have the pace of Elden Ring. They are never slower than in the game."}
+    },
+    {
+      "id": "estus", "group": "movement", "kind": "ini", "key": "Original|Estus", "on": "0", "off": "1", "files": true,
+      "title": {"pl": "Estus w marszu", "en": "Estus while walking"},
+      "text": {"pl": "Pijesz i używasz przedmiotów, idąc. Bez tego postać stoi w miejscu.", "en": "You drink and use items while walking. Without it the character stands still."}
+    },
+    {
+      "id": "pickup", "group": "movement", "kind": "ini", "key": "Original|Pickup", "on": "0", "off": "1",
+      "title": {"pl": "Podnoszenie w marszu", "en": "Picking up while walking"},
+      "text": {"pl": "Podnosisz przedmioty bez zatrzymywania się.", "en": "You pick up items without stopping."}
+    },
+    {
+      "id": "stamina", "group": "rules", "kind": "ini", "key": "Original|Stamina", "on": "0", "off": "1",
+      "title": {"pl": "Darmowy sprint poza walką", "en": "Free sprint out of combat"},
+      "text": {"pl": "Sprint zużywa staminę tylko w walce.", "en": "Sprinting costs stamina in combat only."}
+    },
+    {
+      "id": "falldamage", "group": "rules", "kind": "ini", "key": "Original|FallDamage", "on": "0", "off": "1",
+      "title": {"pl": "Łagodniejsze upadki", "en": "Gentler falls"},
+      "text": {"pl": "75% obrażeń od upadku, śmierć od 26 m. W grze 100% i śmierć od 20 m.", "en": "75% fall damage, death from 26 m. The game: 100% and death from 20 m."}
+    },
+    {
+      "id": "tempo", "group": "bosses", "kind": "ini", "key": "Bosses|BossTempo", "on": "1", "off": "0", "explicit": true,
+      "title": {"pl": "Szybsze tempo bossów", "en": "Faster bosses"},
+      "text": {"pl": "Ornstein, Smough, Quelaag, Nito, Iron Golem, Taurus Demon i kilku innych atakują o 5-15% szybciej.", "en": "Ornstein, Smough, Quelaag, Nito, Iron Golem, Taurus Demon and a few others attack 5-15% faster."}
+    },
+    {
+      "id": "artorias", "group": "bosses", "kind": "content",
+      "title": {"pl": "Artorias", "en": "Artorias"},
+      "text": {"pl": "Druga faza z nowymi atakami i ciosami, które wybuchają.", "en": "A second phase with new attacks and exploding strikes."},
+      "place": "Oolacile"
+    },
+    {
+      "id": "gwyn", "group": "bosses", "kind": "content",
+      "title": {"pl": "Gwyn", "en": "Gwyn"},
+      "text": {"pl": "Dwie fazy: w drugiej walczy ruchami Soul of Cinder z Dark Souls III.", "en": "Two phases: in the second he fights with the moves of the Soul of Cinder from Dark Souls III."},
+      "place": "Kiln of the First Flame"
+    },
+    {
+      "id": "capra", "group": "bosses", "kind": "content",
+      "title": {"pl": "Capra Demon", "en": "Capra Demon"},
+      "text": {"pl": "Pełny zestaw ruchów Omenkillera z Elden Ringa.", "en": "The full moveset of the Omenkiller from Elden Ring."},
+      "place": "Lower Undead Burg"
+    },
+    {
+      "id": "capra_arena", "group": "bosses", "kind": "content",
+      "title": {"pl": "Większa arena Capra Demona", "en": "Larger Capra Demon arena"},
+      "text": {"pl": "Pusty środek i więcej miejsca dla kamery.", "en": "An open middle and more room for the camera."},
+      "place": "Lower Undead Burg"
+    },
+    {
+      "id": "gaping", "group": "bosses", "kind": "content",
+      "title": {"pl": "Gaping Dragon", "en": "Gaping Dragon"},
+      "text": {"pl": "Dobiera atak do odległości i strony, po której stoisz, na wzór Nightreign.", "en": "Picks attacks by your distance and side, modelled on Nightreign."},
+      "place": "Depths"
+    },
+    {
+      "id": "centipede", "group": "bosses", "kind": "content",
+      "title": {"pl": "Centipede Demon", "en": "Centipede Demon"},
+      "text": {"pl": "Ataki z Nightreign.", "en": "Attacks from Nightreign."},
+      "place": "Demon Ruins"
+    },
+    {
+      "id": "asylum", "group": "bosses", "kind": "content",
+      "title": {"pl": "Asylum Demon", "en": "Asylum Demon"},
+      "text": {"pl": "Kombinacje ciosów i cztery ataki z animacjami z Elden Ringa.", "en": "Combos and four attacks with Elden Ring animations."},
+      "place": "Undead Asylum"
+    },
+    {
+      "id": "stray", "group": "bosses", "kind": "content",
+      "title": {"pl": "Stray Demon", "en": "Stray Demon"},
+      "text": {"pl": "Ciosy Avatara z Nightreign w seriach po dwa i trzy.", "en": "Avatar strikes from Nightreign in chains of two and three."},
+      "place": "Undead Asylum"
+    },
+    {
+      "id": "ornstein_smough", "group": "bosses", "kind": "content",
+      "title": {"pl": "Ornstein i Smough", "en": "Ornstein and Smough"},
+      "text": {"pl": "W drugiej fazie częściej łączą ciosy, a rzadziej skaczą z siadem.", "en": "In the second phase they chain attacks more often and use the butt slam less."},
+      "place": "Anor Londo"
+    },
+    {
+      "id": "waves", "group": "bosses", "kind": "content",
+      "title": {"pl": "Fale zamiast wybuchów", "en": "Waves instead of blasts"},
+      "text": {"pl": "Wybuchy Quelaag, Smougha, Ornsteina, Four Kings, Nito i Seatha idą falą: omija ją przewrót w stronę bossa.", "en": "The blasts of Quelaag, Smough, Ornstein, the Four Kings, Nito and Seath spread as a wave: a roll towards the boss avoids it."}
+    },
+    {
+      "id": "kaiden", "group": "enemies", "kind": "content",
+      "title": {"pl": "Kaiden", "en": "Kaiden"},
+      "text": {"pl": "Najemnik z Elden Ringa, groźny jak Black Knight. Nie odradza się, zostawia Murakumo.", "en": "The sellsword from Elden Ring, as dangerous as a Black Knight. Does not respawn, leaves a Murakumo."},
+      "place": "Lower Undead Burg"
+    },
+    {
+      "id": "gwynfrey", "group": "enemies", "kind": "content",
+      "title": {"pl": "Gwynfrey, Champion of Another Age", "en": "Gwynfrey, Champion of Another Age"},
+      "text": {"pl": "Dodatkowy boss z Elden Ringa w przejściu do windy.", "en": "An extra boss from Elden Ring in the passage to the elevator."},
+      "place": "Anor Londo"
+    },
+    {
+      "id": "devonia", "group": "enemies", "kind": "content",
+      "title": {"pl": "Devonia, Knight of the Crucible", "en": "Devonia, Knight of the Crucible"},
+      "text": {"pl": "Dodatkowy boss na dachu i nowa drabina. Tylko od niej dostaniesz cud Crucible Tremor.", "en": "An extra boss on the roof and a new ladder. The only source of the miracle Crucible Tremor."},
+      "place": "Sen's Fortress"
+    },
+    {
+      "id": "ordovis", "group": "enemies", "kind": "content",
+      "title": {"pl": "Ordovis, Knight of the Crucible", "en": "Ordovis, Knight of the Crucible"},
+      "text": {"pl": "Rycerz za zapieczętowanymi drzwiami. Tylko od niego dostaniesz Ring of the Crucible.", "en": "A knight behind the sealed door. The only source of the Ring of the Crucible."},
+      "place": "Darkroot Garden"
+    },
+    {
+      "id": "dragonslayer", "group": "enemies", "kind": "content",
+      "title": {"pl": "Dragonslayer Armour", "en": "Dragonslayer Armour"},
+      "text": {"pl": "Boss z Dark Souls III na moście, z własnym przerywnikiem. Zastępuje Hellkite Drake.", "en": "A Dark Souls III boss on the bridge, with a cutscene of its own. Replaces the Hellkite Drake."},
+      "place": "Undead Parish"
+    },
+    {
+      "id": "firesage", "group": "enemies", "kind": "content",
+      "title": {"pl": "Firesage", "en": "Firesage"},
+      "text": {"pl": "Ognisty mag z Elden Ringa zamiast Demon Firesage.", "en": "A fire mage from Elden Ring in place of the Demon Firesage."},
+      "place": "Demon Ruins"
+    },
+    {
+      "id": "demon_prince", "group": "enemies", "kind": "content",
+      "title": {"pl": "Demon Prince", "en": "Demon Prince"},
+      "text": {"pl": "Boss z Dark Souls III: dwa demony, potem laser albo deszcz meteorów. Zastępuje stado Taurus Demonów.", "en": "A Dark Souls III boss: two demons, then a laser or a rain of meteors. Replaces the herd of Taurus Demons."},
+      "place": "Demon Ruins"
+    },
+    {
+      "id": "bonfire_izalith", "group": "world", "kind": "content", "formerly": "BedOfChaosBonfire",
+      "title": {"pl": "Ognisko przed Bed of Chaos", "en": "Bonfire before Bed of Chaos"},
+      "text": {"pl": "Dodatkowe ognisko na placu przed mostem do bossa.", "en": "An extra bonfire on the platform before the bridge to the boss."},
+      "place": "Lost Izalith"
+    }
+  ]
+}
