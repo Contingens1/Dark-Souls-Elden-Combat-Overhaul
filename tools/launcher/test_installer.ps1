@@ -169,14 +169,17 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
             Run (Join-Path $old 'setup\Setup.ps1') -Silent -ModEngine2Path $ModEngine2
             Assert ($code -eq 0) "setup of the previous release: $said"
             $hadBonfire = (Read-Text $oi) -match '(?m)^BedOfChaosBonfire='   # 0.6.0 had a key of its own for it
+            $hadWindow = (Read-Text $oi) -match '(?m)^Shortcut='   # since 0.7.0 the choice of the preset also writes BossTempo, and the shortcut is a setting
             if ($round -eq 'no_bonfire' -and -not $hadBonfire) { continue }
-            if ($round -eq 'easy') { Set-Key $oi 'Preset' 'Easy'; Run (Join-Path $old 'setup\Setup.ps1') -WriteConfigOnly }
+            if ($round -eq 'easy' -and $hadWindow) { Run (Join-Path $old 'setup\Setup.ps1') -Silent -ModEngine2Path $ModEngine2 -Preset Easy }
+            elseif ($round -eq 'easy') { Set-Key $oi 'Preset' 'Easy'; Run (Join-Path $old 'setup\Setup.ps1') -WriteConfigOnly }
             if ($round -eq 'no_bonfire') { Set-Key $oi 'BedOfChaosBonfire' '0'; Run (Join-Path $old 'setup\Setup.ps1') -WriteConfigOnly }
             if ($round -eq 'changed') {
                 Set-Key $oi 'Preset' 'Easy'; Set-Key $oi 'WallClip' '1'; Set-Key $oi 'Estus' '1'; Set-Key $oi 'LockOnRoll' '1'; Set-Key $oi 'ExtraMods' $tmp; Set-Key $oi 'AirTurnSpeed' '90'
                 if ($hadBonfire) { Set-Key $oi 'BedOfChaosBonfire' '0' }
                 Run (Join-Path $old 'setup\Setup.ps1') -WriteConfigOnly
             }
+            $shortcut = [IO.File]::ReadAllLines($oi) -match '^Shortcut='
             Skip-GameCheck $old
             Run (Join-Path $old 'setup\Update.ps1') -FromZip $Zip -Yes
             Assert ($code -eq 0) "update from the previous release: exit $code $said"
@@ -200,7 +203,8 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
                 $m = [regex]::Match($t, "name = `"extra_1`", path = '([\x20-\x7E]+)'").Groups[1].Value   # the short name of `$tmp
                 Assert ($m -and "$((Get-ChildItem -LiteralPath $m).Name)" -eq "$((Get-ChildItem -LiteralPath $tmp).Name)") "the other mod is lost after the update: $m"
             }
-            Assert (@($now | Where-Object { $_ -match '^Shortcut=(game|none)$' }).Count -eq 1) 'the old shortcut would be replaced without asking'
+            if ($hadWindow) { Assert ("$($now -match '^Shortcut=')" -eq "$shortcut" -and $shortcut) 'the update changed the setting of the shortcut' }
+            else { Assert (@($now | Where-Object { $_ -match '^Shortcut=(game|none)$' }).Count -eq 1) 'the old shortcut would be replaced without asking' }
             $done += $round
         }
         "Update from $(Split-Path -Leaf $PrevZip): OK ($($done -join ', '))"
