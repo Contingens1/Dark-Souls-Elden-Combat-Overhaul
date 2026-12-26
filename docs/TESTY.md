@@ -1,6 +1,6 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-26, po wydaniu 0.6.0 i 0.7.0, z poprawkami do 0.7.1. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-26, po wydaniu 0.7.1. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
@@ -43,7 +43,7 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 
 ### Wszystkie próby za jednym razem (ok. 100 min)
 **Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. To wersja 0.7.1 (0.7.0 z nowym wyglądem topora, poprawionym Taurusem i trudniejszym Pinwheelem) z panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
-Wersje 0.6.0 i 0.7.0 są już na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
+Wersje 0.6.0, 0.7.0 i 0.7.1 są już na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
 Przy numerach 22, 32–38 i 40–43 niżej możesz zamiast podanego pliku użyć tego jednego. Wyjątek: drugie ognisko przy Andre z testu 32 jest tylko w `wszystko_proba.bat`. Pokonani bossowie, także Demon Prince i Kaiden, wracają po klawiszu `9`.
 Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są niżej, pod numerem testu.
 
