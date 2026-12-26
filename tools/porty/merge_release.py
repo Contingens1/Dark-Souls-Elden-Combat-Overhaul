@@ -1,19 +1,24 @@
 """Builds the boss module of a release: every accepted pack merged into one folder (dist/mods/bossy_nightreign/files_release), which
 build_release.ps1 copies to files\\bosses.  Run after the packs are built:
 
-  python tools/porty/merge_release.py [--data ROOT]        ROOT = the folder that has dist\\ and work\\ (default: this repository)
+  python tools/porty/merge_release.py [--data ROOT] [--out DIR]        ROOT = the folder that has dist\\ and work\\ (default: this repository)
+      --out: a try-out; files_release, files_release_options and the source list go to DIR and the release's own stay as they are
 
 Order = Mod Engine 2's rule in the combined test pack: the first layer that has a file wins. Steps before the merge: m10_01 is built again from
 the ports without the try-out bonfire next to Andre's (arena of the Capra Demon -> local step -> Kaiden), and the Demon Prince's map script
-without TEST_REPEAT (after the victory the fight stays won). The optional bonfire before Bed of Chaos goes to files_release_options."""
+without TEST_REPEAT (after the victory the fight stays won). The optional bonfire before Bed of Chaos goes to files_release_options.
+Step after the merge: the Axe of Godfrey (tools/axe_godfrey), a weapon that stays in the save. Its rows, texts, icon and reward are added to the
+merged files, so it follows whatever layer they came from; the model comes from its pack. verify_pack.py checks the result, a failure stops the merge."""
 import argparse, hashlib, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--data", type=Path, default=HERE.parents[1]); ap.add_argument("--kaiden", default="burg", choices=("burg", "parish"))
-a = ap.parse_args(); R = a.data.resolve(); M = R / "dist/mods"; B = M / "bossy_nightreign"; OUT = B / "files_release"; OPT = B / "files_release_options"; TMP = R / "work/porty/release_layers"
-MSB, EV = "map/MapStudio/{}.msb", "event/{}.emevd.dcx"
+ap.add_argument("--out", type=Path)
+a = ap.parse_args(); R = a.data.resolve(); M = R / "dist/mods"; B = M / "bossy_nightreign"; D = a.out.resolve() if a.out else B
+OUT = D / "files_release"; OPT = D / "files_release_options"; TMP = D / "release_layers" if a.out else R / "work/porty/release_layers"
+MSB, EV, GP = "map/MapStudio/{}.msb", "event/{}.emevd.dcx", "param/GameParam/GameParam.parambnd.dcx"
 GAME = Path(r"F:/SteamLibrary/steamapps/common/DARK SOULS REMASTERED")
 
 
@@ -33,6 +38,21 @@ def m10_01(porty, ar, ka):
         (ka / f.format(m)).parent.mkdir(parents=True, exist_ok=True)
     run(P, "msb", "--in", ar / MSB.format(m), "--out", ka / MSB.format(m), "--spot", a.kaiden)
     run(P, "event", "--in", ar / EV.format(m), "--out", ka / EV.format(m))
+
+
+def axe(pool, src):
+    """Axe of Godfrey on top of the merged files; returns the files it changed or added"""
+    H = HERE.parent / "axe_godfrey"; S = H / "apply_axe.py"; pack = M / "topor_proba/files"; old = TMP / "before_axe"; icon = R / "work/topor_godfreya/icon/icon.png"
+    steps = {GP: ("gameparam",), "menu/menu_0.tpf.dcx": ("atlas", "--icon", icon), "menu/menu.drb.dcx": ("menu",), EV.format("m15_01_00_00"): ("event",)}
+    steps |= {k: ("msg", "--lang", k.split("/")[1]) for k in src if k.startswith("msg/") and k.endswith("/item.msgbnd.dcx")}
+    model = "parts/wp_a_0755.partsbnd.dcx"; assert model not in src and len(steps) == 17 and set(steps) <= set(src), "axe: unexpected files in the merged module"
+    for k in steps:   # the untouched files stay in TMP: the check compares with them
+        (old / k).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(OUT / k, old / k)
+    for j in [pool.submit(run, S, c[0], "--in", old / k, "--out", OUT / k, *c[1:]) for k, c in steps.items()]:
+        j.result()
+    (OUT / model).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(pack / model, OUT / model); src[model] = pack / model
+    run(H / "verify_pack.py", "--release", "--base", old, "--files", OUT, "--icon", icon)
+    return set(steps)
 
 
 def main():
@@ -63,10 +83,11 @@ def main():
             src.setdefault(k, f)
     for k, f in src.items():
         d = OUT / k; d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d)
+    axed = axe(pool, src)
     # optional bonfire before Bed of Chaos, for both presets (with the bosses' map and with the game's own map)
     bon("bosses", OUT / MSB.format(m), OUT / EV.format(m)).result()   # needs the merged map
-    lines = [f"{hashlib.sha256((OUT / k).read_bytes()).hexdigest()[:16]}\t{k}\t{f.relative_to(R).as_posix()}" for k, f in sorted(src.items())]
-    (B / "files_release_sources.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n"); print(len(src), "files ->", OUT)
+    lines = [f"{hashlib.sha256((OUT / k).read_bytes()).hexdigest()[:16]}\t{k}\t{f.relative_to(R).as_posix()}{' + tools/axe_godfrey' if k in axed else ''}" for k, f in sorted(src.items())]
+    (D / "files_release_sources.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n"); print(len(src), "files ->", OUT)
 
 
 main()
