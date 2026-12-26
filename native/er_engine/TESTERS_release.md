@@ -4,6 +4,15 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 
 **Jak zgłaszać:** uruchom grę plikiem `Launch_with_logs.bat`. Gdy coś wygląda źle, od razu naciśnij **F8**, a po wyjściu z gry dołącz plik `bin\er_engine.log` do zgłoszenia na GitHubie. Panel testowy (README, „Zgłaszanie błędów”) pozwala szybko przywrócić bossa; używaj go na osobnej postaci.
 
+## Nowe w 0.6.0
+- **Fale** (Quelaag, Stray Demon, Four Kings, Smough, duży Ornstein, Nito, Seath): przewrót w stronę bossa, gdy fala dochodzi, ma ją omijać, a od bossa nie. Czy okienko jest za krótkie, dobre czy za długie?
+- **Demon Prince** (Demon Ruins): obie wersje drugiej fazy, śmierć w drugiej fazie (mają wrócić dwa demony), wyjście i powrót po zwycięstwie (boss nie wraca).
+- **Kaiden** (Undead Burg, dolna część): siła na tle okolicy, jeden raz Murakumo, brak odradzania po odpoczynku. W Kiln of the First Flame ma go nie być.
+- **Capra Demon:** arena, kamera, psy na schodach, wejście po nieudanej walce.
+- **Devonia:** mgła nad ogniskiem jest tylko w czasie walki i znika po zwycięstwie. Czy boss spada jeszcze w innym miejscu?
+- **Ognisko przed Bed of Chaos:** rozpalenie, odpoczynek, powrót po śmierci; po wyłączeniu w `Setup.bat` go nie ma.
+- **Bicze:** lekki i silny atak z wyskoku. **Skok w bok przy namierzeniu:** postać patrzy na cel.
+
 ## Skok przy namierzeniu
 - Namierz wroga i skacz z biegu w przód, w tył, w lewo, w prawo i po skosie. Skok ma lecieć tam, gdzie gałka, a postać ma patrzeć na wroga.
 - To samo ze sprintu: skok ma lecieć tam, dokąd biegniesz, nie do wroga.

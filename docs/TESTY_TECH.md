@@ -3,13 +3,23 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 41-43. Kaiden, Devonia, ognisko przed Bed of Chaos (2026-12-25, W-170)
+- Paczka `dist\mods\kaiden_proba` (na `wszystko_proba`), DLL i log z `wszystko_proba\bin`.
+- Kaiden: numer `1010450`, `think` c4050, (-34; -34,1; -65,5), 770 HP. Druga wersja miejsca: `move_kaiden.py --spot parish`. Strojenie: `apply_balans.py --only c4050`.
+- Devonia: ściany `1500262` / `1500265` (z 299,75), miejsca w `porty_m15.py`, `walls`.
+- Ognisko: obiekt `1411965`, postać `1410965`, flaga `11410952`, rozmowa `141005`, (421,4; -359,1; 359,6). Po dalekim teleporcie panelem `E` nie działa przy żadnym ognisku: najpierw odpocząć obok miejsca wczytania.
+
+## 44. Pinwheel, próba (2026-12-25)
+- `dist\mods\pinwheel_proba`, `tools\pinwheel_tempo.py`; tempo przez `ER_ENEMY_TEMPO` (332000 i 332001 = 1.35), tylko w wersji deweloperskiej DLL. Pomiar: `work\analizy\pinwheel\test.sh`, `licz.py`; wynik w `PROPOZYCJE_BOSSOWIE_2026-12-26.md`.
+
 ## 33. Bossowie: fale i tempo (2026-12-24, W-139, W-140)
 - Paczka `dist\mods\bossy_proba`, budowa `work\analizy\aoe\bossy_proba.py`: 9 wierszy `Bullet` (bez Artoriasa, decyzja gracza 24.12), AI `236001` i `527100` w `m15_01_00_00.luabnd`, tempo ze zmiennej `ER_ENEMY_TEMPO` w `.bat` (tylko DLL deweloperska, `enemy_tempo.h`).
 - W logu: `config: ER_ENEMY_TEMPO=...` i po jednym wierszu `enemy tempo: think ID ... x1.15` na bossa.
 - Strojenie: `RING` (zasięg, prędkość fali), `DOME` (kopuła ognia i pierścień pocisków o tej samej prędkości), `BLAST` (czas wybuchu), `TEMPO`, `AI` w `bossy_proba.py`, potem uruchomić skrypt przy zamkniętej grze.
-- Dwie wersje (W-142): `bossy_proba` = fala (Quelaag 14 m/s, Stray 16 m/s, Four Kings 16 m/s), `bossy_proba_b` (`bossy_proba.py --b`) = wybuch 0,25 s z obrazem w pełnym rozmiarze po 0,2 s. Obie mają własną kopię `sfx\FRPG_SfxBnd_CommonEffects.ffxbnd.dcx`, więc po przebudowie portów trzeba je zbudować od nowa.
+- Fale (W-166, zasada gracza z 25.12): Quelaag, Stray, Four Kings, Smough i wielki Ornstein mają jedną prędkość i grubość, `WAVE_V` 12 m/s i `WAVE_R` 1,0 m w `bossy_proba.py`; strojenie najpierw w `fala_model.py` (okienka przewrotu do bossa / w bok / od bossa), potem w grze `unik_do.py`. `RING_N` = 20 piorunów, promień 1,2 m. Wersja `bossy_proba_b` (krótki błysk) odrzucona 25.12, folder zostaje.
 - Ceaseless (W-141): `chr\c5250.anibnd.dcx`, skrócone okna ciosów 3024 / 3025 / 13022 / 13023 i 13010 / 13025 (`CLIPS` w `bossy_proba.py`); 13012, 13013, 13027, 13028 nie zmierzone i bez zmian.
-- Bez zmian zostają: Nito (krzyk 14 m), Seath, kałuże Quelaag, długie zamachy Łoża Chaosu.
+- Nito i Seath (W-167, ta sama zasada): prędkość zostaje z obrazu (13 i 14 m/s), grubość 1,25 m (`SPLIT`) i 1,3 m (`GROW`), start później o przyrost grubości (`TAE_SHIFT`). Stojące kryształy Seatha (pocisk 52911, 6 s) ranią dalej jak w zwykłej grze (decyzja gracza 25.12).
+- Bez zmian zostają: kałuże Quelaag, długie zamachy Łoża Chaosu.
 
 ## 32. Własne ognisko (2026-12-23, W-138)
 - Nowe ognisko `1011967` w m10_01 (`o0200_0008`, `c1000_0009`, punkt odrodzenia `1012967`, flaga `11010968`, rozmowa `100103`) w osobnym folderze `dist\mods\ognisko_proba`; zwykła paczka nietknięta.

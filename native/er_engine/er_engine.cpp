@@ -314,11 +314,11 @@ static void AirProbeTick();
 #if ER_DIAG == 1
 static void FallProbeTick();            // below: fall damage probe (read-only, dev builds)
 #endif
+namespace enemytempo { static void Configure(bool on); static void Tick(); }  // enemy_tempo.h: [Bosses] BossTempo
 #if ER_DIAG != 0
 // debug_panel.h: test panel (keys: er_panel.ini). Dev builds: always on; tester build (ER_DIAG=2): only with [Debug] Panel=1
 // (cheats and the arena reset change the save). Never in the release DLL.
 namespace dbgpanel { static void Tick(float dt); static void NoclipVelocity(BYTE* posData, float* out); }
-namespace enemytempo { static void Tick(); }
 static bool g_debugPanelOn = ER_DIAG == 1;
 static float g_dbgTimeScale = 1.f;  // panel slow motion / freeze: every SetAnimSpeed is multiplied by it
 #endif
@@ -868,7 +868,16 @@ static int JumpDirStart() {
     if (!pos || !g_omniLastStickAt || GetTickCount() - g_omniLastStickAt > kJumpDirStickMs) return kJumpAnimMoving;
     float facing = 0.f;
     __try { facing = *reinterpret_cast<const float*>(pos + 0x04); } __except (EXCEPTION_EXECUTE_HANDLER) { return kJumpAnimMoving; }
+    // The back clip only for a stick that is itself pushed back past ER's 100 deg. The game's stick frame is the camera's,
+    // which trails the line to the target by 11-31 deg in a sideways run (W-152), so a pure left / right stick came out at
+    // 100-119 deg and every such jump took the back clip with the body turned 61-80 deg away from the target.
+    float push = 0.f;
     g_jumpDir = JumpDirection(g_omniLastStickYaw - facing, 100.f);
+    if (g_jumpDir == 1) {
+        // released just before the jump: the last direction minus the camera's lag, sampled while it was still held
+        if (!LockedStickYawRaw(&push)) push = WrapPi(g_omniLastStickYaw - g_stickFrameOff);
+        g_jumpDir = JumpDirection(push - facing, 100.f);
+    }
     g_jumpDirYaw = WrapPi(g_omniLastStickYaw - JumpDirAngle(g_jumpDir));
     g_jumpDirClk = 0.f;
     g_jumpDirHold = true;
@@ -1294,6 +1303,14 @@ static void LoadConfigIni() {
         char why[MAX_PATH + 96];
         b.on = ResolveBossPhase(b, GetPrivateProfileIntA("Bosses", b.iniKey, 2, iniPath), why, sizeof(why));
         Log("config: %s=%d (%s)", b.iniKey, b.on ? 1 : 0, why);
+    }
+    {
+        // 0 off, 1 on, 2 = on together with the boss module, like the second phases above.
+        const BossPhase tempo = {"tempo", "BossTempo", "..\\files\\bosses\\chr\\c4100.anibnd.dcx", "files_c4100_v2"};
+        char why[MAX_PATH + 96];
+        const bool on = ResolveBossPhase(tempo, GetPrivateProfileIntA("Bosses", tempo.iniKey, 2, iniPath), why, sizeof(why));
+        Log("config: %s=%d (%s)", tempo.iniKey, on ? 1 : 0, why);
+        enemytempo::Configure(on);
     }
 }
 
@@ -2643,9 +2660,7 @@ static void __fastcall InputDetour(void* ctx, float dt, void* p3) {
 #if ER_DIAG != 0
     if (g_debugPanelOn) dbgpanel::Tick(dt);
 #endif
-#if ER_DIAG == 1
     enemytempo::Tick();
-#endif
     if (JumpCodeOn(1)) AirAttackTick(dt);
     if (kDiag) {  // F8 = znacznik w logu (podzial testu na kroki)
         static bool f8 = false;
@@ -3110,6 +3125,8 @@ static void DrinkStageAfterPlayAnim(void* ctx, int anim, int layer) {
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
 }
 
+#include "map_signals.h"
+
 static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, char a5, int a6, int a7) {
     {
         void* ret = nullptr;
@@ -3120,6 +3137,7 @@ static void* __fastcall PlayAnimDetour(void* ctx, void* out, int a3, int a4, cha
     // player's jump air mode and the attack speed-up (Gemini code review #1, 10.12: 18 of 37 air mode ends, 553 of
     // 1286 attack speed-ups in the dev logs).
     const bool isPlayer = ctx && (ctx == g_playerAnimCtx || ctx == g_rollCtx);
+    if (isPlayer) mapsignals::OnAnim(a3);
     bool keepLanding = JumpCodeOn(2) && isPlayer && (LandRunOnPlayAnim(ctx, a3, a4) | LandStandOnPlayAnim(ctx, a3, a4));
     if (kDiag && a3 >= 0) LogFirstUse(a3, a4);
     if (kDiag) { EnemyProbeOnPlayAnim(ctx, a3, a4); AirProbeOnPlayAnim(ctx, a3, a4, isPlayer); }
@@ -3637,6 +3655,42 @@ static void ChanDump(void* ctx, const char* tag, DWORD rel, DWORD now) {
 }
 static void AirAttackChanDump(DWORD now) { ChanDump(g_airAtkCtx, "jump attack", now - g_airAtkTouchAt, now); }
 #endif
+
+// Whips carry clips of their own under the attack's id (tools/whip_jump_clips.py). Every frame the game (FUN_140357b93) reads
+// the clip and its time from the animation handle kept by the player's action control and passes both to the weapon models:
+// FUN_140207090(ChrAsmModel, anim, time). The landing is started by this DLL, so that handle is dead, the game passes -1 and the
+// whip coiled at the touchdown, before the strong attack hit (touchdown 0.64 s, hit 0.77 s: 17 damage from 1.2 m, 0 from 1.7 m).
+// While the landing plays the models get its clip and time. DZIENNIK, "Bicze w ataku z wyskoku" (2026-12-24).
+using WeaponClipFn = void(__fastcall*)(BYTE* models, int anim, float time);
+static WeaponClipFn g_origWeaponClip = nullptr;
+static void __fastcall WeaponClipDetour(BYTE* models, int anim, float time) {
+    if (g_airAtkState == kAtkLand && g_airAtkCtx && anim != g_airAtkLandAnim) {
+        __try {
+            BYTE* pl = *reinterpret_cast<BYTE**>(static_cast<BYTE*>(g_airAtkCtx) + 0x10);  // PlayerIns
+            if (reinterpret_cast<ULONG_PTR>(pl) >= 0x10000 && *reinterpret_cast<BYTE**>(pl + 0x850) == models) {
+                static DWORD logged = 0;
+                const float t = g_airAtkLandT0 + (GetTickCount() - g_airAtkLandAt) / 1000.f;
+                if (logged != g_airAtkLandAt) Log("[%7lu ms] jump attack: weapon model gets landing %d at %.3f s (the game passed %d)", GetTickCount() - g_t0, g_airAtkLandAnim, t, anim);
+                logged = g_airAtkLandAt;
+                anim = g_airAtkLandAnim;
+                time = t;
+            }
+        } __except (EXCEPTION_EXECUTE_HANDLER) {}
+    }
+    g_origWeaponClip(models, anim, time);
+}
+
+static void InstallWeaponClipHook() {
+    static const BYTE kPrologue[] = {0x48, 0x89, 0x5C, 0x24, 0x18, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x48, 0x83, 0xEC, 0x40};
+    auto target = reinterpret_cast<BYTE*>(GetModuleHandleA(nullptr)) + 0x207090;
+    if (memcmp(target, kPrologue, sizeof(kPrologue)) != 0) {
+        Log("jump attack: unexpected prologue @0x207090 (%02X %02X) - weapon models keep the game's clip", target[0], target[1]);
+        return;
+    }
+    MH_STATUS st = MH_CreateHook(target, reinterpret_cast<void*>(&WeaponClipDetour), reinterpret_cast<void**>(&g_origWeaponClip));
+    if (st == MH_OK) st = MH_EnableHook(target);
+    Log("jump attack: weapon model clip hook @0x207090: %s", MH_StatusToString(st));
+}
 
 // W-120: puts the running landing at the swing time without touching the fade counters (see AirAttackReplayNow).
 static void AirAttackSetLandTime() {
@@ -5629,12 +5683,11 @@ static DWORD WINAPI PadDiagThread(LPVOID) {
     }
 }
 
+#include "enemy_walk.h"
 #if ER_DIAG != 0
 #include "debug_panel.h"
 #endif
-#if ER_DIAG == 1
 #include "enemy_tempo.h"
-#endif
 
 
 // Roll-scoped Havok yaw hold around FUN_1402bb150 (RVA 0x2BB150: character physics & yaw step).
@@ -6777,6 +6830,7 @@ static DWORD WINAPI InitThread(LPVOID) {
     if (kDevDiag) DumpDecryptedText();
     InstallInputProbe();
     InstallPlayAnimProbe();
+    InstallWeaponClipHook();
     InstallRollPressHook();
     InstallChrPhysStepHook();
     if (!g_origJump) footik::Install();

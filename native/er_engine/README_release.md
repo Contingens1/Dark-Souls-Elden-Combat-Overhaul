@@ -44,6 +44,41 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
 
+## Nowe w 0.6.0
+
+Wersja testowa (pre-release). Dużo zmian u bossów; sprawdzone w krótkich, w dużej części automatycznych próbach w grze, jeszcze bez normalnego przejścia. Lista rzeczy do sprawdzenia i możliwych błędów: „Możliwe błędy w 0.6.0” niżej.
+
+**Nowy boss**
+- **Demon Prince z Dark Souls III** (Demon Ruins, plac po Ceaseless Discharge; zamiast stada Taurus Demonów) — najpierw dwa demony, Demon in Pain i Demon from Below, potem Demon Prince. Druga faza zależy od tego, który demon zginie ostatni: laser albo deszcz meteorów. 40 000 dusz. Lawa musi być już wyschnięta.
+
+**Przerobieni bossowie**
+- **Capra Demon:** komplet ruchów Omen Killera z Elden Ringa (postawa, chód, bieg, odskoki i pary ciosów) i **większa arena** z pustym środkiem, żeby kamera miała miejsce. Schody z podestem zostają.
+- **Gaping Dragon:** skrzydła i ramiona nie przeskakują między ciosami, a kurz, wstrząs i obrażenia po skoku są w chwili lądowania.
+- **Ornstein i Smough, Quelaag i inni:** szybsze ataki, w drugiej fazie Ornstein i Smough częściej łączą ciosy. Po staremu: `BossTempo=0` w sekcji `[Bosses]`.
+- **Wybuchy jako fala:** u Quelaag, Stray Demona, Four Kings, Smougha, dużego Ornsteina, Gravelord Nito i Seatha wybuch to teraz fala, która wychodzi od bossa. Przewrót **w stronę bossa**, gdy fala dochodzi, omija ją; przewrót od bossa albo nie w porę nie pomaga.
+- **Ceaseless Discharge:** ramię leżące po uderzeniu już nie rani. **Moonlight Butterfly** i **Centipede Demon** mają krótszy wybuch.
+
+**Przeciwnicy z Elden Ringa**
+- **Kaiden** przeniósł się z Kiln of the First Flame do **Undead Burg** (dolna część, plac z psami). Siła dopasowana do okolicy: groźny jak Black Knight. Nie odradza się, zostawia **Murakumo**.
+- **Devonia:** na czas walki wyrwę w murze nad ogniskiem zamyka mgła, żeby boss tamtędy nie spadał.
+- Skóra, metal i włosy Kaidena, Gwynfrey, Devonii, Ordovisa i Dragonslayer Armour mają właściwy połysk.
+
+**Ruch i broń**
+- **Bicze** rozwijają się w ataku z wyskoku, a silny cios uderza o ziemię.
+- **Skok w bok przy namierzeniu:** postać patrzy na cel i nie odwraca się do niego plecami.
+
+**Do włączenia i wyłączenia**
+- **Dodatkowe ognisko przed Bed of Chaos** (Lost Izalith, mała wieża przed mostem do bossa) — `Setup.bat`, zakładka „Rozgrywka”. Domyślnie włączone, także w wariancie Easy.
+- **Mod w folderze z polskimi literami:** gdy ścieżka moda zawierała litery, których nie zna systemowe kodowanie Windows (np. `C:\Users\Łukasz` na angielskim Windowsie), gra uruchamiała się bez moda i bez komunikatu. Teraz mod działa. Po aktualizacji uruchom raz `Setup.bat`.
+
+### Możliwe błędy w 0.6.0
+- **Demon Prince:** siła ciosów jest dobrana z grubsza. Dwa meteory tuż po sobie mogą trafić mimo jednego przewrotu. Seria komet w drugiej fazie sprawdzona tylko w kilku walkach.
+- **Kaiden w Undead Burg:** nowe miejsce i nowa siła, sprawdzone tylko krótko. Jeśli pokonałeś go w Kiln, w Undead Burg stoi znowu.
+- **Capra Demon:** wygląd nowej areny i zachowanie psów na schodach.
+- **Fale:** czy obraz zgadza się z obrażeniami, zwłaszcza tuż przy bossie. Kryształy Seatha po fali stoją jeszcze kilka sekund i ranią, jak w grze.
+- **Tempo bossów:** może być za duże dla wolnych postaci.
+- **Co-op:** nowości z tej wersji nie były sprawdzane we dwie osoby.
+
 ## Nowe w 0.5.12
 
 Wersja testowa (pre-release).
@@ -201,20 +236,21 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 
 ## Bossowie w fazie testów *(od 0.5.4)*
 
-- **Capra Demon** (Miasto Nieumarłych, niższa część) — część ciosów zastąpiona atakami Omen Killera z Elden Ringa (m.in. cios oboma tasakami); ogon porusza się jak w oryginale. AI z Dark Souls.
+- **Capra Demon** (Miasto Nieumarłych, niższa część) — ruchy i kombinacje ciosów Omen Killera z Elden Ringa, większa arena *(od 0.6.0)*.
 - **Gaping Dragon** (Głębiny) — nowe AI na wzór Nightreign: atak dobierany do odległości i strony gracza, przerwy między atakami, obrót w trakcie ataku, plucie kwasem poniżej 70% HP. Fala po skoku trafia w chwili uderzenia, szarża rani raz.
 - **Gwyn, Pan Popiołu** *(od 0.5.5)* (Piec Pierwszego Płomienia) — dwie fazy. Faza 1 to Gwyn z Dark Souls. Przy 0 HP Gwyn nie ginie: cofa się, opada na kolano, wbija miecz w ziemię (wybuch ognia i fala wokół niego, ok. 4 m — przewrót albo odejście ją omija) i odzyskuje pełny pasek HP. W fazie 2 walczy ruchami Soul of Cinder z Dark Souls III; płomień na całym ostrzu i czerwona poświata na piersi oznaczają fazę 2. Każdy pasek ma mniej HP niż oryginalny, razem walka jest trochę dłuższa.
 - **Centipede Demon** *(od 0.5.8)* (Ruiny Demonów) — ataki z Nightreign. Znany błąd: w trakcie ataków mackami nie da się go trafić.
 - **Asylum Demon** *(od 0.5.9)* (Azyl Nieumarłych, pierwsza walka) — nowe AI z kombinacjami, cztery ataki z animacjami z Elden Ringa, mniej kurzu przy uderzeniach młotem.
 - **Stray Demon** *(od 0.5.8, nowe AI od 0.5.9)* (Azyl Nieumarłych, powrót) — ciosy Avatara z Nightreign. AI dobiera atak do odległości i kierunku, ma kombinacje dwóch i trzech ciosów; ataki z falą rzadziej niż w grze.
 - **Przeciwnicy z Elden Ringa** *(od 0.5.8)* — modele, animacje i AI z Elden Ringa:
-  - **Kaiden** (Piec Pierwszego Płomienia);
+  - **Kaiden** (Undead Burg, dolna część; do 0.5.12 w Kiln of the First Flame) — zwykły przeciwnik bez paska bossa, nie odradza się; 2000 dusz i Murakumo;
   - **Gwynfrey, Champion of Another Age** (Anor Londo) — pojawia się w przejściu do windy, przejście zamyka ściana światła do końca walki; 30 000 dusz;
   - **Devonia, Knight of the Crucible** (dach Twierdzy Sena) — walka zaczyna się na schodach przed dachem; 15 000 dusz i cud Wstrząs Tygla;
   - **Ordovis, rycerz Tygla** *(od 0.5.9)* (Darkroot Garden, za drzwiami z pieczęcią Artoriasa) — zwykły przeciwnik bez paska bossa, nie odradza się; 2000 dusz i Pierścień Tygla.
 - **Przeciwnik z Dark Souls III** *(od 0.5.9)*: **Zbroja Pogromcy Smoków** (most Hellkite'a w Undead Parish) — walka po cutscence; 8000 dusz i Drake Sword.
 - **Firesage, ognisty mag** *(od 0.5.9)* (Demon Ruins, zamiast Demon Firesage'a) — model i animacje z Elden Ringa, walka po cutscence; nagrody jak w oryginale.
-- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c2240.anibnd.dcx` (Capra), `c5200.anibnd.dcx` (Centipede) albo `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Gwyn i Kaiden mają wspólny plik skryptu mapy, Asylum Demon i Stray Demon też, a Gwynfrey i Devonia wspólne pliki z resztą bossów, więc ich wyłącza się tylko razem, wariantem Easy. Aktualizator przywróci pliki przy następnej aktualizacji.
+- **Demon Prince** *(od 0.6.0)* (Demon Ruins, po Ceaseless Discharge) — boss z Dark Souls III: dwa demony, potem Demon Prince z laserem albo meteorami; 40 000 dusz.
+- Wyłączenie wszystkich bossów: wariant **Easy** w `Setup.bat` *(od 0.5.8)*. Jednego bossa: usuń z `files\bosses\chr` plik `c5200.anibnd.dcx` (Centipede) albo `c5260.anibnd.dcx` razem z `files\bosses\script\m10_00_00_00.luabnd.dcx` (Gaping Dragon). Pozostali mają wspólne pliki map, skryptów i parametrów, więc wyłącza się ich tylko razem, wariantem Easy. Aktualizator przywróci pliki przy następnej aktualizacji.
 
 ## Nowe w 0.5.3
 
@@ -317,15 +353,17 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 - `LockTurnLoop=1` (sekcja `[Fixes]`) — naprawa zawieszenia przy namierzeniu (`0` = zachowanie oryginalnej gry),
 - `ArtoriasPhase2=2` (sekcja `[Bosses]`) — druga faza Artoriasa: `2` = automatycznie (włączona w wariancie Normal), `1` = włączona, `0` = wyłączona,
 - `GwynPhase2=2` (sekcja `[Bosses]`) — druga faza Gwyna (w fazie testów), wartości jak wyżej,
+- `BossTempo=2` (sekcja `[Bosses]`) — szybsze ataki Ornsteina, Smougha, Quelaag i innych bossów z gry, wartości jak wyżej,
 - `CheckForUpdates=1` (sekcja `[Update]`) — sprawdzanie nowej wersji przy uruchomieniu (`0` = wyłączone),
 - `PushOut=0` (sekcja `[Camera]`) — gra nie wypycha kamery przez strefę dużych wrogów (`1` = jak w grze),
 - sekcja `[Original]` (`Camera`, `Estus`, `Jump`, `AttackSpeed`, `FallDamage`, `LockOnRoll`, `LockOn`, `Stamina`, `Pickup`) — `1` = cała funkcja jak w grze; ustawia je `Setup.bat` (po zmianie ręcznej uruchom go jeszcze raz),
 - `WallClip=0` (sekcja `[Jump]`) — `1` = skok zaczęty przy ścianie przechodzi przez nią (skróty),
+- `BedOfChaosBonfire=1` (sekcja `[Launcher]`) — dodatkowe ognisko przed Bed of Chaos (`0` = ogniska jak w grze); ustawia je `Setup.bat`,
 - `Preset=Normal` i `ExtraMods=` (sekcja `[Launcher]`) — wariant moda (`Easy` = bossowie jak w grze) i inne mody ładowane razem z tym. Ustawia je `Setup.bat`; po zmianie ręcznej uruchom `Setup.bat` jeszcze raz.
 
 ## Znane ograniczenia
 
-- Ataki z wyskoku: bicze się nie rozwijają. Przy bardzo długim upadku zamach kończy się w powietrzu i dalej leci zwykłe spadanie.
+- Ataki z wyskoku: przy bardzo długim upadku zamach kończy się w powietrzu i dalej leci zwykłe spadanie.
 - Sprint w każdą stronę przy namierzeniu (work in progress): start jest jeszcze trochę sztywny, przy obrocie postać na chwilę zwalnia.
 - Zawieszenie przy namierzeniu (postać stoi mimo wciśniętego kierunku) jest naprawione u źródła. Jeśli mimo to postać zawiśnie, zgłoś to z logiem (sekcja „Zgłaszanie błędów”).
 - Przy zejściu z krawędzi (bez skoku) nogi na chwilę przeskakują do innej pozy. Przyczyna jest szukana.

@@ -225,6 +225,10 @@ mod_entries() {
     elif [ "$cam" = 1 ]; then params=cam_orig; else params=cam_er; fi
     [ -z "$player" ] || mod_entry _original "files/player/$player"
     mod_entry _params "files/params/$params"
+    if [ "$(ini_value Launcher BedOfChaosBonfire 1)" != 0 ]; then
+        if [ "$PRESET" = Normal ]; then mod_entry _bonfire files/options/bed_of_chaos_bonfire/bosses
+        else mod_entry _bonfire files/options/bed_of_chaos_bonfire/easy; fi
+    fi
     [ "$PRESET" != Normal ] || mod_entry _bosses files/bosses
     mod_entry '' files/movement
 }

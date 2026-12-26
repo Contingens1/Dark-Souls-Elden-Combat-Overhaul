@@ -4,6 +4,15 @@ These things work for the author but have not been checked in detail. You do not
 
 **How to report:** start the game with `Launch_with_logs.bat`. When something looks wrong, press **F8** right away, and after quitting the game attach `bin\er_engine.log` to a GitHub issue. The test panel (README, "Reporting bugs") can bring a boss back quickly; use it on a separate character.
 
+## New in 0.6.0
+- **Waves** (Quelaag, Stray Demon, the Four Kings, Smough, the large Ornstein, Nito, Seath): a roll towards the boss when the wave arrives should avoid it, a roll away should not. Is the window too short, good or too long?
+- **Demon Prince** (Demon Ruins): both versions of the second phase, dying in the second phase (the two demons should come back), leaving and coming back after the victory (the boss stays dead).
+- **Kaiden** (Undead Burg, the lower part): his strength compared with the area, the Murakumo once, no respawn after resting. He should not be in the Kiln of the First Flame.
+- **Capra Demon:** the arena, the camera, the dogs on the stairs, coming back after a lost fight.
+- **Devonia:** the fog above the bonfire is there only during the fight and goes away after the victory. Does she still fall off somewhere else?
+- **The bonfire before Bed of Chaos:** lighting it, resting, coming back after a death; it is gone when switched off in `Setup.bat`.
+- **Whips:** the light and the strong jump attack. **Jumping sideways while locked on:** the character faces the target.
+
 ## Jump while locked on
 - Lock on to an enemy and jump from a run forward, back, left, right and at a diagonal. The jump should go where the stick points, with the character facing the enemy.
 - The same from a sprint: the jump should go the way you are sprinting, not toward the enemy.

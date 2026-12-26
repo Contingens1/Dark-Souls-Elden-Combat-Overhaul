@@ -1,25 +1,75 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-23. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-25. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
 | 32 | **Własne ognisko** | 5 min | teraz |
 | 33 | **Bossowie: uczciwe fale, szybsze tempo** | 20 min | teraz |
+| 34 | **Bicze w ataku z wyskoku** | 5 min | teraz |
+| 36 | **Skok w bok przy namierzeniu** | 3 min | teraz |
+| 37 | **Capra Demon: komplet ruchów Omenkillera i nowe AI** | 10 min | teraz |
+| 38 | **Gaping Dragon: spójne ruchy i fala w chwili lądowania** | 10 min | teraz |
+| 40 | **Nowa arena Capra Demona** | razem z 37 | teraz |
+| 39 | **Stray Demon i Asylum Demon bez przeskoków** (propozycja) | 8 min | gdy będzie czas |
+| 35 | **Wygląd przeniesionych wrogów, Demon Ruins i Lost Izalith** | 15 min | teraz |
+| 41 | **Kaiden w Undead Burg** | 10 min | teraz |
+| 42 | **Devonia: mgła nad ogniskiem** | 5 min | teraz |
+| 43 | **Ognisko przed Bed of Chaos** | 3 min | teraz |
+| 44 | **Szybszy Pinwheel** (propozycja, nie wchodzi do 0.6) | 10 min | gdy będzie czas |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
-| 22 | **Demon Prince: druga faza, Książę demonów (laser i meteory)** | 20 min | gdy efekty pierwszej fazy będą gotowe (wątek Demon Prince'a) |
+| 22 | **Demon Prince: druga faza i efekty (laser i meteory)** | 20 min | teraz |
 | 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | później, gdy będzie czas |
 
 Od 19.12 skoki, lądowania i przeskok stóp (dawne 1zk, 1zh, 25) Claude sprawdza sam w grze. Teleport z panelu (24) odpada: to tylko menu debugowania.
 Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uruchom `GRACZ\uruchom\przelacz_skoki.bat`, wybierz `1` (stara wersja), porównaj; `2` wraca do nowej. Napisz, która lepsza.
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
+| G2 | **Mody graficzne: czy gra działa i jak wygląda** | 15 min | teraz |
 | – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
 
-**Do wydania nie brakuje już żadnego testu na laptopie.** Testy 32 i 33 to propozycje: mogą poczekać na następne wydanie. Po przebudowie paczki na PC wystarczy krótkie sprawdzenie Kaidena.
+**Grasz na PC, dopiero potem cokolwiek z prób wchodzi do gry.** Wydanie 0.5.12 jest gotowe i opublikowane. Testy 22 i 32–40 to propozycje na następne wydanie, bez pośpiechu. Najwięcej zmieniają 35 (wygląd przeniesionych wrogów) i 34 (bicze).
+
+### Najpierw obejrzyj (10 min, bez gry)
+**Otwórz:** `GRACZ\PODGLAD\index.html` (dwuklik). Lasery, wybuchy i ruchy bossów grają tam obok siebie, ze zwolnieniem i klatka po klatce. Jest też arena przed i po oraz lista zmian u bossów. Część odpowiedzi możesz dać już stąd, bez grania. Laser, meteor, pazury i truciznę już wybrałeś.
+**Nowe od 25.12, 15:00:** truciznę złamaną bielą i meteor pośredni masz obok starych wersji; doszły ruchy Capra Demona, Gaping Dragona i Stray Demona przed i po.
+**Fale (sekcja z falami):** wybrane 25.12. Quelaag, Stray Demon i Four Kings mają falę z żarem, Smough i wielki Ornstein spokojniejszą falę piorunów. Na stronie to wersja „Nowa fala”. Oceniasz ją w grze, test 33.
+
+### Wszystkie próby za jednym razem (ok. 100 min)
+**Uruchom:** `GRACZ\uruchom\wszystko_proba.bat`. To zwykła gra ze wszystkimi próbami naraz; `normal.bat` i wydanie bez zmian. `M` = teleport do ogniska.
+Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są niżej, pod numerem testu.
+
+| Gdzie (`M`) | Co sprawdzić | Test |
+|---|---|---|
+| Firelink Altar, Kaiden | namierz go, biegnij w bok i skocz; potem Whip albo Notched Whip: lekki i silny atak z wyskoku; przy okazji jego zbroja i futro | 36, 34, 35 |
+| Undead Parish | drugie ognisko przy schodach; most: wygląd Dragonslayer Armour i jego przerywnik | 32, 35 |
+| Undead Burg, arena Capra Demona | nowa, szersza arena, schody i kamera; jego ruchy i kombinacje | 40, 37 |
+| Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą | 38 |
+| Darkroot Garden | wygląd Ordovisa | 35 |
+| Quelaag's Domain | wybuch Quelaag jako fala ognia | 33 |
+| Demon Ruins: Bonfire 1 | Ceaseless Discharge: ramię po uderzeniu już nie rani | 33 |
+| Demon Ruins: Bonfire 1, za Ceaseless Discharge (najpierw go pokonaj) | Demon Prince: raz wersja z laserem, raz z meteorami; drugi wygląd lasera w `wszystko_proba_laser_D.bat` | 22 |
+| Sen's Fortress, dach | wygląd Devonii | 35 |
+| Anor Londo: Interior | Ornstein i Smough, druga faza (najważniejsze z testu 33); potem wygląd Godfreya | 33, 35 |
+| Tomb of the Giants: Nito | krzyk Nito jako fala | 33 |
+| Crystal Cave: Seath | kryształy Seatha jako fala | 33 |
+
+- Klawisze pomocnicze: `9` przywraca pokonanych bossów, `3` nieśmiertelność, `4` zabijanie jednym ciosem, `F8` zapis logu, gdy coś jest nie tak.
+- **Oddajesz:** przy każdym numerze „wchodzi do gry”, „popraw: co” albo „nie”.
+- Osobne skróty przy testach są tylko do porównań: drugi laser Demon Prince (`wszystko_proba_laser_D.bat`) i warianty Demon Ruins / Lost Izalith (`grafika_proba.bat`, `A` i `B`).
+
+### G2. Mody graficzne: czy gra działa i jak wygląda
+- **Uruchom:** `GRACZ\uruchom\grafika.bat`. Wybory: `3` sam Visual Overhaul, `4` sam Shader Overhaul, `1` oba naraz,
+  `2` Re-Remastered, `0` bez modów (porównanie). Wszystkie poza `2` i `0` mają tekstury DSR 2020.
+- Najpierw `3`, `4` i `1` w tych samych miejscach: ognisko w Firelink i jedno miejsce w Archiwach Księcia albo
+  Blighttown (tam `1` różni się od `3` najbardziej). Dodatkowo płaskowyż po Ceaseless Discharge w Demon Ruins (arena Demon Prince'a): tam `3` i `1` świecą inaczej
+  (mgła, kolor, poświata), więc od razu widać, czy efekty bossa nie toną w bloomie.
+- Potem `3` i `2`: 2-3 mapy, jedna walka, arena Godfreya (Anor Londo) i Devonii (dach Sen's).
+- **Oddajesz:** dla każdego zestawu: działa / wywala się; czy coś wygląda źle (ciemno, świeci, czarne powierzchnie,
+  dziwne nasze bossy); który zostawiasz. Zrzuty ekranu mile widziane.
 
 ### 32. Własne ognisko (próba, do decyzji)
 - **Uruchom:** `GRACZ\uruchom\ognisko_proba.bat` (zwykła gra z jednym dodanym ogniskiem; `normal.bat` bez zmian).
@@ -28,25 +78,94 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 
 ### 33. Bossowie z podstawki: uczciwe fale, szybsze tempo (próba, do decyzji)
 - **Uruchom:** `GRACZ\uruchom\bossy_proba.bat` (zwykła gra ze zmienionymi bossami; `normal.bat` bez zmian). Zwykła postać, szybki albo średni przewrót.
-- **Ornstein i Smough, druga faza (najważniejsze):** gdy zostaje sam Smough albo sam wielki Ornstein, czekaj na wyskok i siad. Zamiast stojącej kuli rozchodzi się po ziemi fala piorunów. Przeturlaj się, gdy do Ciebie dochodzi, w bok, do tyłu i przez nią.
-- **Tempo:** obaj są w drugiej fazie o 15% szybsi, częściej łączą ciosy i mniej spacerują. Wielki Ornstein nie powtarza w kółko tego samego siadu.
-- **Quelaag (`M`, Quelaag's Domain), dwie wersje jej wybuchu do porównania:** `bossy_proba.bat` = ogień rozchodzi się od niej po ziemi i rani tam, gdzie właśnie jest jego brzeg (przeturlaj się, gdy do Ciebie dochodzi); `bossy_proba_b.bat` = jeden krótki wybuch od razu w pełnym rozmiarze (przeturlaj się na błysk). Reszta gry jest w obu taka sama.
+- **Zasada fal (Twoja, z 25.12):** przewrót **w stronę bossa**, w chwili gdy fala do Ciebie dochodzi, omija ją. Przewrót od bossa, za wczesny albo spóźniony obrywa. W bok bywa czysto, jeśli nie oddala od bossa. Wyjątek: stojąc na skraju zasięgu, możesz się wyturlać poza falę. Tak samo działa to u Quelaag, Stray Demona, Four Kings, Smougha, wielkiego Ornsteina, Nito i Seatha.
+- **Ornstein i Smough, druga faza (najważniejsze):** gdy zostaje sam Smough albo sam wielki Ornstein, czekaj na wyskok i siad. Zamiast stojącej kuli rozchodzi się po ziemi fala piorunów. Spróbuj kilka razy przewrotu do bossa i kilka razy od niego.
+- **Tempo** jest już włączone domyślnie (Twoja decyzja z 25.12); w Easy bossowie zostają oryginalni. Tu oceniasz tylko, czy nie jest za szybko albo za wolno. Obaj są w drugiej fazie o 15% szybsi, częściej łączą ciosy i mniej spacerują. Wielki Ornstein nie powtarza w kółko tego samego siadu.
+- **Quelaag (`M`, Quelaag's Domain):** gdy szykuje wybuch, spróbuj obu przewrotów, z ok. 5 m i tuż przy niej. Przy samym jej ciele przewrót nie ma dokąd polecieć, więc okienko jest krótsze: sprawdź, czy nie za trudne.
 - **Ceaseless Discharge (`M`, Demon Ruins: Bonfire 1):** gdy wali ramieniem w półkę, przeturlaj się w chwili uderzenia. Leżące ramię nie powinno już ranić po przewrocie.
-- **Przy okazji, jeśli trafisz:** Stray Demon i Four Kings mają te same dwie wersje co Quelaag. Moonlight Butterfly i Centipede Demon mają w obu krótki wybuch; u Moonlight Butterfly zwróć uwagę, czy obrażenia wchodzą razem z błyskiem (tego jednego nie udało się obejrzeć). Artorias zostaje taki, jak go przerobiłeś.
-- **Oddajesz:** czy obraz zgrywa się z obrażeniami; która wersja u Quelaag zostaje; czy fala wygląda dobrze i czy da się ją przeturlać; czy tempo jest za duże, dobre czy za małe (osobno Smough, Ornstein, Quelaag).
+- **Gravelord Nito (`M`, Tomb of the Giants) i Seath w Crystal Cave:** krzyk Nito i uderzenie kryształami Seatha to teraz fala idąca od bossa zamiast długo stojącej kuli. Przeturlaj się w stronę bossa, gdy fala do Ciebie dochodzi. Po fali Seatha kryształy stoją jeszcze kilka sekund i ranią, tak jak w zwykłej grze. Po udanym przewrocie do niego lądujesz w ich środku (w próbie 80-115 punktów życia), więc od razu wybiegnij.
+- **Przy okazji, jeśli trafisz:** Stray Demon i Four Kings mają tę samą falę co Quelaag; wychodzi teraz spod bossa albo tuż przed nim, a nie kilka metrów dalej. Przy wybuchu Stray Demona dookoła siebie przewrót do niego zacznij tuż przed uderzeniem broni: omija wtedy i broń, i falę. Moonlight Butterfly i Centipede Demon mają krótki wybuch; u Moonlight Butterfly zwróć uwagę, czy obrażenia wchodzą razem z błyskiem (tego jednego nie udało się obejrzeć). Artorias zostaje taki, jak go przerobiłeś.
+- **Oddajesz:** czy przewrót do bossa omija falę, a od bossa nie; czy okienko jest za krótkie, dobre czy za długie (osobno z bliska i z kilku metrów); czy obraz zgrywa się z obrażeniami; czy tempo jest za duże, dobre czy za małe (osobno Smough, Ornstein, Quelaag).
 
-### 22. Demon Prince: druga faza, Książę demonów
-Po pokonaniu obu demonów ostatni pada, wstaje jako Książę z pełnym paskiem i walczy dalej. Kto zginie ostatni, decyduje o jego ataku specjalnym.
-- **Uruchom:** `GRACZ\uruchom\demon_prince_para.bat`. Pierwszą fazę skróci zabijanie jednym ciosem (**Ctrl+Alt+4**, potem wyłącz tym samym).
-- **Wariant z laserem:** zabij najpierw Cierpiącego demona (czarny), potem Demona z czeluści (czerwonobrązowy).
-- **Wariant z meteorami:** odwrotnie. Walka wraca po każdym wczytaniu gry, także po wygranej, więc możesz powtarzać do woli.
-- **Przemiana (ok. 22 s):** ostatni demon kończy zaczęty ruch (zwykle 2-5 s, nie da się go już ranić), pada zgaszony, potem wstaje ze skrzydłami i żarem, pasek „Książę demonów”
-  pełny. Ma być duży słup ognia z całego ciała, **bez kręgu w brzuchu**.
-- **Najważniejsze: po przemianie Książę ma od razu walczyć** (zaczyna odskokiem w tył z falą ognia).
-- **Walka:** doskoki, loty, serie pazurami; pierwszy atak specjalny najwcześniej po 20 s, potem co ok. 75-90 s. Czy Książę nie stoi bezczynnie, nie wylatuje poza arenę i nie bije za mocno?
-- **Koniec:** po śmierci Księcia napis zwycięstwa, 40 000 dusz i znika mgła.
-- **Śmierć gracza:** zgiń raz w drugiej fazie. Po powrocie mają być znowu dwa demony z pełnymi paskami.
-- **Oddajesz:** co działa, a co nie, osobno dla lasera i meteorów. Wygląd efektów oceniaj dla Neona, nie tutaj.
+### 37. Capra Demon: komplet ruchów Omenkillera
+- **Uruchom:** `GRACZ\uruchom\wszystko_proba.bat` (albo tylko Capra i Gaping: `capra_proba.bat`). `M`, Undead Burg, potem na arenę.
+- **Co się zmieniło:** wcześniej miał z Omenkillera tylko sześć ciosów, teraz także postawę, chód, bieg, obroty i odskoki. Ciosy łączy w takie pary jak w Elden Ring, z bliska nie przelatuje obok Ciebie, stopy stoją na ziemi. Każdy cios rani oboma tasakami; siła ciosów i jego życie bez zmian.
+- **Sprawdź:** czy ruch jest płynny między ciosami; czy cios trafia wtedy, gdy dotyka Cię tasak; czy z daleka skacze, a z bliska tnie.
+- **Oddajesz:** „wchodzi do gry”, „popraw: co” albo „nie”; osobno, czy jest za łatwy, dobry czy za trudny.
+
+### 40. Nowa arena Capra Demona
+- **Uruchom:** `GRACZ\uruchom\wszystko_proba.bat` (albo tylko arena z Caprą: `arena_proba.bat`). `M`, Undead Burg, potem na arenę. Zdjęcia przed i po są na stronie `GRACZ\PODGLAD\index.html`.
+- **Co się zmieniło:** podwórko jest dużo większe, a środek pusty, więc kamera ma miejsce. Schody z podestem stoją tam, gdzie zawsze. Doszły bruk, arkada, brama i pochodnie. Boss i psy czekają na końcu areny i ruszają dopiero, gdy wejdziesz.
+- **Sprawdź:**
+  1. Czy arena wygląda, jakby zawsze taka była? Zajrzyj w rogi, pod arkadę i na mur przy mgle.
+  2. Wejdź na podest i spadnij na bossa z atakiem. Czy trafia tak, jak pamiętasz?
+  3. Poczekaj na górze: czy boss i psy wchodzą za Tobą, a po Twoim zejściu wracają? Boss może stanąć za psem na schodach, w oryginale też tak jest.
+  4. Zawalcz normalnie 2-3 razy. Czy kamera gubi się gdzieś poza ścianą i podestem?
+  5. Czy jest za ciemno, za jasno, czy w sam raz?
+- **Oddajesz:** „wchodzi do gry”, „popraw: co” albo „nie”; przy usterce wyglądu zrzut ekranu.
+
+### 41. Kaiden w Undead Burg
+- **Uruchom:** `GRACZ\uruchom\kaiden_proba.bat` (wszystkie próby naraz plus Kaiden, Devonia i nowe ognisko). `M`, Undead Burg, potem w dół na plac z psami, przed areną Capra Demona.
+- **Co się zmieniło:** nie ma go już w Kiln. Bije tak mocno jak Black Knight z tej okolicy i ma podobne życie. Nie odradza się, zostawia Murakumo i 2000 dusz.
+- **Sprawdź:** czy miejsce pasuje; czy psy w tej walce przeszkadzają za bardzo; czy jest za łatwy, dobry czy za trudny postacią z początku gry.
+- **Oddajesz:** „zostaje w Undead Burg” albo „przenieś na plac przed kościołem w Undead Parish” (tamta wersja jest gotowa); czy Murakumo i 2000 dusz pasują (Black Knight daje tu 800).
+
+### 42. Devonia: mgła nad ogniskiem
+- **Uruchom:** to samo co 41. `M`, Sen's Fortress, na dach.
+- **Sprawdź:** na czas walki wyrwę w murze nad ogniskiem zamyka mgła. Spróbuj zwabić Devonię na krawędź tak jak dawniej. Po zwycięstwie mgła znika.
+- **Oddajesz:** czy spada jeszcze gdzieś indziej; czy mgła wygląda dobrze (składa się z dwóch części, na środku widać lekki szew).
+
+### 43. Ognisko przed Bed of Chaos
+- **Uruchom:** to samo co 41. Nowe ognisko stoi w małej wieży w Lost Izalith, ok. 45 m przed mgłą bossa. Najprościej dojść od `M`, Lost Izalith: Bonfire 2.
+- **Sprawdź:** rozpal, odpocznij, zgiń u bossa. W wydaniu wyłącza się je w `Setup.bat`, zakładka „Rozgrywka”.
+- **Oddajesz:** czy miejsce jest dobre i czy ma być domyślnie włączone (teraz jest).
+
+### 44. Szybszy Pinwheel (propozycja)
+- **Uruchom:** `GRACZ\uruchom\pinwheel_proba.bat`. `M`, Catacombs, na sam dół.
+- **Co się zmieniło:** animacje ataków szybsze o 35%, kopie strzelają dużo częściej, więcej życia (ok. 12 ciosów zamiast 7). Sam boss w krótkiej próbie nie atakował częściej niż dotąd. Animacje te same.
+- **Oddajesz:** „wchodzi do gry”, „popraw: co” albo „nie”.
+
+### 38. Gaping Dragon: spójne ruchy
+- **Uruchom:** to samo, `M`, Depths.
+- **Co się zmieniło:** skrzydła i tylne ramiona nie przeskakują już na początku i końcu każdego ciosu. Kurz, wstrząs i obrażenia przy skoku są w chwili lądowania (wcześniej 0,2 s za późno), fala trwa krótko, więc wystarcza jeden przewrót. Po upadku na brzuch nie rani już nic, co się nie rusza.
+- **Sprawdź:** skok w miejscu i skok na odległość (przewrót w chwili lądowania), upadek na brzuch i szarżę po nim.
+- **Oddajesz:** jak wyżej.
+
+### 39. Stray Demon i Asylum Demon bez przeskoków (propozycja, domyślnie nic nie zmieniam)
+- **Uruchom:** `GRACZ\uruchom\demony_proba.bat` (to samo co `wszystko_proba.bat` plus te dwa demony). Do porównania: `wszystko_proba.bat`.
+- **Co się zmieniło:** ich ciosy z Elden Ring zaczynają się i kończą w innej postawie niż ich własna, więc przeskakują o ok. 50–70 cm. W tej wersji przechodzą płynnie. Obrażenia, czasy i AI bez zmian.
+- **Oddajesz:** „wchodzi do gry” albo „nie”.
+
+### 36. Skok w bok przy namierzeniu (próba, do decyzji)
+- **Uruchom:** `GRACZ\uruchom\wszystko_proba.bat`.
+- **Zrób:** namierz przeciwnika, biegnij wokół niego w lewo i skocz, potem to samo w prawo i po skosie. Postać ma cały czas patrzeć na przeciwnika. Dotąd przy skoku w bok odwracała się od niego i grała skok w tył (zdjęcia: `work\analizy\bicze\obrazy\bok_przed_A.jpg`, `bok_po_A.jpg`).
+- Skok do przodu, do tyłu i ze sprintu ma być taki jak dotąd.
+- **Oddajesz:** czy wygląda dobrze i czy może wejść do głównej gry.
+
+### 34. Bicze w ataku z wyskoku (próba, do decyzji)
+- **Uruchom:** `GRACZ\uruchom\bicze_proba.bat` (zwykła gra, zmienione tylko bicze; ma własną DLL, `normal.bat` bez zmian).
+- **Zrób:** weź Whip albo Notched Whip, dobiegnij do zwykłego przeciwnika i zaatakuj z wyskoku: lekko, a potem mocno. Bicz ma się rozwinąć w powietrzu, a mocny cios uderzyć o ziemię przed Tobą i trafić także z ok. 2 metrów.
+- Potem to samo inną bronią, np. mieczem: ma być jak dotąd.
+- **Oddajesz:** czy wygląda dobrze i czy może wejść do głównej gry.
+
+### 35. Wygląd przeniesionych wrogów oraz Demon Ruins i Lost Izalith (próba, do decyzji)
+- **Uruchom:** `GRACZ\uruchom\grafika_proba.bat`, na pytanie o wariant wybierz `0`. Obejrzyj Kaidena, Devonię, Ordovisa, Godfreya i Dragonslayer Armour (także jego przerywnik). Metal, skóra i włosy mają teraz właściwy połysk.
+- Potem uruchom jeszcze raz z `A` i z `B` i przejdź się po Demon Ruins i Lost Izalith. `A` = łagodniejszy kontrast, `B` = jeszcze łagodniejszy i słabsze kolory, `0` = jak w oryginale.
+- Zdjęcia przed i po: `work\analizy\grafika\zdjecia\` (`para_Dragonslayer.jpg`, `para_Devonia.jpg`, `para_Izalith_oryginal_A_B.jpg`).
+- **Oddajesz:** czy nowe materiały wrogów wchodzą do głównej gry; `0`, `A` czy `B`; czy coś razi.
+
+### 22. Demon Prince: druga faza i efekty
+- **Uruchom:** `GRACZ\uruchom\wszystko_proba.bat` (albo sam Demon Prince: `demon_prince_noc.bat`). `M`, Demon Ruins: Bonfire 1. Lawa musi być wyschnięta, czyli Ceaseless Discharge pokonany. Pierwszą fazę skróci zabijanie jednym ciosem (klawisz **4**, potem wyłącz tym samym).
+- **Laser:** zabij najpierw czarnego Demon in Pain, potem Demon from Below. **Meteory:** odwrotnie. Walka wraca po każdym wczytaniu gry.
+- **Przemiana (ok. 22 s):** potem pełny pasek i od razu atak (odskok w tył z ogniem).
+- **Oceń walkę:** czy da się uniknąć każdego ataku jednym przewrotem i czy obrażenia nie są za duże?
+- **Meteory:** przewrót w chwili, gdy meteor już prawie uderza (0,1–0,3 s przed), omija go. Zwróć uwagę na dwa spadające tuż po sobie: tego jeden przewrót może nie pokryć, a każdy zabiera 580–815 z 1500 punktów życia.
+- **Oceń wygląd.** Wbudowane są Twoje wybory z podglądu: laser „Smoczy ogień”, meteor pośredni między „Skałą w ogniu” a „Pękiem smug”, pazury „Trzy cięcia” i fiolet trucizny złamany bielszym dymem. Patrz też na ogień przy odskoku i płonące ciało.
+- **Drugi laser do porównania:** `GRACZ\uruchom\wszystko_proba_laser_D.bat` to ta sama paczka z laserem „Stara plansza”.
+- **Laser** sięga zwykle do ok. 20 m (tak jak w DS3), więc żeby go sprawdzić, podbiegnij po odskoku.
+- **Koniec:** napis zwycięstwa, 40 000 dusz, znika mgła. Zgiń też raz w drugiej fazie: mają wrócić dwa demony z pełnymi paskami.
+- **Oddajesz:** który laser zostaje; czy fiolet jest już dobry, czy ma być bielszy; co działa, a co nie, osobno dla lasera i meteorów; które efekty wyglądają źle.
+- **Do decyzji:** ogniste kule, które wylatują demonowi przy łapach, są teraz tylko ozdobą: lecą pionowo w górę i nikogo nie trafiają. Mogę je skierować w gracza, ale walka będzie trudniejsza. Zostawić czy naprawić?
 
 ### 14. Firesage: krótkie potwierdzenie w paczce wydania
 Walka, cutscenka, bruzdy i AI zaakceptowane (19.12). Zostaje tylko sprawdzenie w paczce wydania, nie w wersji testowej.

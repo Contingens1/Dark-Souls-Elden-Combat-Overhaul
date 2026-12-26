@@ -69,6 +69,13 @@ PORTS = {
         # Roof threshold marked by player (Ctrl+Alt+7: 78.33, 67.00, 291.66): Devonia waits on the roof instead of marching down the stairs.
         "trigger_pos": (78.50, 67.00, 292.50),
         "region_radius": 4.5,
+        # Light wall during the fight in the 5 m gap of the north parapet, right above the bonfire (player, 2026-12-25: she jumps after
+        # him when he drops to the bonfire, or can be lured over that edge). Parapet and gap: tools/porty/probe_teren.py; the wall is this
+        # map's own boss fog (object o5150, collision 3 x 5 m, + effect 81500), twice, because the gap runs from x 71 to 76.
+        "walls": [{"pos": (72.1, 67.0, 299.75), "rot_y": 0.0, "obj_entity": 1500262, "sfx_entity": 1500264},
+                  {"pos": (74.9, 67.0, 299.75), "rot_y": 0.0, "obj_entity": 1500265, "sfx_entity": 1500266}],
+        "wall_template_obj": "o5150_0000",
+        "wall_template_sfx": 1501991,
         "npc": 580000,
         "flag_defeated": 11500880,
         "event_base": 11500880,
