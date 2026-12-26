@@ -3,6 +3,10 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## Wspólny start wersji 0.7 (2026-12-26)
+- `GRACZ\uruchom\wersja_07_test.bat`: rozpakowana paczka 0.7.0 (`dist\mods\wydanie07_proba`), konfiguracja `wersja_07_test.toml`, deweloperska DLL i log w `dist\mods\wersja_07_test\bin` (źródła jak `main`; klawisz `9` czyści też 11010880, 11010867, 11410889).
+- `work\analizy\wydanie07\test_paczki.py` kasuje i odtwarza `wydanie07_proba`; po nim trzeba odtworzyć `wersja_07_test.toml`.
+
 ## 41-43. Kaiden, Devonia, ognisko przed Bed of Chaos (2026-12-25, W-170)
 - Paczka `dist\mods\kaiden_proba` (na `wszystko_proba`), DLL i log z `wszystko_proba\bin`.
 - Kaiden: numer `1010450`, `think` c4050, (-34; -34,1; -65,5), 770 HP. Druga wersja miejsca: `move_kaiden.py --spot parish`. Strojenie: `apply_balans.py --only c4050`.

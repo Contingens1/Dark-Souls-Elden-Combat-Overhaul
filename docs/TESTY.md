@@ -1,6 +1,6 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-26, po wydaniu 0.6.0. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-26, po wydaniu 0.6.0 i 0.7.0. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
@@ -41,14 +41,15 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 **Fale (sekcja z falami):** wybrane 25.12. Quelaag, Stray Demon i Four Kings mają falę z żarem, Smough i wielki Ornstein spokojniejszą falę piorunów. Na stronie to wersja „Nowa fala”. Oceniasz ją w grze, test 33.
 
 ### Wszystkie próby za jednym razem (ok. 100 min)
-**Uruchom:** `GRACZ\uruchom\kaiden_proba.bat`. To zwykła gra z zawartością wydanej wersji 0.6.0 i panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
-Wersja 0.6.0 jest już na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
+**Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. To cała wydana wersja 0.7.0 z panelem do testów, razem z Axe of Godfrey; `normal.bat` bez zmian. `M` = teleport do ogniska.
+Wersje 0.6.0 i 0.7.0 są już na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
+Przy numerach 22, 32–38 i 40–43 niżej możesz zamiast podanego pliku użyć tego jednego. Wyjątek: drugie ognisko przy Andre z testu 32 jest tylko w `wszystko_proba.bat`. Pokonani bossowie, także Demon Prince i Kaiden, wracają po klawiszu `9`.
 Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są niżej, pod numerem testu.
 
 | Gdzie (`M`) | Co sprawdzić | Test |
 |---|---|---|
 | Undead Burg, w dół na plac z psami | Kaiden w nowym miejscu; namierz go, biegnij w bok i skocz; potem Whip albo Notched Whip: lekki i silny atak z wyskoku; przy okazji jego zbroja i futro | 41, 36, 34, 35 |
-| Undead Parish | drugie ognisko przy schodach; most: wygląd Dragonslayer Armour i jego przerywnik | 32, 35 |
+| Undead Parish | most: wygląd Dragonslayer Armour i jego przerywnik; drugie ognisko przy schodach tylko w `wszystko_proba.bat` | 35, 32 |
 | Undead Burg, arena Capra Demona | nowa, szersza arena, schody i kamera; jego ruchy i kombinacje | 40, 37 |
 | Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą | 38 |
 | Darkroot Garden | wygląd Ordovisa | 35 |
@@ -57,7 +58,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 | Demon Ruins: Bonfire 1, za Ceaseless Discharge (najpierw go pokonaj) | Demon Prince: raz wersja z laserem, raz z meteorami; drugi wygląd lasera w `wszystko_proba_laser_D.bat` | 22 |
 | Sen's Fortress, dach | wygląd Devonii i mgła w wyrwie nad ogniskiem | 35, 42 |
 | Lost Izalith: Bonfire 2 | nowe ognisko w małej wieży przed Bed of Chaos | 43 |
-| Anor Londo: Interior | Ornstein i Smough, druga faza (najważniejsze z testu 33); potem wygląd Godfreya | 33, 35 |
+| Anor Londo: Interior | Ornstein i Smough, druga faza (najważniejsze z testu 33); potem wygląd Godfreya i jego topór jako nagroda | 33, 35, 45 |
 | Tomb of the Giants: Nito | krzyk Nito jako fala | 33 |
 | Crystal Cave: Seath | kryształy Seatha jako fala | 33 |
 
@@ -129,7 +130,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 - **Co się zmieniło:** ataki szybsze o 35%, krótsze przerwy, rzadziej ucieka po ataku, więcej życia (ok. 12 ciosów zamiast 7). W próbie boss atakował ok. dwa razy częściej, kopie bez większej różnicy. Animacje te same.
 - **Oddajesz:** „wchodzi do gry”, „popraw: co” albo „nie”.
 
-### 45. Axe of Godfrey: topór dla gracza (próba, do decyzji)
+### 45. Axe of Godfrey: topór dla gracza (jest już w 0.7.0, do oceny)
 - **Uruchom:** `GRACZ\uruchom\topor_proba_wyglad.bat` i naciśnij `1`. Topór i 20 Twinkling Titanite przychodzą same kilka sekund po wczytaniu, w dowolnym miejscu. Dusze: `F3`. Oburącz (`F`) wystarczy 28 siły, w jednej ręce 42 siły, do tego 14 zręczności.
 - **Co to jest:** topór z Elden Ring z oryginalnego modelu, jedno ostrze całe, drugie odłamane. Jest na liście tuż za Dragon King Greataxe, po polsku nazywa się „Topór Godfreya”. Walczy jak zwykły wielki topór.
 - **Sprawdź:**
@@ -144,7 +145,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
   4. Nazwa: boss nazywa się w grze „Gwynfrey”. Topór ma być „Axe of Godfrey” (jak teraz) czy „Axe of Gwynfrey”?
 - **Uwaga:** po próbie zapis z toporem można wczytać w zwykłej grze. Topór jest wtedy pustym miejscem bez nazwy, postać bije pięściami, a po powrocie do próby topór wraca. Zapis przeżywa, ale najlepiej użyj zapisu testowego.
 
-### 46. Nowy launcher z presetami (próba, do decyzji)
+### 46. Nowy launcher z presetami (jest już w 0.7.0, do oceny)
 - **Uruchom:** `GRACZ\uruchom\launcher_proba.bat`. To osobna paczka, zwykłej instalacji nie rusza. Trzy wyglądy obok siebie: `GRACZ\launcher_podglad\index.html`.
 - **Sprawdź:** wybierz Easy i zagraj chwilę. Potem Normal, w opcjach wyłącz Capra Demona, zapisz, zagraj: ma być taki jak w oryginale.
 - **Oddajesz:** czy okno jest czytelne; który wygląd (A, B czy C); czy cztery presety wystarczą; czy skrót na pulpicie ma otwierać okno (teraz) czy od razu grę; czego brakuje.
