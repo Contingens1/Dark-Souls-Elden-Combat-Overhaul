@@ -18,7 +18,7 @@ try {
     & $start 'window' 'powershell' "$ps -Part window"
     & $start 'update' 'powershell' "$ps -Part update"
     & $start 'catalog' 'powershell' "-NoProfile -ExecutionPolicy Bypass -File `"$here\test_catalog.ps1`" -Pkg `"$new`""
-    & $start 'keys' 'powershell' "-NoProfile -ExecutionPolicy Bypass -File `"$here\test_keys.ps1`" -Pkg `"$new`""
+    & $start 'jump_keys' 'powershell' "-NoProfile -ExecutionPolicy Bypass -File `"$here\test_keys.ps1`" -Pkg `"$new`""
     & $start 'start' 'python' "-B `"$here\test_start.py`" --pkg `"$new`" --work `"$work\w0`""
     $py = "-B `"$here\test_package.py`" --pkg `"$new`" --sf-dir `"$SfDir`""
     & $start 'choices' 'python' "$py --work `"$work\w1`" --only `"^(?!old_)`""
