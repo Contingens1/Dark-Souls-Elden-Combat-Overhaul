@@ -21,7 +21,7 @@ function Expand([string]$archive, [string]$to) {
     [IO.Compression.ZipFile]::ExtractToDirectory($archive, $to)
 }
 # Folders of bosses and enemies in a config; files\bosses\_* are shared files, also used by an extra bonfire (which Easy keeps).
-function Test-Bosses([string]$text) { return $text -match '"files/bosses/(?!bonfire_)[a-z]' }
+function Test-Bosses([string]$text) { return $text -match '"files/bosses/(?!bonfire_|izalith_light)[a-z]' }
 function Read-Text([string]$path) { return [IO.File]::ReadAllText($path) }
 function Set-Key([string]$ini, [string]$key, [string]$value) {
     $t = Read-Text $ini
