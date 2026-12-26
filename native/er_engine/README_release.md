@@ -59,6 +59,24 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 - **Graj wyłącznie offline.** Mod zmienia działanie gry w pamięci — gra online grozi banem. Mod nie ma własnej blokady sieci; przed uruchomieniem przełącz Steama w tryb offline albo ustaw w grze start w trybie offline.
 - Na innej wersji `DarkSoulsRemastered.exe` hooki się nie założą i mechaniki z DLL nie będą działać (log: `bin\er_engine.log`).
 
+## Nowe w 0.7.0
+
+Wersja testowa (pre-release).
+
+**Nowe okno moda** (`Setup.bat`, po polsku i po angielsku)
+- **Presety na pierwszym ekranie:** Normal, Easy, Oryginalni bossowie i Tylko ruch. Wybierz i kliknij **GRAJ**.
+- **Wszystkie opcje osobno:** każda funkcja ruchu, każdy przerobiony boss, każdy nowy przeciwnik i dodatkowe ognisko przed Bed of Chaos. Opis: „Presety i opcje” wyżej.
+- To samo na Linuksie: `Setup.sh --preset`, `--on`, `--off`, `--options`.
+- **Po aktualizacji ustawienia zostają.** Kto miał wariant Easy, ma preset Easy, a wyłączone ognisko zostaje wyłączone.
+- Pliki bossów leżą teraz w osobnych folderach w `files\bosses`, po jednym na opcję.
+
+**Naprawione**
+- Skrót na pulpicie nie powstawał, gdy ścieżka moda zawierała litery, których nie zna systemowe kodowanie Windows.
+
+### Możliwe błędy w 0.7.0
+- **Własny wybór:** sprawdzone jest, że gra dostaje właściwe pliki, ale nie każda walka przy każdej mieszance. Jeśli coś jest nie tak, napisz, które opcje były włączone (są w `bin\er_engine.ini`, sekcje `[Launcher]` i `[Content]`).
+- **Linux:** sprawdzone tylko na próbnej instalacji Steam, bez uruchomienia gry.
+
 ## Nowe w 0.6.0
 
 Wersja testowa (pre-release). Dużo zmian u bossów; sprawdzone w krótkich, w dużej części automatycznych próbach w grze, jeszcze bez normalnego przejścia. Lista rzeczy do sprawdzenia i możliwych błędów: „Możliwe błędy w 0.6.0” niżej.
@@ -83,7 +101,7 @@ Wersja testowa (pre-release). Dużo zmian u bossów; sprawdzone w krótkich, w d
 - **Skok w bok przy namierzeniu:** postać patrzy na cel i nie odwraca się do niego plecami.
 
 **Do włączenia i wyłączenia**
-- **Dodatkowe ognisko przed Bed of Chaos** (Lost Izalith, mała wieża przed mostem do bossa) — `Setup.bat`, zakładka „Rozgrywka”. Domyślnie włączone, także w wariancie Easy.
+- **Dodatkowe ognisko przed Bed of Chaos** (Lost Izalith, mała wieża przed mostem do bossa) — `Setup.bat`, „Wszystkie opcje osobno”. Domyślnie włączone, także w Easy.
 - **Mod w folderze z polskimi literami:** gdy ścieżka moda zawierała litery, których nie zna systemowe kodowanie Windows (np. `C:\Users\Łukasz` na angielskim Windowsie), gra uruchamiała się bez moda i bez komunikatu. Teraz mod działa. Po aktualizacji uruchom raz `Setup.bat`.
 
 ### Możliwe błędy w 0.6.0

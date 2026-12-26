@@ -40,7 +40,7 @@
 # the ZIP go (default dist\release); -PrevZip = the release the update test starts from (default: the newest older ZIP in -OutDir).
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
-    [string]$Version = '0.5.12',
+    [string]$Version = '0.7.0',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
@@ -168,8 +168,10 @@ foreach ($f in $portFiles) {
     if ($f -eq 'param\GameParam\GameParam.parambnd.dcx') { continue }
     if ($f -eq 'menu\menu.drb.dcx') { continue }   # the release menu (version label) gets the icon sprite below
     if ((Test-Path "$bos\$f") -or (Test-Path "$mov\$f")) { throw "Boss module file would overwrite a mod file: $f" }
-    # Ring of the Crucible stays in the save, so its texts, icon and no-stacking event load in every preset (movement module)
-    $dst = if ($f -like 'msg\*' -or $f -eq 'menu\menu_0.tpf.dcx' -or $f -eq 'event\common.emevd.dcx') { "$mov\$f" } else { "$bos\$f" }
+    # New items (Ring of the Crucible, Crucible Tremor, player weapons in parts\) stay in the save, so their texts, icons, models and
+    # the ring's no-stacking event load in every preset (movement module). Their GameParam rows are added to cam_er below;
+    # test_package.py (ITEMS) checks that every choice has them.
+    $dst = if ($f -like 'msg\*' -or $f -like 'parts\wp_*' -or $f -eq 'menu\menu_0.tpf.dcx' -or $f -eq 'event\common.emevd.dcx') { "$mov\$f" } else { "$bos\$f" }
     New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
     Copy-Item "$devPorts\$f" $dst -Force
 }

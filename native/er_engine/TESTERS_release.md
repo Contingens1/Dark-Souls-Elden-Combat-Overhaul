@@ -4,6 +4,12 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 
 **Jak zgłaszać:** uruchom grę plikiem `Launch_with_logs.bat`. Gdy coś wygląda źle, od razu naciśnij **F8**, a po wyjściu z gry dołącz plik `bin\er_engine.log` do zgłoszenia na GitHubie. Panel testowy (README, „Zgłaszanie błędów”) pozwala szybko przywrócić bossa; używaj go na osobnej postaci.
 
+## Nowe w 0.7.0
+- **Okno moda:** czy wszystko jest czytelne na Twoim ekranie (także przy skalowaniu 125 % i 150 %) i czy wiadomo, co kliknąć.
+- **Presety:** Easy i Oryginalni bossowie: bossowie walczą jak w grze. Tylko ruch: także stamina i upadki jak w grze.
+- **Własny wybór:** wyłącz jednego bossa, zagraj i sprawdź, czy walczy jak w oryginale, a reszta moda działa.
+- **Aktualizacja** ze starszej wersji: czy zostały Twoje ustawienia i czy gra rusza.
+
 ## Nowe w 0.6.0
 - **Fale** (Quelaag, Stray Demon, Four Kings, Smough, duży Ornstein, Nito, Seath): przewrót w stronę bossa, gdy fala dochodzi, ma ją omijać, a od bossa nie. Czy okienko jest za krótkie, dobre czy za długie?
 - **Demon Prince** (Demon Ruins): obie wersje drugiej fazy, śmierć w drugiej fazie (mają wrócić dwa demony), wyjście i powrót po zwycięstwie (boss nie wraca).

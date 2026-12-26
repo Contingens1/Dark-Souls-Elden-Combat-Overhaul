@@ -2,9 +2,10 @@
 #   -Part window : the window builds and its choices work, silent setup, wrong folders, configs, saving from the window,
 #                  shortcut, Seamless Co-op
 #   -Part update : the package updated by itself (kept settings, stale files, backup)
-#   -Part previous : an update from an older release (-PrevZip) with ITS updater: untouched and changed settings
+#   -Part previous : an update from an older release (-PrevZip) with ITS updater; -Rounds: untouched settings, only Easy, only the
+#                  bonfire before Bed of Chaos off (0.6.0 had it as BedOfChaosBonfire), many changed settings
 # Run by run_tests.ps1 (all parts side by side). Never touches the desktop, the game or an installed copy of the mod.
-param([string]$Zip, [string]$Part, [string]$PrevZip = '', [string]$ModEngine2)
+param([string]$Zip, [string]$Part, [string]$PrevZip = '', [string]$ModEngine2, [string]$Rounds = 'untouched changed easy no_bonfire')
 $ErrorActionPreference = 'Stop'
 $fileBase = 'ER-Inspired_DSR_Remake'
 $name = [IO.Path]::GetFileNameWithoutExtension($Zip)
@@ -159,16 +160,21 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
             $e = $za.GetEntry("$name/bin/er_engine.ini")
             $sr = New-Object IO.StreamReader($e.Open()); $fresh = $sr.ReadToEnd() -split "\r?\n"; $sr.Dispose()
         } finally { $za.Dispose() }
-        foreach ($round in 'untouched', 'changed') {
+        $done = @()
+        $hasBonfire = $fresh -contains 'bonfire_izalith=auto'
+        foreach ($round in $Rounds.Split(' ')) {
             if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
             Expand $PrevZip $tmp
             $oi = Join-Path $old 'bin\er_engine.ini'
             Run (Join-Path $old 'setup\Setup.ps1') -Silent -ModEngine2Path $ModEngine2
             Assert ($code -eq 0) "setup of the previous release: $said"
+            $hadBonfire = (Read-Text $oi) -match '(?m)^BedOfChaosBonfire='   # 0.6.0 had a key of its own for it
+            if ($round -eq 'no_bonfire' -and -not $hadBonfire) { continue }
+            if ($round -eq 'easy') { Set-Key $oi 'Preset' 'Easy'; Run (Join-Path $old 'setup\Setup.ps1') -WriteConfigOnly }
+            if ($round -eq 'no_bonfire') { Set-Key $oi 'BedOfChaosBonfire' '0'; Run (Join-Path $old 'setup\Setup.ps1') -WriteConfigOnly }
             if ($round -eq 'changed') {
                 Set-Key $oi 'Preset' 'Easy'; Set-Key $oi 'WallClip' '1'; Set-Key $oi 'Estus' '1'; Set-Key $oi 'LockOnRoll' '1'; Set-Key $oi 'ExtraMods' $tmp; Set-Key $oi 'AirTurnSpeed' '90'
-                $bonfire = (Read-Text $oi) -match '(?m)^BedOfChaosBonfire='   # 0.6.0 had a key of its own for it
-                if ($bonfire) { Set-Key $oi 'BedOfChaosBonfire' '0' }
+                if ($hadBonfire) { Set-Key $oi 'BedOfChaosBonfire' '0' }
                 Run (Join-Path $old 'setup\Setup.ps1') -WriteConfigOnly
             }
             Skip-GameCheck $old
@@ -176,21 +182,27 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
             Assert ($code -eq 0) "update from the previous release: exit $code $said"
             $now = [IO.File]::ReadAllLines($oi)
             $t = Read-Text (Join-Path $old "$fileBase.toml")
-            if ($round -eq 'untouched') {   # every value the user did not touch must be as in this package (Shortcut keeps what is on the desktop)
-                $diff = Compare-Object @($fresh | Where-Object { $_ -and $_ -notlike 'Shortcut=*' }) @($now | Where-Object { $_ -and $_ -notlike 'Shortcut=*' }) | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
+            if ($round -ne 'changed') {   # every value the user did not touch must be as in this package (Shortcut keeps what is on the desktop)
+                $want = $fresh
+                if ($round -eq 'easy') { $want = $want -replace '^Preset=Normal$', 'Preset=Easy' }
+                if ($round -eq 'no_bonfire') { $want = $want -replace '^bonfire_izalith=auto$', 'bonfire_izalith=0' }
+                $diff = Compare-Object @($want | Where-Object { $_ -and $_ -notlike 'Shortcut=*' }) @($now | Where-Object { $_ -and $_ -notlike 'Shortcut=*' }) | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
                 Assert (-not $diff) "the ini differs from this package (changed default? add it to `$ChangedDefaults in Core.ps1):`n$($diff -join "`n")"
-                Assert ($t.Contains('"files/bosses/artorias"') -and $t.Contains('"files/params/bosses_cam_er"') -and -not $t.Contains('"files/bosses"')) 'the config after the update is not the whole mod'
+                if ($round -eq 'easy') { Assert (-not (Test-Bosses $t) -and $t.Contains('"files/params/cam_er"')) 'the config after the update is not Easy' }
+                else { Assert ($t.Contains('"files/bosses/artorias"') -and $t.Contains('"files/params/bosses_cam_er"') -and -not $t.Contains('"files/bosses"')) 'the config after the update is not the whole mod' }
+                if ($hasBonfire) { Assert (($t -match 'path = "[^"]*bonfire_izalith') -eq ($round -ne 'no_bonfire')) "$round, the bonfire before Bed of Chaos: wrong config after the update" }
                 Assert (-not (Test-Path -LiteralPath (Join-Path $old 'files\bosses\chr'))) 'the old folder of all bosses stayed'
             } else {
                 foreach ($l in 'Preset=Easy', 'WallClip=1', 'Estus=1', 'LockOnRoll=1', "ExtraMods=$tmp", 'AirTurnSpeed=90', 'gwyn=auto') { Assert ($now -contains $l) "after the update the ini has no $l" }
-                if ($bonfire) { Assert ($now -contains 'bonfire_izalith=0' -and $t -notmatch 'path = "[^"]*bonfire_izalith') 'the bonfire switched off in the previous release came back' }
+                if ($hadBonfire) { Assert ($now -contains 'bonfire_izalith=0' -and $t -notmatch 'path = "[^"]*bonfire_izalith') 'the bonfire switched off in the previous release came back' }
                 Assert (-not (Test-Bosses $t) -and $t.Contains('"files/params/cam_er"') -and $t.Contains('"files/player/estus"')) 'the config after the update does not follow the changed settings'
                 $m = [regex]::Match($t, "name = `"extra_1`", path = '([\x20-\x7E]+)'").Groups[1].Value   # the short name of `$tmp
                 Assert ($m -and "$((Get-ChildItem -LiteralPath $m).Name)" -eq "$((Get-ChildItem -LiteralPath $tmp).Name)") "the other mod is lost after the update: $m"
             }
             Assert (@($now | Where-Object { $_ -match '^Shortcut=(game|none)$' }).Count -eq 1) 'the old shortcut would be replaced without asking'
+            $done += $round
         }
-        "Update from $(Split-Path -Leaf $PrevZip): OK (untouched values as in this package; Easy, original Estus and rolls, wall clip, other mods and a value set by hand kept)"
+        "Update from $(Split-Path -Leaf $PrevZip): OK ($($done -join ', '))"
     }
 } finally {
     if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }

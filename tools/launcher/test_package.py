@@ -8,6 +8,7 @@ for every path (the first folder that has it). Checks:
   - each boss or enemy off: its files are gone, its AI script, its GameParam rows and its entries in shared maps and map
     events are the game's own, the rest is untouched (compared one by one through SoulsFormats); the same for --random
     mixed choices,
+  - new items of the player are in every choice, because they stay in the save (rows of the GameParam, model),
   - the ini: the DLL sees exactly the chosen switches, every other line stays as it was,
   - setup/linux_config.py gives the same config and the same GameParam for every case.
 
@@ -78,6 +79,15 @@ MAPS = {
 }
 SHARED = {  # file -> it is loaded when any of these is on
     "sfx/frpg_sfxbnd_commoneffects.ffxbnd.dcx": {"gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage", "demon_prince", "stray", "waves"},
+}
+# New items of the player: table -> (first, last) row. They stay in the save, so every choice, Easy too, must load all of their
+# rows and files. An item with no row in the package is not in it yet; its reward belongs to the boss who gives it.
+ITEMS = {
+    "Ring of the Crucible": ({"equipparamaccessory.param": (151, 151), "speffectparam.param": (2400, 2401), "itemlotparam.param": (5810, 5810)}, []),
+    "Crucible Tremor": ({"equipparamgoods.param": (5920, 5920), "equipmtrlsetparam.param": (5920, 5920), "magic.param": (5920, 5920), "bullet.param": (12900, 12900),
+                         "atkparam_pc.param": (592000, 592000), "itemlotparam.param": (5920, 5920), "shoplineupparam.param": (10067, 10067)}, []),
+    "Axe of Godfrey": ({"equipparamweapon.param": (754000, 754005), "behaviorparam_pc.param": (103205000, 103205999), "atkparam_pc.param": (3205000, 3205999),
+                        "itemlotparam.param": (4720, 4720)}, ["parts/wp_a_0755.partsbnd.dcx"]),
 }
 # Option -> what the DLL must read: key, value on, value off.
 INI = {
@@ -219,6 +229,16 @@ def main() -> int:
         check(not lost and sum(map(len, owned[k].values())) == len(diff), f"{k}: entries without one owner in this test: {sorted(lost)[:5]}")
     rows = lru_cache(None)(lambda d: row_bytes(d))
     param_cache: dict[str, dict] = {}
+    items: dict[str, dict[str, dict]] = {}   # item -> table -> its rows in this package
+    for item, (tables, files) in ITEMS.items():
+        mine = {t: {r: v for r, v in rows(full_param[t]).items() if lo <= r[0] <= hi and r not in rows(game_param[t])} for t, (lo, hi) in tables.items()}
+        there = [f for f in files if (pkg / "files/movement" / f).is_file()]
+        if not any(mine.values()) and not there:
+            print(f"{item}: not in this package")
+            continue
+        check(all(mine.values()) and there == files, f"{item}: only a part of it is in the package (tables without its rows: {[t for t, m in mine.items() if not m]}, files: {there})")
+        items[item] = mine
+    print("in every choice: " + ", ".join(items))
     mixed = 0
     for c in cases:
         n = c["name"]
@@ -268,6 +288,9 @@ def main() -> int:
         e = param_cache[key]
         back = {("lockcamparam.param", i) for i, _ in rows(game_param["lockcamparam.param"])} if not st["camera"] else set()
         back |= {(t, i) for o in content if not st[o] for t, ids in OPTIONS[o][1].items() for i in ids}
+        for item, tables in items.items():
+            check(all(rows(e[t]).get(r) == v for t, m in tables.items() for r, v in m.items()), f"{n}: rows of {item} are missing")
+            check(all(f in got and got[f].is_relative_to(pkg / "files/movement") for f in ITEMS[item][1]), f"{n}: files of {item} are missing")
         any_boss = any(st[o] for o in content if o not in NO_ROWS)
         for t, data in full_param.items():
             want, have, van = rows(data), rows(e[t]), rows(game_param[t])

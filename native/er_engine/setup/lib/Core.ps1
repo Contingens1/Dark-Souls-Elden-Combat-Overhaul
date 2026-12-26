@@ -123,6 +123,9 @@ function Update-OldDefaults {
 # --- Options and presets -----------------------------------------------------------------------------
 # options.json says what exists and how it is stored, layers.json which folders belong to it in this package.
 $script:Catalog = Read-Json (Join-Path $SetupDir 'options.json')
+foreach ($o in $script:Catalog.options) {   # a reward is named only when the package has it
+    if ($o.PSObject.Properties['reward'] -and (Test-Path -LiteralPath (Join-Path $PackageDir $o.reward.file))) { foreach ($l in 'pl', 'en') { $o.text.$l += ' ' + $o.reward.$l } }
+}
 $script:Layers = Read-Json (Join-Path $SetupDir 'layers.json')
 
 # Only the options this package really has: a DLL without a key, or a package without the files, hides the option.

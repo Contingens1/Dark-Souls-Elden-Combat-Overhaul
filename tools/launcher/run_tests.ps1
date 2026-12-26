@@ -22,7 +22,10 @@ try {
     & $start 'choices' 'python' "$py --work `"$work\w1`" --only `"^(?!old_)`""
     # the older package with one folder of all bosses is the reference for Normal and Easy
     if ($old -and (Test-Path -LiteralPath "$old\files\bosses\chr")) { & $start 'same_as_before' 'python' "$py --old `"$old`" --work `"$work\w2`" --only `"^old_`"" }
-    if ($PrevZip) { & $start 'previous' 'powershell' "$ps -Part previous -PrevZip `"$PrevZip`"" } else { 'Update from the previous release: no older ZIP - skipped' }
+    if ($PrevZip) {
+        & $start 'previous' 'powershell' "$ps -Part previous -PrevZip `"$PrevZip`" -Rounds `"untouched changed`""
+        & $start 'previous2' 'powershell' "$ps -Part previous -PrevZip `"$PrevZip`" -Rounds `"easy no_bonfire`""
+    } else { 'Update from the previous release: no older ZIP - skipped' }
     $bad = @()
     foreach ($id in $jobs.Keys) {
         $jobs[$id].WaitForExit()

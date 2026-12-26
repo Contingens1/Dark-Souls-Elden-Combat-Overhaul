@@ -4,6 +4,12 @@ These things work for the author but have not been checked in detail. You do not
 
 **How to report:** start the game with `Launch_with_logs.bat`. When something looks wrong, press **F8** right away, and after quitting the game attach `bin\er_engine.log` to a GitHub issue. The test panel (README, "Reporting bugs") can bring a boss back quickly; use it on a separate character.
 
+## New in 0.7.0
+- **The window of the mod:** is everything readable on your screen (also with 125 % and 150 % scaling), and is it clear what to click?
+- **Presets:** Easy and Original bosses: the bosses fight as in the game. Movement only: stamina and falls are the game's too.
+- **Your own choice:** switch one boss off, play, and check that he fights as in the original while the rest of the mod works.
+- **Update** from an older version: did your settings stay, and does the game start?
+
 ## New in 0.6.0
 - **Waves** (Quelaag, Stray Demon, the Four Kings, Smough, the large Ornstein, Nito, Seath): a roll towards the boss when the wave arrives should avoid it, a roll away should not. Is the window too short, good or too long?
 - **Demon Prince** (Demon Ruins): both versions of the second phase, dying in the second phase (the two demons should come back), leaving and coming back after the victory (the boss stays dead).

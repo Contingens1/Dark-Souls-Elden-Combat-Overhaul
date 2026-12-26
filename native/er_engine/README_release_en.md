@@ -59,6 +59,24 @@ An update changes only the files in the mod folder — it does not touch the gam
 - **Play offline only.** The mod changes how the game works in memory — online play risks a ban. The mod has no network block of its own; before launching, switch Steam to offline mode or set the game to start offline.
 - On a different version of `DarkSoulsRemastered.exe` the hooks will not install and the DLL mechanics will not work (log: `bin\er_engine.log`).
 
+## New in 0.7.0
+
+Test version (pre-release).
+
+**A new window of the mod** (`Setup.bat`, in English and Polish)
+- **Presets on the first screen:** Normal, Easy, Original bosses and Movement only. Choose one and click **PLAY**.
+- **Every option separately:** each movement feature, each reworked boss, each new enemy and the additional bonfire before Bed of Chaos. See "Presets and options" above.
+- The same on Linux: `Setup.sh --preset`, `--on`, `--off`, `--options`.
+- **Your settings stay after the update.** The variant Easy becomes the preset Easy, and a bonfire that was switched off stays off.
+- The files of the bosses are now in separate folders in `files\bosses`, one per option.
+
+**Fixed**
+- The desktop shortcut was not created when the path of the mod had letters outside the Windows code page.
+
+### Possible bugs in 0.7.0
+- **Your own choice:** it is checked that the game gets the right files, but not every fight with every mix. If something is wrong, tell us which options were on (they are in `bin\er_engine.ini`, sections `[Launcher]` and `[Content]`).
+- **Linux:** checked only on a mock Steam installation, without starting the game.
+
 ## New in 0.6.0
 
 Test version (pre-release). Many boss changes; checked in short, largely automated trials in the game, not yet in a normal playthrough. What to check and possible bugs: "Possible bugs in 0.6.0" below.
@@ -83,7 +101,7 @@ Test version (pre-release). Many boss changes; checked in short, largely automat
 - **Jumping sideways while locked on:** the character faces the target and no longer turns its back to it.
 
 **On and off**
-- **An additional bonfire before Bed of Chaos** (Lost Izalith, the small tower before the bridge to the boss) — `Setup.bat`, tab "Rozgrywka". On by default, also in the variant Easy.
+- **An additional bonfire before Bed of Chaos** (Lost Izalith, the small tower before the bridge to the boss) — `Setup.bat`, "Every option separately". On by default, also in Easy.
 - **The mod in a folder with special letters:** when the path of the mod had letters outside the Windows code page (e.g. `C:\Users\Łukasz` on an English Windows), the game started without the mod and without a message. Now the mod works. Run `Setup.bat` once after the update.
 
 ### Possible bugs in 0.6.0
