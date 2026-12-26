@@ -240,7 +240,7 @@ for %%I in ("%MODENGINE2%\modengine2_launcher.exe") do "%%~dpsImodengine2_launch
 # 4. Launcher and setup. The scripts are saved with a BOM: Windows PowerShell 5.1 reads BOM-less files as ANSI and
 #    would break Polish text. options.json, texts.json and Window.xaml are read as UTF-8 by the scripts themselves.
 New-Item -ItemType Directory -Force "$out\setup\lib" | Out-Null
-foreach ($f in 'Setup.ps1', 'Update.ps1', 'lib\Core.ps1', 'lib\Window.ps1', 'lib\ModCatalog.ps1', 'lib\CatalogPage.ps1', 'lib\SelfTest.ps1') {
+foreach ($f in 'Setup.ps1', 'Update.ps1', 'lib\Core.ps1', 'lib\Window.ps1', 'lib\GameKeys.ps1', 'lib\ModCatalog.ps1', 'lib\CatalogPage.ps1', 'lib\SelfTest.ps1') {
     $s = [IO.File]::ReadAllText("$PSScriptRoot\setup\$f", [Text.Encoding]::UTF8)
     $s = $s.Replace('{VERSION}', $Version).Replace('{EXE_SHA256}', $exeSha256).Replace('{REPO}', $Repo)
     [IO.File]::WriteAllText("$out\setup\$f", $s.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8Bom)

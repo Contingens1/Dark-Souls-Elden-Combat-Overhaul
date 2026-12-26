@@ -2,6 +2,7 @@
 # New-LauncherWindow builds it (nothing is shown), Show-LauncherWindow runs it.
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml, System.Windows.Forms
+. (Join-Path $SetupDir 'lib\GameKeys.ps1')
 
 # Colours of the window: key in Window.xaml -> colour. 'ember' is what the XAML holds.
 $script:Themes = [ordered]@{
@@ -60,6 +61,7 @@ function New-LauncherWindow([string]$theme = 'ember') {
     $script:W.ChkShortcut.IsChecked = $sc -ne 'none'
     $script:W.ChkShortcutWindow.IsChecked = $sc -ne 'game'
     foreach ($e in Get-ExtraMods) { [void]$script:W.ModsList.Items.Add($e) }
+    Add-KeysBar
     Invoke-CatalogHook 'Add-CatalogPage'
     if ($script:Lang -eq 'pl') { $script:W.LangPl.IsChecked = $true } else { $script:W.LangEn.IsChecked = $true }
     Update-Texts
@@ -261,6 +263,7 @@ function Update-View {   # controls <- $State, $Preset
     $w.FoldCount.Text = T 'fold_count' $on $all
     if ($script:Saved -ne (Get-StateText)) { Set-GameLine }
     Update-ModsNote
+    Update-KeysBar
     Invoke-CatalogHook 'Update-CatalogPage'
 }
 

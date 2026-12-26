@@ -1,4 +1,4 @@
-# All tests of a finished package, side by side: test_installer.ps1 (three parts), test_package.py (two halves), test_start.py and test_catalog.ps1.
+# All tests of a finished package, side by side: test_installer.ps1 (three parts), test_package.py (two halves), test_start.py, test_catalog.ps1 and test_keys.ps1.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher\run_tests.ps1 -Zip <package.zip> [-PrevZip <0.5.12.zip>] -ModEngine2 <folder> -SfDir <SoulsFormats folder>
 param([string]$Zip, [string]$PrevZip = '', [string]$ModEngine2, [string]$SfDir)
 $ErrorActionPreference = 'Stop'
@@ -18,6 +18,7 @@ try {
     & $start 'window' 'powershell' "$ps -Part window"
     & $start 'update' 'powershell' "$ps -Part update"
     & $start 'catalog' 'powershell' "-NoProfile -ExecutionPolicy Bypass -File `"$here\test_catalog.ps1`" -Pkg `"$new`""
+    & $start 'keys' 'powershell' "-NoProfile -ExecutionPolicy Bypass -File `"$here\test_keys.ps1`" -Pkg `"$new`""
     & $start 'start' 'python' "-B `"$here\test_start.py`" --pkg `"$new`" --work `"$work\w0`""
     $py = "-B `"$here\test_package.py`" --pkg `"$new`" --sf-dir `"$SfDir`""
     & $start 'choices' 'python' "$py --work `"$work\w1`" --only `"^(?!old_)`""

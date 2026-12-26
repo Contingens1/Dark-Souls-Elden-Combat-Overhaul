@@ -71,7 +71,7 @@ Test version (pre-release).
 - **Ornstein and Smough:** the big Ornstein no longer hurts with a spear that has already stopped. A bug of the original game is fixed: when one of them died during an attack of the other, an unseen hit stayed in the room after the cutscene.
 
 **Controls**
-- **The jump on the keyboard is on the "Jump" key of the game's settings (Space by default), no longer fixed on `J`.** If the game also has the roll on Space (its default), the jump stays on `J` until you give the roll another key. Pad as before: L3.
+- **The jump on the keyboard is on the "Jump" key of the game's settings (Space by default), no longer fixed on `J`.** If the game also has the roll on Space (its default), the jump stays on `J` until you give the roll another key. One click in the mod's window does that, on the page "Play". Pad as before: L3.
 
 **Graphics**
 - **Page "Graphics mods" in the mod window:** three recommended mods of other authors with links. You download a mod from Nexus Mods; the window finds the file in Downloads, unpacks it and adds it. The mods themselves are not part of this package.
@@ -412,7 +412,7 @@ Test version (pre-release): fixes checked in the game, but bugs may still appear
 ## Controls
 
 - **Jump on the pad:** **L3** (pressing the left stick), nothing to set.
-- **Jump on the keyboard** *(since 0.7.2)*: the key of the row **"Jump"** in the game's Key settings, **Space** by default. But the game also has "Dash/Roll/Backstep" on Space by default. As long as both rows have the same key, the jump is on **`J`**, so that one press does not do two things. To jump with Space: in the game, System → Key settings → Keyboard & Mouse, give "Dash/Roll/Backstep" another key, for example a side button of the mouse. It works at once, without a restart.
+- **Jump on the keyboard** *(since 0.7.2)*: the key of the row **"Jump"** in the game's Key settings, **Space** by default. But the game also has "Dash/Roll/Backstep" on Space by default. As long as both rows have the same key, the jump is on **`J`**, so that one press does not do two things. To jump with Space, give the roll another key: in the mod's window, on the page "Play", with the game closed (the window changes only these two keys in the game's settings file and leaves one copy next to it, `DarkSoulsKeys_before_launcher.ini`), or in the game itself: System → Key settings → Keyboard & Mouse.
 - The jump from a sprint as in DSR works too.
 - **Jump attack:** the normal attack button (R1 / R2) during a jump.
 

@@ -1,6 +1,6 @@
 # Draws the launcher window of a package into PNG files, so that its look can be judged without installing anything.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\launcher\render_preview.ps1 -Pkg <package> -Out <folder>
-#       [-Looks ember,lordran,abyss] [-Langs pl,en] [-Scales 100,150] [-Views play,options,custom,mods,catalog,catalogadd,settings,nome2]
+#       [-Looks ember,lordran,abyss] [-Langs pl,en] [-Scales 100,150] [-Views play,options,custom,keys,keyswait,mods,catalog,catalogadd,settings,nome2]
 # The window is opened off the screen; the package is not changed. A scale draws the same layout with that many pixels, as
 # Windows does; -Width / -Height give the window size in units of 1/96 inch (a 1920 x 1080 screen at 150 % has 1280 x 680 free).
 param([string]$Pkg, [string]$Out, [string]$Looks = 'ember', [string]$Langs = 'pl', [string]$Scales = '100', [string]$Views = 'play', [int]$Width = 0, [int]$Height = 0, [string]$ShownMe2 = 'C:\ModEngine2')
@@ -13,6 +13,10 @@ $ExpectedExeSha = ''
 $script:LangChoice = 'auto'; $script:PkgError = ''
 . (Join-Path $SetupDir 'lib\Core.ps1')
 . (Join-Path $SetupDir 'lib\Window.ps1')
+# Made-up control settings of the game: the look must not depend on this computer. keys = separate keys, keyswait = waits for a key.
+function global:Get-GameKeysPath { return Join-Path ([IO.Path]::GetTempPath()) 'er_keys_preview.ini' }
+function Set-PreviewKeys([int]$roll) { [IO.File]::WriteAllText((Get-GameKeysPath), "[KEYBOARD_AND_MOUSE]`r`nACTION_Action_BackStep = $roll`r`nACTION_Action_BackStep_mod = 300`r`nACTION_Action_Jump = 57`r`nACTION_Action_Jump_mod = 300`r`n") }
+Set-PreviewKeys 57
 New-Item -ItemType Directory -Force $Out | Out-Null
 
 function Invoke-Layout($win) {
@@ -41,6 +45,7 @@ foreach ($theme in $Looks.Split(',')) {
         $win.WindowStartupLocation = 'Manual'; $win.Left = -5000; $win.Top = -5000; $win.ShowInTaskbar = $false; $win.ShowActivated = $false
         $win.Show()
         foreach ($view in $Views.Split(',')) {
+            Set-PreviewKeys 57; $script:KeyWait = ''; $script:KeyNote = $null
             Set-Page 'Play'; Select-Preset 'Normal'; $w.Fold.IsChecked = $false; $w.OptionsPanel.Visibility = 'Collapsed'; $w.PagePlay.ScrollToTop()
             $w.ModsList.Items.Clear()
             # A status line without the paths of this computer: as if Mod Engine 2 were found.
@@ -77,6 +82,8 @@ foreach ($theme in $Looks.Split(',')) {
                     }
                     Set-Page 'Catalog'; Update-CatalogPage
                 }
+                'keys' { Set-PreviewKeys 260; $script:KeyNote = @('Good', (T 'keys_saved')); Update-KeysBar }
+                'keyswait' { $script:KeyWait = 'roll'; Update-KeysBar }
                 'settings' { Set-Page 'Settings' }
             }
             foreach ($s in $Scales.Split(',')) { Save-View $win (Join-Path $Out "${view}_${lang}_${theme}_$s.png") ([int]$s) }

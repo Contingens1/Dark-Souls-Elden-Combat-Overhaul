@@ -71,7 +71,7 @@ Wersja testowa (pre-release).
 - **Ornstein i Smough:** wielki Ornstein nie rani włócznią, która już się zatrzymała. Naprawiony błąd oryginalnej gry: gdy jeden ginął w chwili ataku drugiego, po przerywniku w sali zostawał niewidoczny cios.
 
 **Sterowanie**
-- **Skok na klawiaturze jest pod klawiszem „Skok” z ustawień gry (domyślnie spacja), a nie na stałe pod `J`.** Jeśli masz w grze pod spacją także przewrót (tak jest domyślnie), skok zostaje pod `J`, dopóki nie dasz przewrotowi innego klawisza. Pad bez zmian: L3.
+- **Skok na klawiaturze jest pod klawiszem „Skok” z ustawień gry (domyślnie spacja), a nie na stałe pod `J`.** Jeśli masz w grze pod spacją także przewrót (tak jest domyślnie), skok zostaje pod `J`, dopóki nie dasz przewrotowi innego klawisza. Zrobisz to jednym kliknięciem w oknie moda, na stronie „Gra”. Pad bez zmian: L3.
 
 **Grafika**
 - **Strona „Mody graficzne” w oknie moda:** trzy polecane mody innych autorów z linkami. Pobierasz mod z Nexus Mods, a okno samo znajduje plik w Pobranych, rozpakowuje go i dodaje. Same mody nie są częścią tej paczki.
@@ -410,7 +410,7 @@ Wersja testowa (pre-release): poprawki sprawdzone w grze, ale mogą pojawić si�
 ## Sterowanie
 
 - **Skok na padzie:** **L3** (wciśnięcie lewej gałki), bez żadnych ustawień.
-- **Skok na klawiaturze** *(od 0.7.2)*: klawisz z wiersza **„Skok”** w ustawieniach sterowania gry, domyślnie **spacja**. Gra ma jednak domyślnie pod spacją także „Sprint/Przewrót/Krok w tył”. Dopóki oba wiersze mają ten sam klawisz, skok jest pod **`J`**, żeby jedno wciśnięcie nie robiło dwóch rzeczy. Żeby skakać spacją: w grze System → Ustawienia sterowania → Klawiatura i mysz, daj sprintowi / przewrotowi inny klawisz, np. boczny przycisk myszy. Działa od razu, bez restartu.
+- **Skok na klawiaturze** *(od 0.7.2)*: klawisz z wiersza **„Skok”** w ustawieniach sterowania gry, domyślnie **spacja**. Gra ma jednak domyślnie pod spacją także „Sprint/Przewrót/Krok w tył”. Dopóki oba wiersze mają ten sam klawisz, skok jest pod **`J`**, żeby jedno wciśnięcie nie robiło dwóch rzeczy. Żeby skakać spacją, daj przewrotowi inny klawisz: w oknie moda, na stronie „Gra”, przy wyłączonej grze (okno zmienia tylko te dwa klawisze w pliku ustawień gry i raz zostawia obok kopię `DarkSoulsKeys_before_launcher.ini`), albo w samej grze: System → Ustawienia sterowania → Klawiatura i mysz.
 - Skok ze sprintu jak w DSR też działa.
 - **Atak z wyskoku:** zwykły przycisk ataku (R1 / R2) w trakcie skoku.
 
