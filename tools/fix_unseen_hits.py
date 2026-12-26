@@ -4,7 +4,8 @@ Same complaint as with the Taurus Demon (tools/fix_taurus_hits.py, accepted by t
 they stand, in a blow longer than the 0.433 s protection of one roll) and were checked in the game with lab_ciosy.py (health lost on the standing point, pictures of the same moment).
   Asylum Demon (c2232)   3014, 3023: the 2 m blast around both feet opened 0.07-0.14 s after the landing and stayed 0.2 s.  Now at the landing and for 0.1 s; 3023 had no dust at all, it gets the
                          foot dust of 3014, so the blast can be seen.
-  Gaping Dragon (c5260)  turns and steps on the spot (600-605): no damage from the feet.  Bite 3000 and 3010: the feet that stand (below 5 m/s) no longer hurt, the real step does.
+  Gaping Dragon (c5260)  3000 and 3010: the feet that stand (below 5 m/s) no longer hurt, the real step does.  Turns (600-605) keep all their foot hits: the feet move there (7-20 m/s), and
+                         the player wants a quick turn to hurt (2026-12-26: a standing foot must not, a sudden turn may).
   Ornstein (c5271)       3014, the landing with the spear: the spear in the ground hurt for 0.4 s after it had stopped, now it ends with the spear.
 Checked and left alone, because the hit is visible or covered by one roll: Quelaag 3002 / 3007-3009 (fire), Stray Demon 3005, Smough 3008 / 3009, Iron Golem 3004 / 3007 (dust and camera shake).
 Input = the layers of merge_release.py that hold these files, never the merged result."""
@@ -15,7 +16,7 @@ from sfbridge import load_soulsformats, read_binder, read_file, to_memory  # noq
 M = R / "dist/mods"; SRC = {"c2232": M / "bossy_nightreign/files_porty", "c5260": M / "gaping_proba/files", "c5271": M / "bossy_proba/files"}
 arg = lambda e: bytes(e.GetParameterBytes(False)).ljust(12, b"\0"); judge = lambda e: struct.unpack_from("<i", arg(e), 8)[0] if int(e.Type) == 1 else None
 LAND = {3014: 1.90, 3023: 3.03}; BLAST = {252: 3, 253: 4}; FOOT_DUST = 12239                # Asylum Demon: moment of the landing (foot dust / landing sound), blast -> foot
-FEET = range(300, 306); TURNS = range(600, 606)                                              # Gaping Dragon: judge ids of the feet
+FEET = range(300, 306)                                                                       # Gaping Dragon: judge ids of the feet
 STANDING = {3000: (1.73, 1.83, 1.93, 2.80, 3.47, 4.00, 4.17), 3010: (3.67,)}                 # start of the windows in which the foot stands (3.70 of 3000 is a real step)
 SPEAR = (3014, 240, .30)                                                                     # Ornstein: clip, judge, first frame at which the spear stands
 
@@ -39,8 +40,8 @@ def gaping(T, new):
     for a in T.Animations:
         i = int(a.ID)
         for e in list(a.Events):
-            if judge(e) in FEET and (i in TURNS or any(abs(float(e.StartTime) - s) < .02 for s in STANDING.get(i, ()))): a.Events.Remove(e); n += 1
-    return n, 52
+            if judge(e) in FEET and any(abs(float(e.StartTime) - s) < .02 for s in STANDING.get(i, ())): a.Events.Remove(e); n += 1
+    return n, 8
 
 
 def ornstein(T, new):

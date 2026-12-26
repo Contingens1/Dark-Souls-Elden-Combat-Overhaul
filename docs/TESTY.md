@@ -53,7 +53,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 | Catacombs, na sam dół | Pinwheel: trudniejszy | 44 |
 | Undead Parish | most: wygląd Dragonslayer Armour i jego przerywnik; drugie ognisko przy schodach tylko w `wszystko_proba.bat` | 35, 32 |
 | Undead Burg, arena Capra Demona | nowa, szersza arena, schody i kamera; jego ruchy i kombinacje | 40, 37 |
-| Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą; stój przy nogach, gdy się obraca | 38, 48 |
+| Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą; stój przy nogach, gdy nie rusza stopami | 38, 48 |
 | Darkroot Garden | wygląd Ordovisa | 35 |
 | Quelaag's Domain | wybuch Quelaag jako fala ognia | 33 |
 | Demon Ruins: Bonfire 1 | Ceaseless Discharge: ramię po uderzeniu już nie rani | 33 |
@@ -145,8 +145,8 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 
 ### 48. Asylum Demon, Gaping Dragon, wielki Ornstein: bez niewidocznych trafień
 - **Uruchom:** `GRACZ\uruchom\wersja_07_test.bat` (ta próba jest już w nim, w wydanej 0.7.1 jeszcze nie). `M` = teleport do ogniska, `9` = pokonani bossowie wracają.
-- **Co się zmieniło:** to samo, co u Taurus Demona. Asylum Demon: wstrząs po skoku bije w chwili lądowania, a nie po nim, i przy skoku w miejscu widać teraz kurz spod stóp. Gaping Dragon: stopy nie ranią, gdy obraca się albo stoi. Wielki Ornstein: włócznia wbita w ziemię po skoku nie rani już, gdy się zatrzyma.
-- **Sprawdź:** stój przy nogach Gaping Dragona, gdy się obraca. Przy skoku Asylum Demona przeturlaj się w chwili lądowania i zostań obok. U Ornsteina (gdy Smough zginie pierwszy) podejdź do włóczni zaraz po lądowaniu.
+- **Co się zmieniło:** to samo, co u Taurus Demona. Asylum Demon: wstrząs po skoku bije w chwili lądowania, a nie po nim, i przy skoku w miejscu widać teraz kurz spod stóp. Gaping Dragon: stopa nie rani, gdy stoi na ziemi; przy obrocie i kroku rani jak dawniej. Wielki Ornstein: włócznia wbita w ziemię po skoku nie rani już, gdy się zatrzyma.
+- **Sprawdź:** stój przy nogach Gaping Dragona, gdy atakuje paszczą i nie rusza stopami. Przy skoku Asylum Demona przeturlaj się w chwili lądowania i zostań obok. U Ornsteina (gdy Smough zginie pierwszy) podejdź do włóczni zaraz po lądowaniu.
 - **Oddajesz:** czy coś jeszcze trafia, chociaż nic Cię nie dotknęło, i czy któryś z nich nie zrobił się za łatwy.
 
 ### 46. Nowy launcher z presetami (jest już w 0.7.0, do oceny)
