@@ -1,10 +1,11 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-26, po wydaniu 0.7.1. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-26, wieczór, wersja 0.7.2. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
+| **50** | **Przejście gry we dwoje na 0.7.2** (instalacja, co-op, bossowie) | ile chcecie | teraz, najważniejsze |
 | 32 | **Własne ognisko** | 5 min | teraz |
 | 33 | **Bossowie: uczciwe fale, szybsze tempo** | 20 min | teraz |
 | 34 | **Bicze w ataku z wyskoku** | 5 min | teraz |
@@ -13,69 +14,81 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 38 | **Gaping Dragon: spójne ruchy i fala w chwili lądowania** | 10 min | teraz |
 | 40 | **Nowa arena Capra Demona** | razem z 37 | teraz |
 | 39 | **Stray Demon i Asylum Demon bez przeskoków** (propozycja) | 8 min | gdy będzie czas |
-| 35 | **Wygląd przeniesionych wrogów, Demon Ruins i Lost Izalith** | 15 min | teraz |
 | 41 | **Kaiden w Undead Burg** | 10 min | teraz |
 | 42 | **Devonia: mgła nad ogniskiem** | 5 min | teraz |
 | 43 | **Ognisko przed Bed of Chaos** | 3 min | teraz |
 | 44 | **Trudniejszy Pinwheel** | 10 min | teraz |
 | 45 | **Axe of Gwynfrey jako Twoja broń** | 15 min | teraz |
-| 46 | **Nowy launcher z presetami** | 10 min | teraz |
-| 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
 | 22 | **Demon Prince: druga faza i efekty (laser i meteory)** | 20 min | teraz |
-| 9 | **Zawis przy skoku ze schodów, we dwoje** | 15 min | gdy będzie druga osoba |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | później, gdy będzie czas |
+| – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
+| 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 
 Od 19.12 skoki, lądowania i przeskok stóp (dawne 1zk, 1zh, 25) Claude sprawdza sam w grze. Teleport z panelu (24) odpada: to tylko menu debugowania.
 Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uruchom `GRACZ\uruchom\przelacz_skoki.bat`, wybierz `1` (stara wersja), porównaj; `2` wraca do nowej. Napisz, która lepsza.
-| 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
-| G2 | **Mody graficzne: czy gra działa i jak wygląda** | 15 min | teraz |
-| – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
 
 ## TERAZ
 
-**Prawie wszystko do sprawdzenia jest już w wydanej wersji 0.7.1 (prerelease).** Nowe od 0.7.1 (już w tym samym pliku startowym, osobno nie trzeba sprawdzać): krótsze fale i brak niewidocznych trafień u Taurus Demona, Asylum Demona, Gaping Dragona oraz Ornsteina i Smougha. Napisz tylko, jeśli coś trafi Cię znikąd. Twoje odpowiedzi decydują, co poprawić przed 1.0. Najwięcej zmieniają 33 (fale u bossów), 22 (Demon Prince) i 37 z 40 (Capra Demon i jego arena).
+### 50. Przejście gry we dwoje na 0.7.2 (najważniejsze)
+Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy niżej (22, 32-45) sprawdzacie wtedy po drodze; osobno robisz je tylko, gdy chcesz.
+
+**Instalacja (oboje, ok. 10 min)**
+1. Pobierzcie 0.7.2 z GitHuba i rozpakujcie do nowego folderu. Uruchomcie `Setup.bat`, wybierzcie **Normal**, nic nie zmieniajcie, „Zapisz”.
+2. Pobierzcie Seamless Co-op (<https://www.nexusmods.com/darksoulsremastered/mods/899>), oboje tę samą wersję, i rozpakujcie do osobnego folderu. W `SeamlessCoop\ds1sc_settings.ini` to samo hasło, `allow_invaders = 0`, `serverless_features = 0`.
+3. **Uruchamiajcie oboje** `Launch_SeamlessCoop_with_logs.bat` z folderu moda (to samo co „Uruchom co-op”, tylko z zapisem błędów). Za pierwszym razem poda się ścieżkę do folderu SC.
+4. Na pierwszą sesję bez modów graficznych. Dołóżcie je później na stronie „Mody graficzne” w oknie moda, najlepiej po jednym.
+
+**Gdy coś jest nie tak:** od razu `F8`, zapiszcie miejsce i godzinę. Potem skopiujcie `bin\er_engine.log` od obu osób, zanim ktoś uruchomi grę ponownie.
+
+**Na co patrzeć**
+
+| Gdzie | Co |
+|---|---|
+| wszędzie | czy ktoś zawisa w powietrzu po skoku ze schodów albo z drabiny (dawniej Anor Londo); czy skoki i uniki drugiej osoby wyglądają normalnie; czy gra się nie zacina |
+| każdy boss | czy gość widzi ten sam pasek życia i tę samą drugą fazę; czy walka nie jest za łatwa we dwoje; czy po wygranej oboje mają bossa zaliczonego |
+| Undead Asylum | Asylum Demon: fala w chwili lądowania, jeden przewrót wystarcza |
+| Undead Burg | Taurus Demon: krótka fala topora; Kaiden na placu z psami (41); Capra Demon i jego arena (37, 40) |
+| Undead Parish, Depths | Dragonslayer Armour na moście; Gaping Dragon (38) |
+| Quelaag's Domain | wybuch jako fala ognia (33) |
+| Sen's Fortress | Devonia na dachu i mgła nad ogniskiem (42) |
+| Anor Londo | Ornstein i Smough (33); Gwynfrey i jego topór: czy dostaje go też gość (45) |
+| Catacombs, Tomb of the Giants | Pinwheel (44); Nito (33) |
+| Demon Ruins, Lost Izalith | Demon Prince (22), Firesage, nowe ognisko (43), łagodniejsze światło |
+| Crystal Cave, The Abyss | Seath i Four Kings (33) |
+
+**Oddajesz:** przy każdym bossie jedno słowo (za łatwy / dobry / za trudny), a poza tym tylko to, co było źle: gdzie, kto był hostem, log. Z tego układam 1.0.
 
 ### Najpierw obejrzyj (10 min, bez gry)
 **Otwórz:** `GRACZ\PODGLAD\index.html` (dwuklik). Lasery, wybuchy i ruchy bossów grają tam obok siebie, ze zwolnieniem i klatka po klatce. Jest też arena przed i po oraz lista zmian u bossów. Część odpowiedzi możesz dać już stąd, bez grania. Laser, meteor, pazury i truciznę już wybrałeś.
 **Nowe od 25.12, 15:00:** truciznę złamaną bielą i meteor pośredni masz obok starych wersji; doszły ruchy Capra Demona, Gaping Dragona i Stray Demona przed i po.
 **Fale (sekcja z falami):** wybrane 25.12. Quelaag, Stray Demon i Four Kings mają falę z żarem, Smough i wielki Ornstein spokojniejszą falę piorunów. Na stronie to wersja „Nowa fala”. Oceniasz ją w grze, test 33.
 
-### Wszystkie próby za jednym razem (ok. 100 min)
-**Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. To wersja 0.7.1 (0.7.0 z nowym wyglądem topora, poprawionym Taurusem i trudniejszym Pinwheelem) z panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
-Wersje 0.6.0, 0.7.0 i 0.7.1 są już na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
-Przy numerach 22, 32–38 i 40–43 niżej możesz zamiast podanego pliku użyć tego jednego. Wyjątek: drugie ognisko przy Andre z testu 32 jest tylko w `wszystko_proba.bat`. Pokonani bossowie, także Demon Prince i Kaiden, wracają po klawiszu `9`.
+### Zamiast grania: wszystkie próby za jednym razem, samemu (ok. 100 min)
+**Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. To wersja 0.7.1 z poprawkami ciosów z 0.7.2 i z panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
+Wersje 0.6.0-0.7.2 są na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
+Przy numerach 22, 32–34, 36–38 i 40–43 niżej możesz zamiast podanego pliku użyć tego jednego. Wyjątek: drugie ognisko przy Andre z testu 32 jest tylko w `wszystko_proba.bat`. Pokonani bossowie, także Demon Prince i Kaiden, wracają po klawiszu `9`.
 Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są niżej, pod numerem testu.
 
 | Gdzie (`M`) | Co sprawdzić | Test |
 |---|---|---|
-| Undead Burg, w dół na plac z psami | Kaiden w nowym miejscu; namierz go, biegnij w bok i skocz; potem Whip albo Notched Whip: lekki i silny atak z wyskoku; przy okazji jego zbroja i futro | 41, 36, 34, 35 |
+| Undead Burg, w dół na plac z psami | Kaiden w nowym miejscu; namierz go, biegnij w bok i skocz; potem Whip albo Notched Whip: lekki i silny atak z wyskoku | 41, 36, 34 |
 | Catacombs, na sam dół | Pinwheel: trudniejszy | 44 |
-| Undead Parish | most: wygląd Dragonslayer Armour i jego przerywnik; drugie ognisko przy schodach tylko w `wszystko_proba.bat` | 35, 32 |
+| Undead Parish | drugie ognisko przy schodach, tylko w `wszystko_proba.bat` | 32 |
 | Undead Burg, arena Capra Demona | nowa, szersza arena, schody i kamera; jego ruchy i kombinacje | 40, 37 |
 | Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą | 38 |
-| Darkroot Garden | wygląd Ordovisa | 35 |
 | Quelaag's Domain | wybuch Quelaag jako fala ognia | 33 |
 | Demon Ruins: Bonfire 1 | Ceaseless Discharge: ramię po uderzeniu już nie rani | 33 |
 | Demon Ruins: Bonfire 1, za Ceaseless Discharge (najpierw go pokonaj) | Demon Prince: raz wersja z laserem, raz z meteorami; drugi wygląd lasera w `wszystko_proba_laser_D.bat` | 22 |
-| Sen's Fortress, dach | wygląd Devonii i mgła w wyrwie nad ogniskiem | 35, 42 |
+| Sen's Fortress, dach | mgła w wyrwie nad ogniskiem u Devonii | 42 |
 | Lost Izalith: Bonfire 2 | nowe ognisko w małej wieży przed Bed of Chaos | 43 |
-| Anor Londo: Interior | Ornstein i Smough, druga faza (najważniejsze z testu 33); potem Gwynfrey i jego topór jako nagroda | 33, 35, 45 |
+| Anor Londo: Interior | Ornstein i Smough, druga faza (najważniejsze z testu 33); potem Gwynfrey i jego topór jako nagroda | 33, 45 |
 | Tomb of the Giants: Nito | krzyk Nito jako fala | 33 |
 | Crystal Cave: Seath | kryształy Seatha jako fala | 33 |
 
 - Klawisze pomocnicze: `9` przywraca pokonanych bossów, `3` nieśmiertelność, `4` zabijanie jednym ciosem, `F8` zapis logu, gdy coś jest nie tak.
 - **Oddajesz:** przy każdym numerze „wchodzi do gry”, „popraw: co” albo „nie”.
-- Osobne skróty przy testach są tylko do porównań: drugi laser Demon Prince (`wszystko_proba_laser_D.bat`) i warianty Demon Ruins / Lost Izalith (`grafika_proba.bat`, `A` i `B`).
+- Osobny skrót tylko do porównania: drugi laser Demon Prince (`wszystko_proba_laser_D.bat`).
 
-### G2. Mody graficzne: czy gra działa i jak wygląda
-- **Uruchom:** `GRACZ\uruchom\grafika.bat`. Wybory: `3` sam Visual Overhaul, `4` sam Shader Overhaul, `1` oba naraz,
-  `2` Re-Remastered, `0` bez modów (porównanie). Wszystkie poza `2` i `0` mają tekstury DSR 2020.
-- Najpierw `3`, `4` i `1` w tych samych miejscach: ognisko w Firelink i jedno miejsce w Archiwach Księcia albo
-  Blighttown (tam `1` różni się od `3` najbardziej). Dodatkowo płaskowyż po Ceaseless Discharge w Demon Ruins (arena Demon Prince'a): tam `3` i `1` świecą inaczej
-  (mgła, kolor, poświata), więc od razu widać, czy efekty bossa nie toną w bloomie.
-- Potem `3` i `2`: 2-3 mapy, jedna walka, arena Godfreya (Anor Londo) i Devonii (dach Sen's).
-- **Oddajesz:** dla każdego zestawu: działa / wywala się; czy coś wygląda źle (ciemno, świeci, czarne powierzchnie,
-  dziwne nasze bossy); który zostawiasz. Zrzuty ekranu mile widziane.
 
 ### 32. Własne ognisko (próba, do decyzji)
 - **Uruchom:** `GRACZ\uruchom\ognisko_proba.bat` (zwykła gra z jednym dodanym ogniskiem; `normal.bat` bez zmian).
@@ -142,10 +155,6 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 - **Oddajesz:** rozmiar 1, 2 czy 3 (bez odpowiedzi zostaje 1); siła: za słaby / dobra / za mocny; inne uwagi.
 - **Uwaga:** po próbie zapis z toporem można wczytać w zwykłej grze. Topór jest wtedy pustym miejscem bez nazwy, postać bije pięściami, a po powrocie do próby topór wraca.
 
-### 46. Nowy launcher z presetami (jest już w 0.7.0, do oceny)
-- **Uruchom:** `GRACZ\uruchom\launcher_proba.bat`. To osobna paczka, zwykłej instalacji nie rusza. Trzy wyglądy obok siebie: `GRACZ\launcher_podglad\index.html`.
-- **Sprawdź:** wybierz Easy i zagraj chwilę. Potem Normal, w opcjach wyłącz Capra Demona, zapisz, zagraj: ma być taki jak w oryginale.
-- **Oddajesz:** czy okno jest czytelne; który wygląd (A, B czy C); czy cztery presety wystarczą; czy skrót na pulpicie ma otwierać okno (teraz) czy od razu grę; czego brakuje.
 
 ### 38. Gaping Dragon: spójne ruchy
 - **Uruchom:** to samo, `M`, Depths.
@@ -170,11 +179,6 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 - Potem to samo inną bronią, np. mieczem: ma być jak dotąd.
 - **Oddajesz:** czy wygląda dobrze i czy może wejść do głównej gry.
 
-### 35. Wygląd przeniesionych wrogów oraz Demon Ruins i Lost Izalith (próba, do decyzji)
-- **Uruchom:** `GRACZ\uruchom\grafika_proba.bat`, na pytanie o wariant wybierz `0`. Obejrzyj Kaidena, Devonię, Ordovisa, Godfreya i Dragonslayer Armour (także jego przerywnik). Metal, skóra i włosy mają teraz właściwy połysk.
-- Potem uruchom jeszcze raz z `A` i z `B` i przejdź się po Demon Ruins i Lost Izalith. `A` = łagodniejszy kontrast, `B` = jeszcze łagodniejszy i słabsze kolory, `0` = jak w oryginale.
-- Zdjęcia przed i po: `work\analizy\grafika\zdjecia\` (`para_Dragonslayer.jpg`, `para_Devonia.jpg`, `para_Izalith_oryginal_A_B.jpg`).
-- **Oddajesz:** czy nowe materiały wrogów wchodzą do głównej gry; `0`, `A` czy `B`; czy coś razi.
 
 ### 22. Demon Prince: druga faza i efekty
 - **Uruchom:** `GRACZ\uruchom\kaiden_proba.bat` albo `wszystko_proba.bat` (sam Demon Prince: `demon_prince_noc.bat`). `M`, Demon Ruins: Bonfire 1. Lawa musi być wyschnięta, czyli Ceaseless Discharge pokonany. Pierwszą fazę skróci zabijanie jednym ciosem (klawisz **4**, potem wyłącz tym samym).
@@ -189,19 +193,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 - **Oddajesz:** który laser zostaje; czy fiolet jest już dobry, czy ma być bielszy; co działa, a co nie, osobno dla lasera i meteorów; które efekty wyglądają źle.
 - **Kule przy łapach strzelają teraz w gracza:** 6 salw po 4 komety, prosto w Ciebie. Sam bieg nie wystarcza, przewrót omija je łatwo. Jedna salwa zabiera ok. 130 punktów życia. Oceń, czy nie jest za łatwo albo za trudno.
 
-### 14. Firesage: krótkie potwierdzenie w paczce wydania
-Walka, cutscenka, bruzdy i AI zaakceptowane (19.12). Zostaje tylko sprawdzenie w paczce wydania, nie w wersji testowej.
-- **Uruchom:** grę z rozpakowanej paczki wydania (`Setup.bat`, wariant Normal).
-- Wejdź do bossa (scena), pokonaj go: napis zwycięstwa, dusze, przejście otwarte.
-- **Oddajesz:** „działa” albo co było inaczej.
 
-### 9. Zawis przy skoku ze schodów i skoki drugiej osoby (wstrzymany, czeka na drugą osobę)
-Sam i bez sesji nie zawisa (sprawdzone 15.12), więc potrzebna jest druga osoba. Plik jest gotowy (19.12): zapisuje, na czym postać stoi i kto jest obok.
-- **Przygotowanie:** skopiuj `GRACZ\coop_sonda\er_engine_diag.dll` do folderu `bin` w swojej paczce 0.5.10 (zastąp stary). Druga osoba nic nie zmienia.
-- **Uruchom (oboje):** `Launch_SeamlessCoop_with_logs.bat`, Anor Londo, bez noclipu.
-- **Schody:** skaczcie w dół z tych schodów, na których zawisało, osobno, po 5 razy. Gdy zawiśniesz, od razu **F8**.
-- **Płasko:** po 5 skoków każde, druga osoba patrzy. Czy skoki drugiej osoby dalej szarpią?
-- **Oddajesz:** gdzie zawisało i `bin\er_engine.log` z paczki, najlepiej z krótkim nagraniem jednego zawisu.
 
 ### 1k. Kamera: nagrania
 Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną postacią, na płaskim, otwartym miejscu.

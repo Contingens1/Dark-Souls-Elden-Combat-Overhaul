@@ -3,6 +3,11 @@
 Dla Claude i do wglądu. **To nie jest lista zadań:** co gracz ma zrobić, jest tylko w [TESTY.md](TESTY.md).
 Tu: tło, oczekiwane wpisy logu, strojenie. Nowe notatki dopisywać pod numerem testu z `TESTY.md`.
 
+## 50. Przejście we dwoje na 0.7.2 (2026-12-26)
+- Log testera: `bin\er_engine_diag.dll` z paczki (`ER_DIAG=2`), sonda lotu jak w punkcie 9 (`air own`, `air other`, `air own near`), więc `GRACZ\coop_sonda` nie jest potrzebna. Czytać log obu osób z tej samej sesji.
+- Z samego kodu wiadomo o dwóch ryzykach u gościa (bez objawu): druga faza bossa nie sprawdza, kto jest hostem (`BossPhaseTick`), a ograniczenie prędkości spadania zmienia się dla całej gry (`SetFallClamp`).
+- Pomiar przełączników: `work\analizy\launcher\przelaczniki*.py`; przejazd po bossach: `work\log_tools\bossy_przejazd.py` (`OUT_DIR`, warstwa `abyss_lab` dla Four Kings bez pierścienia).
+
 ## Wspólny start wersji 0.7 (2026-12-26)
 - `GRACZ\uruchom\wersja_07_test.bat`: rozpakowana paczka 0.7.0 (`dist\mods\wydanie07_proba`), konfiguracja `wersja_07_test.toml`, deweloperska DLL i log w `dist\mods\wersja_07_test\bin` (źródła jak `main`; klawisz `9` czyści też 11010880, 11010867, 11410889).
 - `work\analizy\wydanie07\test_paczki.py` kasuje i odtwarza `wydanie07_proba`; po nim trzeba odtworzyć `wersja_07_test.toml`.

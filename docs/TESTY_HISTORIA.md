@@ -4,6 +4,10 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 26.12, **46 (launcher z presetami):** wygląd i czcionka ok, presety sensowne (gracz). Warunek gracza „jeśli presety i przełączniki działają, to jest ok” sprawdzony w grze przez Claude na paczce 0.7.2: wszystkie 17 przełączników ruchu i kamery zmienia to, co obiecuje, i tylko to.
+- 26.12, **35 (wygląd przeniesionych wrogów, światło w Demon Ruins i Lost Izalith):** gracz obejrzał, wchodzi. Nowe materiały wrogów są w wydaniach od 0.6.0; łagodniejsze światło (wariant `A`) to od 0.7.2 opcja w launcherze, domyślnie włączona.
+- 26.12, **G2 (mody graficzne: `grafika.bat`):** zastąpione stroną „Mody graficzne” w oknie moda (0.7.2). Zestawy w grze nadal niesprawdzone, wchodzą do testu 50.
+- 26.12, **14 (Firesage w paczce wydania) i 9 (zawis przy skoku ze schodów we dwoje):** wchodzą do testu 50. Wersja z logiem z paczki 0.7.2 ma już sondę do zawisu, plików nie trzeba podmieniać.
 - 26.12, **48 (Taurus Demon, Asylum Demon, Gaping Dragon, Ornstein i Smough: uczciwe trafienia, po 0.7.1):** gracz nie testuje. Sprawdzone w grze przez Claude: jeden późny przewrót daje 0 obrażeń u Taurus i Asylum Demona, stojące stopy Gaping Dragona nie ranią, po przerywniku Ornsteina i Smougha nie zostaje niewidoczny cios. Promień fali Taurusa (1,5 m) dobrany na oko.
 - 26.12, **47 (Taurus Demon rani tylko tym, co widać, wersja 0.7.1):** ok (gracz).
 - 24.12, **26 (skok ze sprintu: lądowanie bez zacięcia nóg, wersja po poprawce):** dobrze (gracz).
