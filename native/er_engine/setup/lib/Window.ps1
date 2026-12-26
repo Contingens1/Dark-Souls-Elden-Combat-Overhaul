@@ -84,7 +84,7 @@ function Update-Texts {   # every text of the window in the current language; al
     $w = $script:W
     $map = @{ NavPlay = 'nav_play'; NavMods = 'nav_mods'; NavSettings = 'nav_settings'; BtnPlay = 'btn_play'; BtnSave = 'btn_save'; BtnFixMe2 = 'btn_fix_me2'
               BtnAddDir = 'mods_add_dir'; BtnAddDll = 'mods_add_dll'; BtnUp = 'mods_up'; BtnDown = 'mods_down'; BtnDel = 'mods_del'
-              BtnBrowse = 'btn_browse'; BtnFind = 'btn_find'; ChkUpdate = 'chk_update'; ChkShortcut = 'chk_shortcut'; ChkShortcutWindow = 'chk_shortcut_window'
+              BtnBrowse = 'btn_browse'; BtnFind = 'btn_find'; BtnGetMe2 = 'btn_get_me2'; NavHelp = 'nav_help'; ChkUpdate = 'chk_update'; ChkShortcut = 'chk_shortcut'; ChkShortcutWindow = 'chk_shortcut_window'
               BtnCoop = 'btn_coop'; BtnCoopHelp = 'btn_coop_help'; ChkPanel = 'chk_panel'; BtnLogs = 'btn_logs'; BtnIni = 'btn_ini'; BtnFolder = 'btn_folder' }
     foreach ($k in $map.Keys) { $w[$k].Content = T $map[$k] }
     $map = @{ PlayTitle = 'play_title'; FoldText = 'fold'; ModsTitle = 'mods_title'; ModsIntro = 'mods_intro'; ModsEmpty = 'mods_empty'; SetTitle = 'set_title'; Me2Intro = 'me2_intro'
@@ -428,6 +428,12 @@ function Start-FromWindow([string]$file) {
     $script:W.Window.Close()
 }
 
+# The manual: one page per language, opened in the browser. $part: the chapter to show (its id in the page).
+function Open-Manual([string]$part) {
+    $page = Join-Path $SetupDir "docs\Manual_$($script:Lang.ToUpper()).html"
+    if (Test-Path -LiteralPath $page) { Start-Process -FilePath (([Uri]$page).AbsoluteUri + $part) }
+}
+
 function Select-Folder([string]$text, [string]$start) {
     $dlg = New-Object Windows.Forms.FolderBrowserDialog
     $dlg.Description = $text
@@ -448,9 +454,11 @@ function Add-WindowHandlers {
     $w.BtnBack.Add_Click({ Select-Preset $script:Preset })
     $w.BtnSave.Add_Click({ [void](Save-Window) })
     $w.BtnPlay.Add_Click({ Start-FromWindow "Launch_$FileBase.bat" })
-    $w.BtnLogs.Add_Click({ Start-FromWindow 'Launch_with_logs.bat' })
-    $w.BtnCoop.Add_Click({ Start-FromWindow 'Launch_SeamlessCoop.bat' })
-    $w.BtnCoopHelp.Add_Click({ Start-Process -FilePath 'notepad.exe' -ArgumentList "`"$(Join-Path $PackageDir $(if ($script:Lang -eq 'pl') { 'Seamless_Coop.md' } else { 'Seamless_Coop_en.md' }))`"" })
+    $w.BtnLogs.Add_Click({ Start-FromWindow 'setup\Launch_with_logs.bat' })
+    $w.BtnCoop.Add_Click({ Start-FromWindow 'setup\Launch_SeamlessCoop.bat' })
+    $w.BtnCoopHelp.Add_Click({ Open-Manual '#coop' })
+    $w.NavHelp.Add_Click({ Open-Manual '' })
+    $w.BtnGetMe2.Add_Click({ Start-Process -FilePath 'https://www.nexusmods.com/darksoulsremastered/mods/790' })
     $w.BtnIni.Add_Click({ Start-Process -FilePath 'notepad.exe' -ArgumentList "`"$IniPath`"" })
     $w.BtnFolder.Add_Click({ Start-Process -FilePath 'explorer.exe' -ArgumentList "`"$PackageDir`"" })
     $w.BtnFixMe2.Add_Click({ Set-Page 'Settings' })

@@ -9,12 +9,13 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$package = $PSScriptRoot
+$package = Split-Path -Parent $PSScriptRoot   # this script is in setup\
+$custom = Join-Path $package 'custom'
 $suffix = if ($WithLogs) { '_logs' } else { '' }
-$baseConfig = Join-Path $package "ER-Inspired_DSR_Remake$suffix.toml"
-$coopConfig = Join-Path $package "ER-Inspired_DSR_Remake_coop$suffix.toml"
+$baseConfig = Join-Path $custom "ER-Inspired_DSR_Remake$suffix.toml"
+$coopConfig = Join-Path $custom "ER-Inspired_DSR_Remake_coop$suffix.toml"
 $me2PathFile = Join-Path $package 'setup\modengine2_path.txt'
-$scPathFile = Join-Path $package 'seamless_coop_path.txt'
+$scPathFile = Join-Path $custom 'seamless_coop_path.txt'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 # Mod Engine 2 cannot read a path with letters from outside the Windows code page: such a path goes by its 8.3 name (as in setup\lib\Core.ps1).
 function Get-PlainPath([string] $path) {
@@ -27,13 +28,12 @@ function Get-PlainPath([string] $path) {
 }
 
 try {
-    if (-not (Test-Path -LiteralPath $baseConfig -PathType Leaf) -or
-        -not (Test-Path -LiteralPath (Join-Path $package 'bin\er_engine.dll') -PathType Leaf) -or
+    if (-not (Test-Path -LiteralPath (Join-Path $package 'bin\er_engine.dll') -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $package 'files\movement') -PathType Container)) {
-        throw 'Copy both add-on scripts next to Setup.bat in the extracted ER-Inspired DSR Remake release.'
+        throw 'Files of the mod are missing. Extract the whole archive again.'
     }
-    if (-not (Test-Path -LiteralPath $me2PathFile -PathType Leaf)) {
-        throw 'Run Setup.bat in the release and select your Mod Engine 2 folder first.'
+    if (-not (Test-Path -LiteralPath $me2PathFile -PathType Leaf) -or -not (Test-Path -LiteralPath $baseConfig -PathType Leaf)) {
+        throw 'Run Setup.bat first: choose your Mod Engine 2 folder and save.'
     }
     $me2Folder = [IO.File]::ReadAllText($me2PathFile).Trim()
     if ([string]::IsNullOrWhiteSpace($me2Folder)) {

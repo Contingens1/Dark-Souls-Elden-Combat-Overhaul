@@ -1,8 +1,8 @@
 # ER-Inspired DSR Remake - launcher and setup (it installs nothing).
 #
 # The window: presets, every option separately, other mods, Mod Engine 2, start of the game. It writes the files that
-# depend on these choices: the Mod Engine 2 configs (.toml), the launcher (.bat), bin\er_engine.ini and, for a mixed
-# choice of bosses, one GameParam in custom\. Optionally a desktop shortcut. Nothing else is written outside the mod folder
+# depend on these choices: the Mod Engine 2 configs (custom\*.toml), the start file (.bat), bin\er_engine.ini and, for a
+# mixed choice of bosses, one GameParam in custom\. Optionally a desktop shortcut. Nothing else is written outside the mod folder
 # and the game files are never touched.
 #
 # Parts: options.json (options and presets), layers.json (which folders belong to them, made by the build), texts.json
@@ -60,6 +60,7 @@ if ($WriteConfigOnly) {
         foreach ($g in $script:Layers.params.groups) { $all[$g] = $true }
         Write-Tomls $all
     }
+    Remove-OldFiles
     Write-Host (T 'silent_written' "$TomlPath, $LogsTomlPath (preset $(Get-PresetId))")
     exit 0
 }

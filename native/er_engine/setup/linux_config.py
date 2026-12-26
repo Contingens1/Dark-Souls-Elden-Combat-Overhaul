@@ -217,7 +217,7 @@ def main():
     if a.what == "entries":
         save(st, preset())   # values that follow the preset (boss tempo) get written out
         out = entries(st)
-        ours = lambda name, path, note, last: f'    {{ enabled = true, name = "er_inspired_{name}", path = "{path}" }},' + (f"  # {note}" if note else "")
+        ours = lambda name, path, note, last: f'    {{ enabled = true, name = "er_inspired_{name}", path = "../{path}" }},' + (f"  # {note}" if note else "")
         for e in out:
             if not e[3]:
                 print(ours(*e))

@@ -1,75 +1,42 @@
 # ER-Inspired DSR Remake
 
-Polish version: [README.md](README.md)
+Polska wersja: [README.md](README.md)
 
-A gameplay and engine modification for **Dark Souls: Remastered** that brings the movement responsiveness, dodge mechanics, jumping, drinking Estus while moving, and combat pace of **Elden Ring** to the first Dark Souls.
+A mod for **Dark Souls: Remastered**: movement, dodges, jump and combat pace from **Elden Ring**, reworked bosses and new enemies.
 
-## Main mechanics
+## How to play
 
-| Mechanic | Description |
-|---|---|
-| **Elden Ring jump** | Takeoff animations from Elden Ring (standing, walking, sprinting) on a dedicated button, air control (turning and drifting), momentum kept when jumping off a ledge, and no roll after landing. |
-| **Jump attacks** | Attacks during a jump (R1 and R2, one-handed and two-handed) using Elden Ring's in-air swing animations and ground finishers, with input queueing for 14 melee weapon groups. |
-| **Omni-Roll (all directions)** | Custom C++ implementation (`er_engine.dll`) that allows a dodge in any direction relative to the camera while locked on, with dodge input buffering. |
-| **Sprint while locked on** | The roll fires on key release (as in ER), preventing accidental side and back rolls when you try to sprint. Since 0.5.5 *(work in progress)* sprint in every direction: the character turns toward the stick and turns back to face the target on release; the camera stays on the target. |
-| **Elden Ring rolls and backsteps** | The full set of dodge animations (4 load tiers × 4 directions) and backsteps, with invincibility frames and recovery windows matched to Elden Ring. |
-| **Walk, run and sprint from ER** | Locomotion animations for all 9 weapon stances and 3 encumbrance tiers. |
-| **Elden Ring attack pace** | Dynamic speed scaling of selected DSR attack phases (commitment and recovery windows) matched to Elden Ring timings for 14 melee weapon groups. |
-| **Estus while moving** | Drinking and turning while walking (including from an empty flask), with cancel windows into attack, dodge and guard matched to ER. The weapon hides while drinking, as in ER. |
-| **Picking up while moving** | Items are picked up without stopping, as in ER. |
-| **Free sprint** | Outside combat, sprinting does not use stamina, as in ER. |
-| **Lock-on camera** | Adjusted distance, field of view (FOV) and height of the camera while locked on to a target. |
+1. Download [Mod Engine 2 for Dark Souls Remastered](https://www.nexusmods.com/darksoulsremastered/mods/790) and extract it anywhere.
+2. Download the package of the mod from **[Releases](../../releases)** and extract it outside the game folder.
+3. Run `Setup.bat` (Windows) or `Setup_Linux` (Linux), choose how you want to play and click **PLAY**.
 
-## Bosses
+**Play offline only.** The mod does not change the game's files. These are test versions (pre-releases), so bugs happen.
 
-Boss reworks are in progress. The package contains:
+## What is in the mod
 
-* **Knight Artorias** — a second phase with attacks from Nightreign.
-* **Capra Demon** *(in testing, since 0.5.4)* — moves and combos of the Omen Killer from Elden Ring, a larger arena.
-* **Gaping Dragon** *(in testing, since 0.5.4)* — a new AI modelled on Nightreign.
-* **Gwyn** *(in testing, since 0.5.5)* — two phases: first the Dark Souls Gwyn, then, after a transition at 0 HP, the Soul of Cinder moves from Dark Souls III.
-* **Centipede Demon** *(in testing, since 0.5.8)* — attacks from Nightreign.
-* **Stray Demon** *(in testing, since 0.5.8)* — some strikes replaced with Avatar strikes from Nightreign.
-* **Enemies from Elden Ring** *(in testing, since 0.5.8)* — Kaiden (in Undead Burg since 0.6.0), Gwynfrey, Champion of Another Age (Anor Londo) and Devonia, Knight of the Crucible (the roof of Sen's Fortress), with Elden Ring models, animations and AI.
-* **Demon Prince** *(in testing, since 0.6.0)* — a boss from Dark Souls III in Demon Ruins: two demons, then the Demon Prince.
-* **Axe of Gwynfrey** *(in testing, since 0.7.0)* — the great axe from Elden Ring as a weapon for you, the reward for Gwynfrey.
+* **Movement:** walk, run, sprint and roll animations from Elden Ring, roll and sprint in every direction while locked on, drinking Estus and picking up items while walking.
+* **Jump** on its own button (L3 on the pad, Space on the keyboard), with control in the air and jump attacks.
+* **Combat:** attacks at Elden Ring's pace, a lock-on camera like in Elden Ring.
+* **Reworked bosses:** Artorias, Gwyn, Capra Demon, Gaping Dragon, Centipede Demon, Asylum Demon, Stray Demon, Taurus Demon, Pinwheel, and Ornstein and Smough. Waves instead of invisible explosions for several others.
+* **New enemies from Elden Ring and Dark Souls III:** Kaiden, Gwynfrey, Devonia, Ordovis, Dragonslayer Armour, Firesage and Demon Prince. Among the rewards: Axe of Gwynfrey, Ring of the Crucible and the miracle Crucible Tremor.
+* **A window for the mod** with ready presets. Every feature, every boss and every enemy can be switched on and off separately.
 
-The bosses can be turned off in the launcher (variant Easy). More bosses are planned.
+Details, controls, the change history and known bugs are in the manual (button in the window of the mod) and in the release notes. Sources of the manual: [native/er_engine/docs](native/er_engine/docs).
 
-## Known issues
+## Repository
 
-The mod is under development. Below are the known issues that do not work properly yet:
-
-* **Jump attacks are unfinished.** Landing after attacks in a jump can flicker or jump between animation poses. Not every weapon has a full set of jump attacks yet: for example, the katana and the regular axe attack use placeholder animations, and fist weapons have no jump attacks. R2 from a sprint or a jump can clip into the ground, as it does in ER.
-* **Leg snap when stepping off a ledge:** when stepping off a ledge without a jump, the legs briefly snap to another pose. The cause is being investigated.
-* **Block in a sprint looks odd (intentional, kept for now).** The ER sprint animation is played on the upper body, which looks unnatural.
-* **Camera:** monsters and the environment can block the camera, and the camera sometimes rises up sharply on its own. Fixes are planned.
-* **Sprint in every direction while locked on (work in progress):** since 0.5.6 the character no longer slows down during the turn or turns around when the lock is released, but the movement still needs polish.
-* **Character freeze:** fixed at its cause since 0.5.8 (after a roll while locked on the character stood still despite a pushed stick, most often in boss fights). If it still happens, report it with the log.
-
-
-## Planned
-
-* **Seamless Co-op integration:** checking whether and how the mod can work together with Seamless Co-op for Dark Souls Remastered.
-* **Camera:** the camera passing through enemies instead of being blocked by them and pulling away, and no rising up on its own.
-* **More bosses** with moves from Elden Ring, Nightreign and Dark Souls III.
-
-## Repository layout
-
-* `native/er_engine/` — source code of the hook library (`er_engine.dll`, based on MinHook), attack and jump speed tables, and the scripts that build release packages.
-* `native/ghidra_scripts/` — scripts that automate static analysis and decompilation of game engine functions in Ghidra.
-* `tools/` — Python and C# tools for unpacking containers (`.dcx`, `.bnd`), syncing `.tae` events, mapping animations, and editing parameters and ESD states.
-* `docs/` — technical documentation, animation ID maps and memory offset references.
-
-## Download and installation
-
-Ready-to-run packages for testers (no compilation needed) are on the **[Releases](../../releases)** page. Detailed instructions for running the mod through **Mod Engine 2** are included in each archive (`README_release.md`). Since 0.5.5 the package also has `Launch_with_logs.bat` (a log for bug reports, saved with F8) and an experimental Linux script (Steam + Proton) `setup/Setup.sh`.
+* `native/er_engine/` — the hook library `er_engine.dll` (C++, MinHook), the Windows window (`setup/`), the texts of the package (`docs/`) and the release build script.
+* `native/launcher_linux/` — the Linux window (C#, Avalonia).
+* `native/ghidra_scripts/` — scripts for analysing the game's engine in Ghidra.
+* `tools/` — tools for the game's files (`.dcx`, `.bnd`, `.tae`, ESD, params), enemy ports and the tests of the package (`tools/launcher/`).
+* `docs/` — project plan, tests and animation maps.
 
 ## Acknowledgements and resources
 
 * **Player Animations Repository** (Nexus Mods, DSR #748) — Elden Ring animations ported to the DSR skeleton (used in the `.anibnd.dcx` files). **Further redistribution of these files without the repository authors' permission is prohibited.**
 * **DSROmniRoll** (Nexus Mods, DSR #1378) and **Simple Estus Walking** — conceptual inspiration for our own implementations of omni-directional rolling and drinking while moving (their files are not part of this project).
 * **Mod Engine 2** (`soulsmods`) — mod loading environment for Dark Souls: Remastered.
+* **Avalonia** (AvaloniaUI), the fonts Inter and Marcellus — the Linux window.
 * **MinHook** (Tsuda Kageyu) — hooking library used in `er_engine.dll`.
 * **Elden Ring Nightreign** (FromSoftware) — second-phase Artorias attack animations ported into the package; Gaping Dragon animations and AI logic as the model.
 * **Elden Ring** (FromSoftware) — Omen Killer attack animations ported to Capra Demon.

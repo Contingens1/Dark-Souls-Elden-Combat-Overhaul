@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The window of the mod for Linux (Steam + Proton): one file, Setup_Linux in the package. It runs setup/Setup.sh and
-       setup/linux_config.py, which hold the rules. Build: native\launcher_linux\build.ps1. -->
+       setup/linux_config.py, which hold the rules. Built by native/er_engine/build_release.ps1:
+       dotnet publish -c Release -r linux-x64. Tests: tools/launcher/test_linux.py. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -23,6 +24,7 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>partial</TrimMode>
+    <TrimmerRemoveSymbols>true</TrimmerRemoveSymbols>   <!-- else the trimmed libraries keep the path of the build folder -->
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.3.24" />

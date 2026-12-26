@@ -28,7 +28,7 @@ static class SelfTest
         try
         {
             await w.Ready; await Idle();
-            var ini = Path.Combine(Engine.Package, "bin", "er_engine.ini"); var toml = Path.Combine(Engine.Package, Engine.FileBase + ".toml");
+            var ini = Path.Combine(Engine.Package, "bin", "er_engine.ini"); var toml = Path.Combine(Engine.Package, "custom", Engine.FileBase + ".toml");
             var play = Get<Button>(w, "BtnPlay"); var line = Get<TextBlock>(w, "LineGame"); var steam = Get<Border>(w, "SteamBar"); var keys = Get<Border>(w, "KeysBar");
             Assert(play.IsEnabled, "Mod Engine 2 was not found: " + Get<TextBlock>(w, "Me2Status").Text);
             Assert(steam.IsVisible && !keys.IsVisible, "the first start asks for the line in Steam and nothing else");

@@ -41,7 +41,7 @@ def one(pkg: Path, stand_in: Path, d: Path, case: str) -> list[str]:
     root, me2, other, coop = d / "mod", d / "me2", d / "inny m\u00f3d", d / "co\u00f3p"
     for f in ("bin", "setup"):
         shutil.copytree(pkg / f, root / f)
-    for f in (*pkg.glob("*.bat"), pkg / "Setup-SeamlessCoop.ps1"):
+    for f in pkg.glob("*.bat"):
         shutil.copy2(f, root)
     (root / "files" / "movement").mkdir(parents=True)
     me2.mkdir()
@@ -61,9 +61,9 @@ def one(pkg: Path, stand_in: Path, d: Path, case: str) -> list[str]:
     env = dict(os.environ, ER_PKG=str(root), ER_ME2=str(me2), ER_OTHER=str(other), ER_TEST_OUT=str(out))
     powershell("$PackageDir=$env:ER_PKG; $SetupDir=Join-Path $PackageDir 'setup'; $Version='x'; $ExpectedExeSha=''; . (Join-Path $SetupDir 'lib\\Core.ps1');"
                " function New-MixedGameParam {}; function Get-ExtraMods { return , @($env:ER_OTHER) }; Write-ModFiles $env:ER_ME2", env)
-    coop_ps = f'powershell -NoProfile -ExecutionPolicy Bypass -File "{root}\\Setup-SeamlessCoop.ps1" -SeamlessCoopPath "{coop}"'
+    coop_ps = f'powershell -NoProfile -ExecutionPolicy Bypass -File "{root}\\setup\\Setup-SeamlessCoop.ps1" -SeamlessCoopPath "{coop}"'
     config = None
-    for name, cmd in (("normal", f'cmd /s /c ""{root}\\Launch_ER-Inspired_DSR_Remake.bat""'), ("coop", coop_ps), ("logs", f'cmd /s /c ""{root}\\Launch_with_logs.bat""')):
+    for name, cmd in (("normal", f'cmd /s /c ""{root}\\Launch_ER-Inspired_DSR_Remake.bat""'), ("coop", coop_ps), ("logs", f'cmd /s /c ""{root}\\setup\\Launch_with_logs.bat""')):
         out.unlink(missing_ok=True)
         subprocess.run(cmd, env=env, capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
         if not out.exists():
@@ -82,7 +82,9 @@ def one(pkg: Path, stand_in: Path, d: Path, case: str) -> list[str]:
         check(all(x.isascii() and Path(x).exists() for x in full), f"{case}, {name}: another mod or ds1sc.dll by a path Mod Engine 2 cannot read")
     if not config or not config.is_file():
         return []
-    subprocess.run([sys.executable, "-c", LOAD, str(config.parent / "bin" / "er_engine_diag.dll")], env=dict(env, MODENGINE_CONFIG=str(config)), check=True, timeout=60)
+    # the DLL by the path Mod Engine 2 makes of it: the folder of the config + the entry in it
+    dll = next(x for x in tomllib.loads(config.read_text("utf-8"))["modengine"]["external_dlls"] if x.startswith("../"))
+    subprocess.run([sys.executable, "-c", LOAD, os.path.join(config.parent, dll)], env=dict(env, MODENGINE_CONFIG=str(config)), check=True, timeout=60)
     log = root / "bin" / "er_engine.log"
     lines = [re.sub(r" \(.*", "", x) for x in log.read_text("utf-8", "replace").splitlines() if x.startswith("config:")] if log.exists() else []
     for want in ("ArtoriasPhase2=1", "GwynPhase2=0", "Estus=1", "Stamina=1", "Jump=0"):

@@ -22,6 +22,7 @@ function Expand([string]$archive, [string]$to) {
 }
 # Folders of bosses and enemies in a config; files\bosses\_* are shared files, also used by an extra bonfire (which Easy keeps).
 function Test-Bosses([string]$text) { return $text -match '"files/bosses/(?!bonfire_|izalith_light)[a-z]' }
+function Read-Toml([string]$p) { return (Read-Text $p).Replace('"../', '"') }   # configs in custom\ name the folders of the mod as ../...
 function Read-Text([string]$path) { return [IO.File]::ReadAllText($path) }
 function Set-Key([string]$ini, [string]$key, [string]$value) {
     $t = Read-Text $ini
@@ -44,7 +45,7 @@ try {
     $pkg = Join-Path $tmp $name
     $inst = Join-Path $pkg 'setup\Setup.ps1'
     $ini = Join-Path $pkg 'bin\er_engine.ini'
-    $toml = Join-Path $pkg "$fileBase.toml"
+    $toml = Join-Path $pkg "custom\$fileBase.toml"
     $bat = Join-Path $pkg "Launch_$fileBase.bat"
 
     if ($Part -eq 'window') {
@@ -58,7 +59,7 @@ try {
         Assert ((Read-Text $bat).Contains("set `"MODENGINE2=$ModEngine2`"") -and (Read-Text $bat).Contains('setup\Update.ps1')) 'the launcher .bat lacks the Mod Engine 2 path or the update check'
         foreach ($p in 'Normal', 'Easy', 'OriginalBosses', 'Movement') {
             Run $inst -Silent -ModEngine2Path $ModEngine2 -Preset $p
-            $t = Read-Text $toml
+            $t = Read-Toml $toml
             Assert ($code -eq 0 -and (Read-Text $ini) -match "(?m)^Preset=$p\r?$") "-Preset $p"
             Assert ($t.Contains('"files/bosses/gwyn"') -eq ($p -eq 'Normal') -and $t.Contains('"files/bosses/kaiden"') -eq ($p -in 'Normal', 'OriginalBosses') -and $t.Contains('"files/movement"')) "-Preset ${p}: wrong folders in the toml"
             Assert (((Read-Text $ini) -match '(?m)^Stamina=1') -eq ($p -eq 'Movement')) "-Preset ${p}: stamina"
@@ -69,7 +70,7 @@ try {
         Run $inst -Silent -ModEngine2Path $ModEngine2 -Preset Normal
         Set-Key $ini 'Preset' 'Easy'; Set-Key $ini 'Camera' '1'; Set-Key $ini 'Estus' '1'; Set-Key $ini 'Jump' '1'
         Run $inst -WriteConfigOnly
-        $t = Read-Text $toml
+        $t = Read-Toml $toml
         Assert ($code -eq 0 -and -not (Test-Bosses $t) -and $t.Contains('"files/params/cam_orig"') -and $t.Contains('"files/player/estus_jump"')) 'Easy with the original camera, Estus and jump: wrong toml'
         # the window: choose, save, read back (the shortcut goes to a folder of the test)
         $desk = Join-Path $tmp 'desktop'
@@ -107,7 +108,7 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
         [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^(Camera|Estus|Jump)=1', '$1=0'))
         Run $probe $pkg $ModEngine2 $desk
         Assert ($code -eq 0 -and $said -match 'saved and read back') "saving from the window: $said"
-        $t = Read-Text $toml
+        $t = Read-Toml $toml
         Assert (-not $t.Contains('"files/bosses/gwyn"') -and $t.Contains('"custom/params"') -and $t.Contains('m18_00_added"') -and $t.Contains('"files/player/estus"') -and (Read-Text $ini) -match '(?m)^WallClip=1' -and (Read-Text $ini) -match '(?m)^gwyn=0') 'the mixed choice of the window is not in the files'
         'Window and silent setup: OK (presets, a mixed choice, shortcut, wrong folder, unknown preset)'
 
@@ -117,9 +118,9 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
         foreach ($f in 'ds1sc.dll', 'ds1sc_settings.ini') { Set-Content -LiteralPath "$sc\SeamlessCoop\$f" -Value 'x' }
         foreach ($v in @(@('coop', 'er_engine.dll', @()), @('coop_logs', 'er_engine_diag.dll', @('-WithLogs')))) {
             $more = $v[2]
-            Run (Join-Path $pkg 'Setup-SeamlessCoop.ps1') -SeamlessCoopPath $sc -ConfigureOnly @more
+            Run (Join-Path $pkg 'setup\Setup-SeamlessCoop.ps1') -SeamlessCoopPath $sc -ConfigureOnly @more
             Assert ($code -eq 0) "Setup-SeamlessCoop.ps1 ($($v[0])): exit $code $said"
-            $c = Read-Text (Join-Path $pkg "${fileBase}_$($v[0]).toml")
+            $c = Read-Toml (Join-Path $pkg "custom\${fileBase}_$($v[0]).toml")
             $a = $c.IndexOf('/ds1sc.dll'); $b = $c.IndexOf("`"bin/$($v[1])`"")
             Assert ($a -ge 0 -and $b -gt $a -and $c.Contains('"custom/params"')) "$($v[0]).toml: ds1sc.dll must come first and the choice must be the same"
         }
@@ -130,7 +131,7 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
         Run $inst -Silent -ModEngine2Path $ModEngine2 -Preset Easy
         Set-Key $ini 'OmniRoll' '0'; Set-Key $ini 'gwyn' '1'
         Run $inst -WriteConfigOnly
-        Assert ((Read-Text $toml).Contains('"custom/params"')) 'Easy + Gwyn needs a mixed GameParam'
+        Assert ((Read-Toml $toml).Contains('"custom/params"')) 'Easy + Gwyn needs a mixed GameParam'
         Set-Content -LiteralPath (Join-Path $pkg 'files\stale_file.txt') -Value 'x'
         Remove-Item -LiteralPath (Join-Path $pkg 'custom') -Recurse
         $batBefore = Read-Text $bat
@@ -140,13 +141,13 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
         Assert ($code -eq 0) "Update.ps1 -FromZip: exit $code $said"
         $i = Read-Text $ini
         Assert ($i -match '(?m)^OmniRoll=0' -and $i -match '(?m)^Preset=Easy' -and $i -match '(?m)^gwyn=1' -and $i -match '(?m)^CheckForUpdates=1') 'the updater did not keep the settings'
-        $t = Read-Text $toml
+        $t = Read-Toml $toml
         Assert ($t.Contains('"files/bosses/gwyn"') -and -not $t.Contains('"files/bosses/artorias"') -and $t.Contains('"custom/params"')) 'the updater did not write the config for the kept choice'
         Assert (Test-Path -LiteralPath (Join-Path $pkg 'custom\params\param\GameParam\GameParam.parambnd.dcx')) 'the mixed GameParam was not made again'
         Assert (-not (Test-Path -LiteralPath (Join-Path $pkg 'files\stale_file.txt'))) 'a file that is not in the new package stayed'
         Assert (Test-Path -LiteralPath (Join-Path $pkg "_backup\v$version\files\stale_file.txt")) 'no backup of the previous files'
         Assert ((Read-Text $bat) -eq $batBefore) 'the updater changed the launcher .bat'
-        foreach ($f in 'bin\er_engine.dll', 'bin\er_engine_diag.dll', "${fileBase}_logs.toml", 'Launch_with_logs.bat', 'setup\Setup.sh', 'setup\lib\Window.xaml', 'files\bosses\artorias\chr\c4100.anibnd.dcx') {
+        foreach ($f in 'bin\er_engine.dll', 'bin\er_engine_diag.dll', "custom\${fileBase}_logs.toml", 'setup\Launch_with_logs.bat', 'setup\docs\Manual_PL.html', 'Setup_Linux', 'README.txt', 'setup\Setup.sh', 'setup\lib\Window.xaml', 'files\bosses\artorias\chr\c4100.anibnd.dcx') {
             Assert (Test-Path -LiteralPath (Join-Path $pkg $f)) "$f missing after the update"
         }
         'Update by itself: OK (settings and the mixed choice kept, stale file removed, backup made, launcher untouched)'
@@ -184,7 +185,18 @@ Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "sav
             Run (Join-Path $old 'setup\Update.ps1') -FromZip $Zip -Yes
             Assert ($code -eq 0) "update from the previous release: exit $code $said"
             $now = [IO.File]::ReadAllLines($oi)
-            $t = Read-Text (Join-Path $old "$fileBase.toml")
+            # The start file of the old version stays after the update: the config it reads must be there, be the same as the new one
+            # and name only folders that exist. Nothing else of the old version may be left next to Setup.bat.
+            $t = Read-Toml (Join-Path $old "custom\$fileBase.toml")
+            $read = [regex]::Match((Read-Text (Join-Path $old "Launch_$fileBase.bat")), '-c "%~dps0([^"]+)"').Groups[1].Value
+            Assert ($read -and (Test-Path -LiteralPath (Join-Path $old $read))) "the start file reads a config that is not there: $read"
+            $c = Read-Text (Join-Path $old $read)
+            Assert ($c -eq $(if ($read -like 'custom*') { Read-Text (Join-Path $old $read) } else { $t })) 'the config read by the old start file is not the current choice'
+            $base = Split-Path -Parent (Join-Path $old $read)
+            $folders = @([regex]::Matches($c, 'path = "([^"]+)"') + [regex]::Matches($c, '(?m)^    "([^"]+\.dll)",') | ForEach-Object { $_.Groups[1].Value })
+            Assert ($folders.Count -gt 5 -and -not @($folders | Where-Object { -not (Test-Path -LiteralPath (Join-Path $base $_)) }).Count) 'the config names folders that do not exist'
+            $top = @(Get-ChildItem -LiteralPath $old -File | ForEach-Object { $_.Name } | Sort-Object) -join ', '
+            Assert ($top -eq "$(if ($read -like 'custom*') { '' } else { "$fileBase.toml, " })Launch_$fileBase.bat, README.txt, Setup.bat, Setup_Linux") "left in the mod folder after the update: $top"
             if ($round -ne 'changed') {   # every value the user did not touch must be as in this package (Shortcut keeps what is on the desktop)
                 Assert ($fresh -contains 'BossTempo=2') 'the package does not leave the pace of the bosses to the preset'
                 $want = $fresh -replace '^BossTempo=2$', "BossTempo=$([int]($round -ne 'easy'))"   # written out for the preset

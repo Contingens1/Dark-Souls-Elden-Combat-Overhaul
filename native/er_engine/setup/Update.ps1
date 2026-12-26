@@ -107,15 +107,15 @@ if (-not $FromZip) {
         if ($Manual) { [void](Show-Box (L "Masz najnowszą wersję ($Version)." "You have the newest version ($Version).")) }
         exit 0
     }
-    # No change list in the window (player decision 2026-12-13): it is on GitHub and in the package's README.
+    # No change list in the window (player decision 2026-12-13): it is on GitHub and in the manual of the package.
     $mb = [int]($asset.size / 1MB)
     $q = L ("Dostępna jest nowa wersja moda: $($rel.tag_name) (masz v$Version).`n`n" +
-            "Co się zmieniło: w pliku README.md oraz na GitHubie:`nhttps://github.com/$Repo/releases`n`n" +
+            "Co się zmieniło:`nhttps://github.com/$Repo/releases`n`n" +
             "Pobrać i zainstalować teraz? ($mb MB)`n" +
             "Zmieniane są tylko pliki w folderze moda; Twoje ustawienia zostają, a obecna wersja trafia do _backup.`n`n" +
             "Nie = zagraj na obecnej wersji (pytanie wróci przy następnym uruchomieniu).") `
            ("A new version of the mod is available: $($rel.tag_name) (you have v$Version).`n`n" +
-            "What changed: in README_en.md and on GitHub:`nhttps://github.com/$Repo/releases`n`n" +
+            "What changed:`nhttps://github.com/$Repo/releases`n`n" +
             "Download and install it now? ($mb MB)`n" +
             "Only files in the mod folder change; your settings stay, and the current version goes to _backup.`n`n" +
             "No = play the current version (the question comes back at the next start).")

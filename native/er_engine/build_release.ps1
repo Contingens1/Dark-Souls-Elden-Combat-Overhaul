@@ -40,7 +40,7 @@
 # the ZIP go (default dist\release); -PrevZip = the release the update test starts from (default: the newest older ZIP in -OutDir).
 # Usage: powershell -ExecutionPolicy Bypass -File native\er_engine\build_release.ps1 [-Version 0.4.0] [-DllSource <path>] [-SkipInstallerTest]
 param(
-    [string]$Version = '0.7.2',
+    [string]$Version = '0.7.3',
     [string]$Repo = 'Contingens1/Dark-Souls-Elden-Combat-Overhaul',   # GitHub repo whose latest release setup\Update.ps1 checks
     [string]$DllSource = '',
     [string]$GameMenu = 'F:\SteamLibrary\steamapps\common\DARK SOULS REMASTERED\menu\menu.drb.dcx',
@@ -225,7 +225,7 @@ rem $fileBase - game start with the bug-report log (tester DLL bin\er_engine_dia
 rem F8 in the game saves the log to bin\er_engine.log (the previous run is kept as bin\er_engine.prev.log).
 cd /d "%~dp0"
 set "MODENGINE2="
-if exist "%~dp0setup\modengine2_path.txt" set /p MODENGINE2=<"%~dp0setup\modengine2_path.txt"
+if exist "%~dp0modengine2_path.txt" set /p MODENGINE2=<"%~dp0modengine2_path.txt"
 if not exist "%MODENGINE2%\modengine2_launcher.exe" (
     echo Najpierw uruchom Setup.bat i wskaz folder Mod Engine 2.
     echo Run Setup.bat first and choose the Mod Engine 2 folder.
@@ -234,12 +234,12 @@ if not exist "%MODENGINE2%\modengine2_launcher.exe" (
 )
 echo Gra z logiem do zglaszania bledow: F8 w grze zapisuje bin\er_engine.log.
 echo Game with the bug-report log: F8 in the game saves bin\er_engine.log.
-for %%I in ("%MODENGINE2%\modengine2_launcher.exe") do "%%~dpsImodengine2_launcher.exe" -t dsr -c "%~dps0${fileBase}_logs.toml"
-"@ | Set-Content -Encoding ascii "$out\Launch_with_logs.bat"
+for %%I in ("%MODENGINE2%\modengine2_launcher.exe") do for %%C in ("%~dp0..\custom\${fileBase}_logs.toml") do "%%~dpsImodengine2_launcher.exe" -t dsr -c "%%~dpsC${fileBase}_logs.toml"
+"@ | Set-Content -Encoding ascii "$out\setup\Launch_with_logs.bat"
 
 # 4. Launcher and setup. The scripts are saved with a BOM: Windows PowerShell 5.1 reads BOM-less files as ANSI and
 #    would break Polish text. options.json, texts.json and Window.xaml are read as UTF-8 by the scripts themselves.
-New-Item -ItemType Directory -Force "$out\setup\lib" | Out-Null
+New-Item -ItemType Directory -Force "$out\setup\lib", "$out\setup\docs" | Out-Null
 foreach ($f in 'Setup.ps1', 'Update.ps1', 'lib\Core.ps1', 'lib\Window.ps1', 'lib\GameKeys.ps1', 'lib\ModCatalog.ps1', 'lib\CatalogPage.ps1', 'lib\SelfTest.ps1') {
     $s = [IO.File]::ReadAllText("$PSScriptRoot\setup\$f", [Text.Encoding]::UTF8)
     $s = $s.Replace('{VERSION}', $Version).Replace('{EXE_SHA256}', $exeSha256).Replace('{REPO}', $Repo)
@@ -256,8 +256,9 @@ if ($LASTEXITCODE -ne 0) { throw "Setup.ps1 -WriteConfigOnly failed (exit $LASTE
 $iniText = [IO.File]::ReadAllText("$out\bin\er_engine.ini")
 if ([regex]::Matches($iniText, '(?m)^BossTempo=1\r?$').Count -ne 1) { throw 'BossTempo=1 not found once in the ini written by Setup.ps1.' }
 [IO.File]::WriteAllText("$out\bin\er_engine.ini", ($iniText -replace '(?m)^BossTempo=1', 'BossTempo=2'), $utf8NoBom)
-$mainToml = [IO.File]::ReadAllText("$out\$fileBase.toml")
-$logsToml = [IO.File]::ReadAllText("$out\${fileBase}_logs.toml")
+$mainToml = [IO.File]::ReadAllText("$out\custom\$fileBase.toml").Replace('"../', '"')
+$logsToml = [IO.File]::ReadAllText("$out\custom\${fileBase}_logs.toml").Replace('"../', '"')
+Remove-Item -LiteralPath "$out\custom" -Recurse -Force   # made on the player's computer by the first save; only checked here
 if (-not $mainToml.Contains('"bin/er_engine.dll"') -or -not $logsToml.Contains('"bin/er_engine_diag.dll"')) { throw 'Generated tomls lack the DLL entries.' }
 foreach ($l in $layers.layers | Where-Object { -not $_.none }) {   # with every option on: all folders but the mixes for options that are off
     $at = $mainToml.IndexOf("`"$($l.path)`"")
@@ -286,25 +287,39 @@ exit /b 0
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup\Setup.ps1" %*
 if errorlevel 1 pause
 '@ | Set-Content -Encoding ascii "$out\Setup.bat"
-# Seamless Co-op add-on (0.5.9, Windows, experimental): the launcher must sit next to Setup.bat (it reads the
-# package's toml and setup\modengine2_path.txt); SC itself is never packaged. Docs: setup\seamless-coop\README_coop*.md.
+# Seamless Co-op add-on (0.5.9, Windows, experimental): started from the window; SC itself is never packaged.
 $coopSrc = "$PSScriptRoot\setup\seamless-coop"
-Copy-Item "$coopSrc\Launch_SeamlessCoop.bat", "$coopSrc\Launch_SeamlessCoop_with_logs.bat", "$coopSrc\Setup-SeamlessCoop.ps1" "$out\"
-foreach ($c in @(@('README_coop.md', 'Seamless_Coop.md'), @('README_coop_en.md', 'Seamless_Coop_en.md'))) {
-    $t = [IO.File]::ReadAllText("$coopSrc\$($c[0])", [Text.Encoding]::UTF8)
-    [IO.File]::WriteAllText("$out\$($c[1])", $t, $utf8Bom)
-}
+Copy-Item "$coopSrc\Launch_SeamlessCoop.bat", "$coopSrc\Launch_SeamlessCoop_with_logs.bat", "$coopSrc\Setup-SeamlessCoop.ps1" "$out\setup\"
 
-# Tester checklists (what still needs a check in the game), next to the README.
-foreach ($c in @(@('TESTERS_release.md', 'Dla_testerow.md'), @('TESTERS_release_en.md', 'For_testers.md'))) {
-    $t = [IO.File]::ReadAllText("$PSScriptRoot\$($c[0])", [Text.Encoding]::UTF8).Replace('{VERSION}', $Version)
-    [IO.File]::WriteAllText("$out\$($c[1])", $t, $utf8Bom)
+# Texts: README.txt = the short part everybody has to read; everything else is one page per language, opened from the window.
+$docs = "$PSScriptRoot\docs"
+$readme = [IO.File]::ReadAllText("$docs\README.txt", [Text.Encoding]::UTF8).Replace('{VERSION}', $Version).Replace("`r`n", "`n").Replace("`n", "`r`n")
+[IO.File]::WriteAllText("$out\README.txt", $readme, $utf8Bom)
+& python -B "$repoRoot\tools\launcher\make_manual.py" --version $Version --out "$out\setup\docs"
+if ($LASTEXITCODE -ne 0) { throw 'tools\launcher\make_manual.py failed.' }
+Copy-Item "$root\LICENSE" "$out\setup\docs\LICENSE.txt"
+Copy-Item "$repoRoot\native\launcher_linux\THIRD_PARTY.txt" "$out\setup\docs\LICENSES_Setup_Linux.txt"
+
+# The Linux window: one file with everything in it (.NET 10 SDK or newer; built here for Linux, tested by the GitHub workflow).
+$linuxOut = Join-Path ([IO.Path]::GetTempPath()) 'er_launcher_linux'
+if (Test-Path -LiteralPath $linuxOut) { Remove-Item -LiteralPath $linuxOut -Recurse -Force }
+$said = & dotnet publish "$repoRoot\native\launcher_linux\Launcher.csproj" -c Release -r linux-x64 -o $linuxOut -nologo -v q
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath "$linuxOut\Setup_Linux")) { $said; throw 'The Linux window was not built (needs the .NET SDK 10 or newer: dotnet --list-sdks).' }
+# The file is public: no path of this computer may be inside. The parts are looked at before packing (the file itself is compressed).
+$parts = @(Get-ChildItem "$repoRoot\native\launcher_linux\obj\Release\net10.0\linux-x64\linked\*.dll") + @(Get-Item "$repoRoot\native\launcher_linux\obj\Release\net10.0\linux-x64\Setup_Linux.dll")
+if ($parts.Count -lt 20) { throw "The parts of the Linux window were not found ($($parts.Count))." }
+foreach ($p in $parts) {
+    $b = [IO.File]::ReadAllBytes($p.FullName)
+    foreach ($t in [Text.Encoding]::GetEncoding(28591).GetString($b), [Text.Encoding]::Unicode.GetString($b)) {
+        foreach ($w in $repoRoot, $env:USERPROFILE) { if ($t.IndexOf($w, [StringComparison]::OrdinalIgnoreCase) -ge 0) { throw "$($p.Name) of the Linux window holds a path of this computer." } }
+    }
 }
-$readme = [IO.File]::ReadAllText("$PSScriptRoot\README_release.md", [Text.Encoding]::UTF8).Replace('{VERSION}', $Version)
-[IO.File]::WriteAllText("$out\README.md", $readme, $utf8Bom)
-$readmeEn = [IO.File]::ReadAllText("$PSScriptRoot\README_release_en.md", [Text.Encoding]::UTF8).Replace('{VERSION}', $Version)
-[IO.File]::WriteAllText("$out\README_en.md", $readmeEn, $utf8Bom)
-Copy-Item "$root\LICENSE" "$out\LICENSE.txt"
+Copy-Item "$linuxOut\Setup_Linux" "$out\"
+Remove-Item -LiteralPath $linuxOut -Recurse -Force
+
+# The folder must stay easy to read: three files on top, everything else in bin, files and setup.
+$top = @(Get-ChildItem -LiteralPath $out | Sort-Object Name | ForEach-Object { $_.Name }) -join ', '
+if ($top -ne 'bin, files, README.txt, setup, Setup.bat, Setup_Linux') { throw "Unexpected files in the package folder: $top" }
 
 # 5. Archive (with the top-level folder inside, so extracting gives one folder).
 $zip = Join-Path $OutDir "$name.zip"
@@ -326,6 +341,9 @@ try {
     if ($badNames.Count) { throw "ZIP entry names are not portable, e.g. $($badNames[0].FullName)" }
     if ($za.Entries.Count -ne $packed.Count) { throw "ZIP has $($za.Entries.Count) entries, the package $($packed.Count) files." }
 } finally { $za.Dispose() }
+# Linux needs the right to execute stored in the ZIP (.NET on Windows cannot write it).
+& python -B "$repoRoot\tools\launcher\zip_exec.py" $zip "$name/Setup_Linux" "$name/setup/Setup.sh"
+if ($LASTEXITCODE -ne 0) { throw 'tools\launcher\zip_exec.py failed.' }
 "ZIP entries: $($packed.Count), all with '/' in the names"
 Get-ChildItem $out -Recurse -File | Select-Object @{n='File';e={$_.FullName.Substring($out.Length)}}, Length | Format-Table -AutoSize | Out-String -Width 160
 "ZIP: $zip ($([int]((Get-Item $zip).Length/1KB)) KB)"

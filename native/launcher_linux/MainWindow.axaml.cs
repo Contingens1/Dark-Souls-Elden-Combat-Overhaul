@@ -98,7 +98,7 @@ public partial class MainWindow : Window
     void UpdateTexts()
     {
         foreach (var (c, k) in new (ContentControl, string)[] { (NavPlay, "nav_play"), (NavMods, "nav_mods"), (NavCatalog, "nav_catalog"), (NavSettings, "nav_settings"), (BtnPlay, "btn_play"), (BtnSave, "btn_save"), (BtnFixMe2, "btn_fix_me2"),
-            (BtnAddDir, "mods_add_dir"), (BtnAddDll, "mods_add_dll"), (BtnUp, "mods_up"), (BtnDown, "mods_down"), (BtnDel, "mods_del"), (BtnBrowse, "btn_browse"), (BtnFind, "btn_find"), (ChkUpdate, "lx_chk_update"), (ChkMenu, "lx_menu"),
+            (BtnAddDir, "mods_add_dir"), (BtnAddDll, "mods_add_dll"), (BtnUp, "mods_up"), (BtnDown, "mods_down"), (BtnDel, "mods_del"), (BtnBrowse, "btn_browse"), (BtnFind, "btn_find"), (BtnGetMe2, "btn_get_me2"), (NavHelp, "nav_help"), (ChkUpdate, "lx_chk_update"), (ChkMenu, "lx_menu"),
             (BtnCoop, "btn_coop"), (BtnCoopHelp, "btn_coop_help"), (ChkPanel, "chk_panel"), (BtnLogs, "btn_logs"), (BtnIni, "btn_ini"), (BtnFolder, "btn_folder"), (BtnCopy, "lx_copy"), (BtnDone, "lx_done"), (BtnSteamShow, "lx_show") }) c.Content = T(k);
         foreach (var (t, k) in new (TextBlock, string)[] { (PlayTitle, "play_title"), (FoldText, "fold"), (ModsTitle, "mods_title"), (ModsIntro, "mods_intro"), (ModsEmpty, "mods_empty"), (SetTitle, "set_title"), (Me2Intro, "me2_intro"), (StartTitle, "start_title"),
             (CoopTitle, "coop_title"), (CoopText, "coop_text"), (TestTitle, "test_title"), (TestText, "test_text"), (SteamTitle, "lx_steam_title"), (SteamText, "lx_steam_text") }) t.Text = T(k);
@@ -434,7 +434,7 @@ public partial class MainWindow : Window
     }
     async Task Coop()
     {
-        var toml = System.IO.Path.Combine(Package, FileBase + "_coop.toml");
+        var toml = System.IO.Path.Combine(Package, "custom", FileBase + "_coop.toml");
         if (!File.Exists(toml))
         {
             if (await PickFolder("lx_coop_pick") is not { } dir || !await Save(dir)) return;
@@ -466,7 +466,8 @@ public partial class MainWindow : Window
         Me2Path.TextChanged += async (_, _) => { if (!searching) await CheckMe2(); };
         BtnNew.Click += (_, _) => Engine.Open((string)BtnNew.Tag!);
         BtnIni.Click += (_, _) => Engine.Open(System.IO.Path.Combine(Package, "bin", "er_engine.ini")); BtnFolder.Click += (_, _) => Engine.Open(Package);
-        BtnCoopHelp.Click += (_, _) => Engine.Open(CoopGuide());
+        BtnCoopHelp.Click += (_, _) => Engine.Open(Manual("#coop")); NavHelp.Click += (_, _) => Engine.Open(Manual());
+        BtnGetMe2.Click += (_, _) => Engine.Open("https://www.nexusmods.com/darksoulsremastered/mods/790");
         ModsList.SelectionChanged += (_, _) => UpdateMods();
         BtnAddDir.Click += async (_, _) => { if (await PickFolder("mods_pick_dir") is { } p) AddMod(p); };
         BtnAddDll.Click += async (_, _) => { if (await PickFile("mods_pick_dll", "DLL", ["*.dll", "*.DLL"]) is { } p) AddMod(p); };
@@ -484,5 +485,5 @@ public partial class MainWindow : Window
         Activated += (_, _) => { if (searching) return; UpdateSteam(); UpdateKeys(); UpdateCatalog(); };   // back from Steam, the game or the browser
         Deactivated += (_, _) => { if (KeyWait != "") { KeyWait = ""; UpdateKeys(); } };
     }
-    static string CoopGuide() => new[] { $"docs/Seamless_Coop_{Lang.ToUpperInvariant()}.md", Lang == "pl" ? "Seamless_Coop.md" : "Seamless_Coop_en.md" }.Select(f => System.IO.Path.Combine(Package, f)).FirstOrDefault(File.Exists) ?? Package;
+    static string Manual(string part = "") => new Uri(System.IO.Path.Combine(Package, "setup", "docs", $"Manual_{Lang.ToUpperInvariant()}.html")).AbsoluteUri + part;
 }

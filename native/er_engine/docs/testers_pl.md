@@ -1,8 +1,10 @@
-# Dla testerów (v{VERSION})
-
 Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeba przechodzić całej listy: każda uwaga się przyda.
 
-**Jak zgłaszać:** uruchom grę plikiem `Launch_with_logs.bat`. Gdy coś wygląda źle, od razu naciśnij **F8**, a po wyjściu z gry dołącz plik `bin\er_engine.log` do zgłoszenia na GitHubie. Panel testowy (README, „Zgłaszanie błędów”) pozwala szybko przywrócić bossa; używaj go na osobnej postaci.
+**Jak zgłaszać:** uruchom grę z okna: Ustawienia → Uruchom z logiem. Gdy coś wygląda źle, od razu naciśnij **F8**, a po wyjściu z gry dołącz plik `bin\er_engine.log` do zgłoszenia na GitHubie. Panel testowy (rozdział „Zgłaszanie błędów”) szybko przywraca bossa; używaj go na osobnej postaci.
+
+## Nowe w 0.7.3
+- **Linux:** czy okno `Setup_Linux` otwiera się po dwukliku, znajduje Steama, grę i Mod Engine 2, a **GRAJ** uruchamia grę z modem. Napisz, jaka to dystrybucja i jaki Proton.
+- **Aktualizacja z 0.7.2:** czy zostały ustawienia, a w folderze moda są tylko `Setup.bat`, `Setup_Linux`, `README.txt` i plik startowy.
 
 ## Nowe w 0.7.2
 - **Taurus Demon i Asylum Demon:** jeden przewrót tuż przed uderzeniem ma wystarczyć na cios i na falę. Czy coś trafia, chociaż nic Cię nie dotknęło?
@@ -29,7 +31,7 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 - **Kaiden** (Undead Burg, dolna część): siła na tle okolicy, jeden raz Murakumo, brak odradzania po odpoczynku. W Kiln of the First Flame ma go nie być.
 - **Capra Demon:** arena, kamera, psy na schodach, wejście po nieudanej walce.
 - **Devonia:** mgła nad ogniskiem jest tylko w czasie walki i znika po zwycięstwie. Czy boss spada jeszcze w innym miejscu?
-- **Ognisko przed Bed of Chaos:** rozpalenie, odpoczynek, powrót po śmierci; po wyłączeniu w `Setup.bat` go nie ma.
+- **Ognisko przed Bed of Chaos:** rozpalenie, odpoczynek, powrót po śmierci; po wyłączeniu w oknie moda go nie ma.
 - **Bicze:** lekki i silny atak z wyskoku. **Skok w bok przy namierzeniu:** postać patrzy na cel.
 
 ## Skok przy namierzeniu

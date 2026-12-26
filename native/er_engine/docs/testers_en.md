@@ -1,8 +1,10 @@
-# For testers (v{VERSION})
-
 These things work for the author but have not been checked in detail. You do not need to go through the whole list: every remark helps.
 
-**How to report:** start the game with `Launch_with_logs.bat`. When something looks wrong, press **F8** right away, and after quitting the game attach `bin\er_engine.log` to a GitHub issue. The test panel (README, "Reporting bugs") can bring a boss back quickly; use it on a separate character.
+**How to report:** start the game from the window: Settings → Start with the log. When something looks wrong, press **F8** right away, and after quitting the game attach `bin\er_engine.log` to a GitHub issue. The test panel (chapter "Reporting bugs") brings a boss back quickly; use it on a separate character.
+
+## New in 0.7.3
+- **Linux:** does `Setup_Linux` open with a double-click, find Steam, the game and Mod Engine 2, and does **PLAY** start the game with the mod. Say which distribution and which Proton.
+- **Update from 0.7.2:** are your settings still there, and does the mod folder hold only `Setup.bat`, `Setup_Linux`, `README.txt` and the start file.
 
 ## New in 0.7.2
 - **Taurus Demon and Asylum Demon:** one roll right before the blow should be enough for the blow and the wave. Does anything hurt although nothing touched you?

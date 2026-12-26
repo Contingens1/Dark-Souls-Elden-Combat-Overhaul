@@ -34,8 +34,9 @@ APPID=570940
 SELF="${BASH_SOURCE[0]}"
 SETUP_DIR="$(cd "$(dirname "$SELF")" && pwd)"
 PKG_DIR="$(cd "$SETUP_DIR/.." && pwd)"
-TOML_MAIN="$PKG_DIR/$FILE_BASE.toml"
-TOML_LOGS="$PKG_DIR/${FILE_BASE}_logs.toml"
+CONF_DIR="$PKG_DIR/custom"   # files made on this computer; paths of the mod in the configs are "../..."
+TOML_MAIN="$CONF_DIR/$FILE_BASE.toml"
+TOML_LOGS="$CONF_DIR/${FILE_BASE}_logs.toml"
 LAUNCH_SH="$PKG_DIR/Launch_$FILE_BASE.sh"
 REMEMBER="$SETUP_DIR/modengine2_path_linux.txt"
 
@@ -317,7 +318,7 @@ EOF
         cat <<EOF
 
 protontricks wykryty / protontricks found - alternatywa / alternative (moze dac blad 2e4 / may fail with 2e4):
-    protontricks-launch --appid $APPID "$ME2_DIR/modengine2_launcher.exe" -t dsr -c "Z:$(printf '%s' "$PKG_DIR/$FILE_BASE.toml" | tr / '\\')"
+    protontricks-launch --appid $APPID "$ME2_DIR/modengine2_launcher.exe" -t dsr -c "Z:$(printf '%s' "$PKG_DIR/custom/$FILE_BASE.toml" | tr / '\\')"
 EOF
     fi
 }
@@ -326,7 +327,7 @@ if [ $# -eq 0 ]; then usage; exit 2; fi
 
 # Prefer the folder this script sits in (the mod folder may have been moved after Setup.sh).
 here="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
-if [ -n "$here" ] && [ -f "$here/$FILE_BASE.toml" ]; then PKG_DIR="$here"; fi
+if [ -n "$here" ] && [ -f "$here/custom/$FILE_BASE.toml" ]; then PKG_DIR="$here"; fi
 
 # The window (Setup_Linux) asks for one start with the log or with Seamless Co-op through this file; an old request does not count.
 NEXT="$PKG_DIR/custom/next_start"
@@ -341,7 +342,7 @@ fi
 name="$FILE_BASE"
 if [ "$COOP" = 1 ]; then name="${name}_coop"; fi
 if [ "$LOGS" = 1 ]; then name="${name}_logs"; fi
-TOML="$PKG_DIR/$name.toml"
+TOML="$PKG_DIR/custom/$name.toml"
 
 to_win() { case "$1" in /*) printf 'Z:%s' "$(printf '%s' "$1" | tr / '\\')" ;; *) printf '%s' "$1" ;; esac; }
 
@@ -452,10 +453,11 @@ MOD_ENTRIES="$(config entries | tr -d '\r')" || exit 1
 EXTRA_DLLS="$(config dlls | tr -d '\r')" || exit 1
 CHOICE="$(config show | sed -n '1{s/\r$//;p}')"
 info "$CHOICE"
-write_toml "$TOML_MAIN" "bin/er_engine.dll"
+mkdir -p "$CONF_DIR"
+write_toml "$TOML_MAIN" "../bin/er_engine.dll"
 info "Zapisano / written: $TOML_MAIN"
 if [ "$HAVE_DIAG" = 1 ]; then
-    write_toml "$TOML_LOGS" "bin/er_engine_diag.dll"
+    write_toml "$TOML_LOGS" "../bin/er_engine_diag.dll"
     info "Zapisano / written: $TOML_LOGS"
 else
     rm -f "$TOML_LOGS"
@@ -472,11 +474,16 @@ if [ -n "$COOP_ARG" ]; then
         say "ERROR: no SeamlessCoop/ds1sc.dll and ds1sc_settings.ini in '$COOP_ARG'."
         exit 1
     fi
-    write_toml "$PKG_DIR/${FILE_BASE}_coop.toml" "bin/er_engine.dll" "Z:$COOP_DLL"
-    [ "$HAVE_DIAG" = 0 ] || write_toml "$PKG_DIR/${FILE_BASE}_coop_logs.toml" "bin/er_engine_diag.dll" "Z:$COOP_DLL"
+    write_toml "$CONF_DIR/${FILE_BASE}_coop.toml" "../bin/er_engine.dll" "Z:$COOP_DLL"
+    [ "$HAVE_DIAG" = 0 ] || write_toml "$CONF_DIR/${FILE_BASE}_coop_logs.toml" "../bin/er_engine_diag.dll" "Z:$COOP_DLL"
     info "Seamless Co-op: $COOP_DLL"
 fi
 write_launch_script "$ME2_DIR"
+# Up to 0.7.2 these were next to Setup.bat; only files of this mod go (checked by their text).
+for f in README.md README_en.md Dla_testerow.md For_testers.md Seamless_Coop.md Seamless_Coop_en.md Launch_with_logs.bat Launch_SeamlessCoop.bat Launch_SeamlessCoop_with_logs.bat \
+    Setup-SeamlessCoop.ps1 "$FILE_BASE.toml" "${FILE_BASE}_logs.toml" "${FILE_BASE}_coop.toml" "${FILE_BASE}_coop_logs.toml"; do
+    if [ -f "$PKG_DIR/$f" ] && grep -q 'ER-Inspired\|er_engine\|SeamlessCoop' "$PKG_DIR/$f"; then rm -f "$PKG_DIR/$f"; fi
+done
 printf '%s' "$ME2_DIR" > "$REMEMBER"
 info "Zapisano / written: $LAUNCH_SH"
 

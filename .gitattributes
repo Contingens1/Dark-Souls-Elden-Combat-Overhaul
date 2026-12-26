@@ -1,3 +1,2 @@
 # Shell scripts run on Linux: always LF, also in Windows checkouts.
 *.sh text eol=lf
-*.sh text eol=lf

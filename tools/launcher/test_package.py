@@ -128,7 +128,7 @@ def tree(d: Path) -> dict[str, Path]:
 
 
 def folders(toml: Path) -> list[str]:
-    return [m["path"] for m in tomllib.loads(toml.read_text("utf-8"))["extension"]["mod_loader"]["mods"] if m["enabled"]]
+    return [m["path"].removeprefix("../") for m in tomllib.loads(toml.read_text("utf-8"))["extension"]["mod_loader"]["mods"] if m["enabled"]]
 
 
 def loaded(pkg: Path, toml: Path, custom: Path | None = None) -> dict[str, Path]:
@@ -358,7 +358,7 @@ def main() -> int:
                         t = re.sub(rf"(?m)^{o}=\d", f"{o}={int(o.lower() in m)}", t)
                     ini.write_bytes(t.encode("utf-8"))
                     powershell(old / "setup" / "Setup.ps1", "-WriteConfigOnly")
-                    was = loaded(old, old / f"{BASE}.toml")
+                    was = loaded(old, next(f for f in (old / "custom" / f"{BASE}.toml", old / f"{BASE}.toml") if f.exists()))
                     n = f"old_{p}_{'_'.join(m) or 'none'}"
                     now = loaded(pkg, work / "out" / n / f"{BASE}.toml", work / "out" / n / "gameparam.dcx")
                     diff = [k for k in was.keys() | now.keys() if k not in was or k not in now or digest(was[k]) != digest(now[k])]
