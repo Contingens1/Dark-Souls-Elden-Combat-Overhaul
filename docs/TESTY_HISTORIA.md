@@ -4,6 +4,7 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 26.12, **48 (Taurus Demon, Asylum Demon, Gaping Dragon, Ornstein i Smough: uczciwe trafienia, po 0.7.1):** gracz nie testuje. Sprawdzone w grze przez Claude: jeden późny przewrót daje 0 obrażeń u Taurus i Asylum Demona, stojące stopy Gaping Dragona nie ranią, po przerywniku Ornsteina i Smougha nie zostaje niewidoczny cios. Promień fali Taurusa (1,5 m) dobrany na oko.
 - 26.12, **47 (Taurus Demon rani tylko tym, co widać, wersja 0.7.1):** ok (gracz).
 - 24.12, **26 (skok ze sprintu: lądowanie bez zacięcia nóg, wersja po poprawce):** dobrze (gracz).
 - 24.12, **27 (Kaiden: parowanie, riposta):** podoba się (gracz). Parowanie dość łatwe, ale da się nie trafić (parę razy spudłował); zostaje.
