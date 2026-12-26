@@ -1,11 +1,11 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-26, wieczór, wersja 0.7.2. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-27, wersja 0.7.3. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| **50** | **Przejście gry we dwoje na 0.7.2** (instalacja, co-op, bossowie) | ile chcecie | teraz, najważniejsze |
+| **50** | **Przejście gry we dwoje na 0.7.3** (instalacja, co-op, bossowie) | ile chcecie | teraz, najważniejsze |
 | 32 | **Własne ognisko** | 5 min | teraz |
 | 33 | **Bossowie: uczciwe fale, szybsze tempo** | 20 min | teraz |
 | 34 | **Bicze w ataku z wyskoku** | 5 min | teraz |
@@ -29,13 +29,13 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 
 ## TERAZ
 
-### 50. Przejście gry we dwoje na 0.7.2 (najważniejsze)
+### 50. Przejście gry we dwoje na 0.7.3 (najważniejsze)
 Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy niżej (22, 32-45) sprawdzacie wtedy po drodze; osobno robisz je tylko, gdy chcesz.
 
 **Instalacja (oboje, ok. 10 min)**
-1. Pobierzcie 0.7.2 z GitHuba i rozpakujcie do nowego folderu. Uruchomcie `Setup.bat`, wybierzcie **Normal**, nic nie zmieniajcie, „Zapisz”.
+1. Pobierzcie 0.7.3 z GitHuba i rozpakujcie do nowego folderu. Uruchomcie `Setup.bat`, wybierzcie **Normal**, nic nie zmieniajcie, „Zapisz”.
 2. Pobierzcie Seamless Co-op (<https://www.nexusmods.com/darksoulsremastered/mods/899>), oboje tę samą wersję, i rozpakujcie do osobnego folderu. W `SeamlessCoop\ds1sc_settings.ini` to samo hasło, `allow_invaders = 0`, `serverless_features = 0`.
-3. **Uruchamiajcie oboje** `Launch_SeamlessCoop_with_logs.bat` z folderu moda (to samo co „Uruchom co-op”, tylko z zapisem błędów). Za pierwszym razem poda się ścieżkę do folderu SC.
+3. **Uruchamiajcie oboje** `setup\Launch_SeamlessCoop_with_logs.bat` w folderze moda (to samo co „Uruchom co-op” w oknie, tylko z zapisem błędów). Za pierwszym razem wklejcie w czarnym oknie ścieżkę do folderu SC.
 4. **Skok:** na padzie L3. Na klawiaturze klawisz „Skok” z ustawień gry (spacja), o ile przewrót ma tam inny klawisz. Kto ma przewrót pod spacją (tak jest domyślnie), skacze `J` albo jednym kliknięciem zmienia klawisz przewrotu w oknie moda (strona „Gra”, pod wyborem trybu; gra musi być wyłączona).
 5. Na pierwszą sesję bez modów graficznych. Dołóżcie je później na stronie „Mody graficzne” w oknie moda, najlepiej po jednym.
 
@@ -66,7 +66,7 @@ Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy ni
 
 ### Zamiast grania: wszystkie próby za jednym razem, samemu (ok. 100 min)
 **Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. To wersja 0.7.1 z poprawkami ciosów z 0.7.2 i z panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
-Wersje 0.6.0-0.7.2 są na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
+Wersje 0.6.0-0.7.3 są na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
 Przy numerach 22, 32–34, 36–38 i 40–43 niżej możesz zamiast podanego pliku użyć tego jednego. Wyjątek: drugie ognisko przy Andre z testu 32 jest tylko w `wszystko_proba.bat`. Pokonani bossowie, także Demon Prince i Kaiden, wracają po klawiszu `9`.
 Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są niżej, pod numerem testu.
 
@@ -239,8 +239,8 @@ Dowolny inny config testowy z hitboxami: przeciągnij jego plik `.toml` na `GRAC
 zestaw).
 
 ### Linux
-Nowe okno moda na Linuksa (0.7.3). Sprawdzone na Ubuntu, ale bez prawdziwego Steama i gry, więc to najważniejsza próba przed wydaniem. Ok. 10 minut.
-1. Rozpakuj paczkę 0.7.3 poza folderem gry, np. do `~/Games/`.
+Nowe okno moda na Linuksa (0.7.3). Sprawdzone na Ubuntu, ale bez prawdziwego Steama i gry. Ok. 10 minut.
+1. Pobierz 0.7.3 z [GitHuba](https://github.com/Contingens1/Dark-Souls-Elden-Combat-Overhaul/releases/tag/v0.7.3) i rozpakuj poza folderem gry, np. do `~/Games/`.
 2. Kliknij dwa razy `Setup_Linux`. Na dole powinny być dwie zielone kropki (Mod Engine 2 i wersja gry).
 3. Okno pokaże jedną linię. Skopiuj ją, wklej w Steamie (Właściwości → Ogólne → Opcje uruchamiania) i kliknij „Już wkleiłem”.
 4. Kliknij **GRAJ**. W grze: skok (klawisz z okna, na padzie L3), przewrót w każdą stronę przy namierzeniu, jedna walka z bossem.
