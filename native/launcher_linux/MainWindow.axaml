@@ -1,0 +1,133 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ErLauncher.MainWindow"
+        Title="ER-Inspired DSR Remake" Width="1000" Height="650" MinWidth="860" MinHeight="520" WindowStartupLocation="CenterScreen" Icon="/Assets/launcher.png"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}" FontSize="13">
+  <Grid Name="Root" ColumnDefinitions="212,*" RowDefinitions="*,Auto" Background="{StaticResource Bg}">
+    <!-- Left side: name of the mod, pages, bonfire -->
+    <Border Grid.RowSpan="2" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <Panel>
+        <Canvas Width="150" Height="170" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26" IsHitTestVisible="False">
+          <Ellipse Width="230" Height="190" Canvas.Left="-40" Canvas.Top="20" Opacity="0.34"><Ellipse.Fill><RadialGradientBrush><GradientStop Offset="0" Color="#C4561A"/><GradientStop Offset="1" Color="#00C4561A"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+          <Path Fill="{StaticResource Glow}" Opacity="0.55" Data="M75,60 C82,80 104,92 102,122 C101,142 90,150 75,150 C60,150 48,142 48,122 C48,104 62,100 64,84 C70,90 72,98 71,104 C80,92 79,74 75,60 Z"/>
+          <Path Fill="{StaticResource GoldHi}" Opacity="0.75" Data="M76,96 C80,108 91,114 90,130 C89,142 84,149 75,149 C66,149 60,142 61,131 C62,121 69,118 70,109 C74,112 75,116 74,120 C78,113 78,104 76,96 Z"/>
+          <Path Stroke="{StaticResource Text}" StrokeThickness="2" StrokeLineCap="Round" Opacity="0.8" Data="M75,18 L75,30 M64,33 L86,33"/>
+          <Path Fill="{StaticResource Text}" Opacity="0.8" Data="M73,35 L77,35 L76.4,132 L75,138 L73.6,132 Z"/>
+          <Ellipse Width="5" Height="5" Canvas.Left="72.5" Canvas.Top="12.5" Fill="{StaticResource Text}" Opacity="0.8"/>
+          <Path Fill="{StaticResource Line}" Data="M22,156 C36,146 50,148 62,144 C74,140 92,142 102,147 C114,150 122,150 130,156 Z"/>
+          <Path Stroke="{StaticResource Muted}" StrokeThickness="2" StrokeLineCap="Round" Opacity="0.6" Data="M44,152 L62,146 M90,146 L108,152 M56,154 L70,150 M84,151 L96,155"/>
+          <Ellipse Width="2.6" Height="2.6" Canvas.Left="98" Canvas.Top="66" Fill="{StaticResource GoldHi}" Opacity="0.8"/>
+          <Ellipse Width="2" Height="2" Canvas.Left="50" Canvas.Top="78" Fill="{StaticResource GoldHi}" Opacity="0.7"/>
+          <Ellipse Width="1.8" Height="1.8" Canvas.Left="108" Canvas.Top="42" Fill="{StaticResource Glow}"/>
+          <Ellipse Width="1.6" Height="1.6" Canvas.Left="42" Canvas.Top="48" Fill="{StaticResource Glow}"/>
+        </Canvas>
+        <StackPanel>
+          <StackPanel Margin="22,24,14,24">
+            <TextBlock Text="ER-Inspired" FontFamily="{StaticResource Serif}" FontSize="24" Foreground="{StaticResource GoldHi}"/>
+            <TextBlock Text="DSR Remake" FontFamily="{StaticResource Serif}" FontSize="24"/>
+            <TextBlock Name="VersionText" Foreground="{StaticResource Muted}" FontSize="12" Margin="1,4,0,0"/>
+          </StackPanel>
+          <RadioButton Name="NavPlay" Classes="nav" IsChecked="True"/>
+          <RadioButton Name="NavMods" Classes="nav"/>
+          <RadioButton Name="NavCatalog" Classes="nav"/>
+          <RadioButton Name="NavSettings" Classes="nav"/>
+        </StackPanel>
+      </Panel>
+    </Border>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Height="38" Margin="0,0,22,0" ZIndex="5">
+      <RadioButton Name="LangPl" Classes="lang" Content="PL" VerticalAlignment="Center"/>
+      <RadioButton Name="LangEn" Classes="lang" Content="EN" VerticalAlignment="Center"/>
+    </StackPanel>
+
+    <!-- Page: play -->
+    <ScrollViewer Name="PagePlay" Grid.Column="1" Margin="0,38,2,0">
+      <StackPanel Margin="28,0,26,20">
+        <TextBlock Name="PlayTitle" Classes="h1" Margin="0,0,0,16"/>
+        <UniformGrid Name="Cards" Rows="1" Margin="-6,0"/>
+        <Border Name="CustomBar" IsVisible="False" Background="{StaticResource PanelHi}" CornerRadius="4" Padding="16,9" Margin="0,14,0,0">
+          <DockPanel><Button Name="BtnBack" DockPanel.Dock="Right" Padding="12,5" VerticalAlignment="Center"/><TextBlock Name="CustomText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/></DockPanel>
+        </Border>
+        <WrapPanel Name="Summary" Margin="0,16,0,14"/>
+        <!-- The one step in Steam -->
+        <Border Name="SteamBar" Background="{StaticResource Panel}" BorderBrush="{StaticResource Gold}" BorderThickness="1" CornerRadius="4" Padding="16,11,16,12" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Name="SteamTitle" FontSize="14"/>
+            <TextBlock Name="SteamText" Classes="small" Margin="0,3,0,9"/>
+            <DockPanel><Button Name="BtnDone" DockPanel.Dock="Right" Margin="8,0,0,0"/><Button Name="BtnCopy" DockPanel.Dock="Right" Margin="8,0,0,0"/><TextBox Name="SteamLine" IsReadOnly="True"/></DockPanel>
+          </StackPanel>
+        </Border>
+        <!-- Keys of the jump and the roll -->
+        <Border Name="KeysBar" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="16,11,16,12" Margin="0,0,0,12">
+          <StackPanel>
+            <TextBlock Name="KeysTitle" FontSize="14"/>
+            <TextBlock Name="KeysText" Classes="small" Margin="0,3,0,9"/>
+            <WrapPanel><Button Name="BtnRoll" Margin="0,0,8,0" Padding="12,5"/><Button Name="BtnJump" Padding="12,5"/></WrapPanel>
+            <WrapPanel Name="KeysQuick" Margin="0,8,0,0">
+              <TextBlock Name="KeysQuickText" Foreground="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center"/>
+              <Button Name="BtnQuickMouse" Classes="link" Margin="8,0,0,0"/><Button Name="BtnQuickCtrl" Classes="link" Margin="10,0,0,0"/>
+            </WrapPanel>
+            <TextBlock Name="KeysNote" TextWrapping="Wrap" FontSize="12.5" Margin="0,8,0,0" IsVisible="False"/>
+          </StackPanel>
+        </Border>
+        <ToggleButton Name="Fold" Classes="fold"><DockPanel><TextBlock Name="FoldCount" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/><TextBlock Name="FoldText" FontSize="14" VerticalAlignment="Center"/></DockPanel></ToggleButton>
+        <StackPanel Name="OptionsPanel" IsVisible="False" Margin="0,6,0,0"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Page: other mods -->
+    <Grid Name="PageMods" Grid.Column="1" Margin="28,38,26,18" IsVisible="False" RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="*,Auto">
+      <TextBlock Name="ModsTitle" Classes="h1" Margin="0,0,0,8"/>
+      <TextBlock Name="ModsIntro" Grid.Row="1" Grid.ColumnSpan="2" Classes="small" Margin="0,0,0,14"/>
+      <ListBox Name="ModsList" Grid.Row="2"/>
+      <TextBlock Name="ModsEmpty" Grid.Row="2" Classes="small" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      <StackPanel Grid.Row="2" Grid.Column="1" Margin="14,0,0,0">
+        <Button Name="BtnAddDir" Margin="0,0,0,8" HorizontalAlignment="Stretch"/><Button Name="BtnAddDll" Margin="0,0,0,20" HorizontalAlignment="Stretch"/>
+        <Button Name="BtnUp" Margin="0,0,0,8" HorizontalAlignment="Stretch"/><Button Name="BtnDown" Margin="0,0,0,20" HorizontalAlignment="Stretch"/><Button Name="BtnDel" HorizontalAlignment="Stretch"/>
+      </StackPanel>
+      <TextBlock Name="ModsNote" Grid.Row="3" Grid.ColumnSpan="2" TextWrapping="Wrap" LineHeight="18" MinHeight="58" Margin="0,14,0,0"/>
+    </Grid>
+
+    <!-- Page: graphics mods -->
+    <ScrollViewer Name="PageCatalog" Grid.Column="1" Margin="0,38,2,0" IsVisible="False"><StackPanel Name="CatalogPanel" Margin="28,0,26,20"/></ScrollViewer>
+
+    <!-- Page: settings -->
+    <ScrollViewer Name="PageSettings" Grid.Column="1" Margin="0,38,2,0" IsVisible="False">
+      <StackPanel Margin="28,0,26,20">
+        <TextBlock Name="SetTitle" Classes="h1" Margin="0,0,0,14"/>
+        <Border Classes="box"><StackPanel>
+          <TextBlock Text="Mod Engine 2" Classes="h2"/>
+          <TextBlock Name="Me2Intro" Classes="small" Margin="0,4,0,10"/>
+          <DockPanel><Button Name="BtnFind" DockPanel.Dock="Right" Margin="8,0,0,0"/><Button Name="BtnBrowse" DockPanel.Dock="Right" Margin="8,0,0,0"/><TextBox Name="Me2Path"/></DockPanel>
+          <TextBlock Name="Me2Status" TextWrapping="Wrap" Margin="0,10,0,0"/>
+        </StackPanel></Border>
+        <Border Classes="box"><StackPanel>
+          <TextBlock Name="StartTitle" Classes="h2" Margin="0,0,0,8"/>
+          <CheckBox Name="ChkUpdate" Margin="0,5"/>
+          <CheckBox Name="ChkMenu" Margin="0,5"/>
+          <Button Name="BtnSteamShow" Classes="link" Margin="-2,6,0,0"/>
+        </StackPanel></Border>
+        <Border Classes="box"><StackPanel>
+          <TextBlock Name="CoopTitle" Classes="h2"/>
+          <TextBlock Name="CoopText" Classes="small" Margin="0,4,0,10"/>
+          <WrapPanel><Button Name="BtnCoop" Margin="0,0,8,0"/><Button Name="BtnCoopHelp"/></WrapPanel>
+        </StackPanel></Border>
+        <Border Classes="box" Margin="0"><StackPanel>
+          <TextBlock Name="TestTitle" Classes="h2"/>
+          <TextBlock Name="TestText" Classes="small" Margin="0,4,0,10"/>
+          <CheckBox Name="ChkPanel" Margin="0,0,0,12"/>
+          <WrapPanel><Button Name="BtnLogs" Margin="0,0,8,0"/><Button Name="BtnIni" Margin="0,0,8,0"/><Button Name="BtnFolder"/></WrapPanel>
+        </StackPanel></Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Bottom bar -->
+    <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource Side}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="28,13,26,13">
+      <DockPanel>
+        <Button Name="BtnPlay" DockPanel.Dock="Right" Classes="play"/>
+        <Button Name="BtnSave" DockPanel.Dock="Right" Margin="0,0,12,0" Padding="18,7" VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+          <StackPanel Orientation="Horizontal"><Ellipse Name="DotMe2" Width="8" Height="8" Margin="0,1,9,0" VerticalAlignment="Center" Fill="{StaticResource Muted}"/><TextBlock Name="LineMe2"/><Button Name="BtnFixMe2" Classes="link" Margin="10,-3,0,-3" IsVisible="False"/></StackPanel>
+          <DockPanel Margin="0,5,0,0"><Ellipse Name="DotGame" Width="8" Height="8" Margin="0,5,9,0" VerticalAlignment="Top" Fill="{StaticResource Muted}"/><Button Name="BtnNew" DockPanel.Dock="Right" Classes="link" Margin="8,-3,0,-3" IsVisible="False"/><TextBlock Name="LineGame" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/></DockPanel>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

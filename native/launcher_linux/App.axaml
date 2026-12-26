@@ -1,0 +1,104 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ErLauncher.App" RequestedThemeVariant="Dark">
+  <!-- Colours and shapes of the Windows window (native/er_engine/setup/lib/Window.xaml). -->
+  <Application.Resources>
+    <SolidColorBrush x:Key="Bg" Color="#14120F"/>
+    <SolidColorBrush x:Key="Side" Color="#0F0D0B"/>
+    <SolidColorBrush x:Key="Panel" Color="#1C1915"/>
+    <SolidColorBrush x:Key="PanelHi" Color="#26211B"/>
+    <SolidColorBrush x:Key="Line" Color="#3A3329"/>
+    <SolidColorBrush x:Key="Text" Color="#EAE3D4"/>
+    <SolidColorBrush x:Key="Muted" Color="#A89F8D"/>
+    <SolidColorBrush x:Key="Gold" Color="#C9A562"/>
+    <SolidColorBrush x:Key="GoldHi" Color="#E9CD8C"/>
+    <SolidColorBrush x:Key="Accent" Color="#9A4A1B"/>
+    <SolidColorBrush x:Key="AccentHi" Color="#B85D26"/>
+    <SolidColorBrush x:Key="AccentText" Color="#FFF3E0"/>
+    <SolidColorBrush x:Key="Glow" Color="#C4561A"/>
+    <SolidColorBrush x:Key="Good" Color="#8FB573"/>
+    <SolidColorBrush x:Key="Warn" Color="#E3A650"/>
+    <SolidColorBrush x:Key="Bad" Color="#E07A5F"/>
+    <FontFamily x:Key="Serif">avares://Setup_Linux/Assets#Marcellus</FontFamily>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme/>
+    <Style Selector="TextBlock.h1"><Setter Property="FontFamily" Value="{StaticResource Serif}"/><Setter Property="FontSize" Value="24"/><Setter Property="Foreground" Value="{StaticResource Text}"/></Style>
+    <Style Selector="TextBlock.h2"><Setter Property="FontFamily" Value="{StaticResource Serif}"/><Setter Property="FontSize" Value="17"/><Setter Property="Foreground" Value="{StaticResource GoldHi}"/></Style>
+    <Style Selector="TextBlock.small"><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="18"/></Style>
+    <Style Selector="Border.box">
+      <Setter Property="Background" Value="{StaticResource Panel}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="4"/><Setter Property="Padding" Value="18,15"/><Setter Property="Margin" Value="0,0,0,14"/>
+    </Style>
+
+    <Style Selector="Button">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="3"/><Setter Property="Padding" Value="14,7"/><Setter Property="Cursor" Value="Hand"/><Setter Property="RenderTransform" Value="none"/>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{StaticResource PanelHi}"/><Setter Property="BorderBrush" Value="{StaticResource Gold}"/><Setter Property="Foreground" Value="{StaticResource Text}"/></Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{StaticResource PanelHi}"/><Setter Property="BorderBrush" Value="{StaticResource Gold}"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="Opacity" Value="0.8"/></Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Opacity" Value="0.5"/></Style>
+    <Style Selector="Button.play"><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="BorderBrush" Value="{StaticResource Gold}"/><Setter Property="Foreground" Value="{StaticResource AccentText}"/><Setter Property="FontFamily" Value="{StaticResource Serif}"/><Setter Property="FontSize" Value="20"/><Setter Property="Padding" Value="38,8"/></Style>
+    <Style Selector="Button.play:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{StaticResource AccentHi}"/><Setter Property="BorderBrush" Value="{StaticResource GoldHi}"/><Setter Property="Foreground" Value="{StaticResource AccentText}"/></Style>
+    <Style Selector="Button.link"><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="2,3"/><Setter Property="Foreground" Value="{StaticResource Gold}"/></Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource GoldHi}"/></Style>
+
+    <Style Selector="RadioButton.nav">
+      <Setter Property="GroupName" Value="nav"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontSize" Value="13.5"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="MinHeight" Value="0"/>
+      <Setter Property="Template"><ControlTemplate TargetType="RadioButton"><Border Name="b" Background="Transparent" Padding="0,10,12,10"><Panel>
+        <Rectangle Name="mark" Width="3" Margin="0,-10" HorizontalAlignment="Left" Fill="{StaticResource Gold}" IsVisible="False"/>
+        <ContentPresenter Margin="22,0,0,0" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/></Panel></Border></ControlTemplate></Setter>
+    </Style>
+    <Style Selector="RadioButton.nav:pointerover"><Setter Property="Foreground" Value="{StaticResource Text}"/></Style>
+    <Style Selector="RadioButton.nav:checked"><Setter Property="Foreground" Value="{StaticResource GoldHi}"/></Style>
+    <Style Selector="RadioButton.nav:checked /template/ Border#b"><Setter Property="Background" Value="{StaticResource Panel}"/></Style>
+    <Style Selector="RadioButton.nav:checked /template/ Rectangle#mark"><Setter Property="IsVisible" Value="True"/></Style>
+
+    <Style Selector="RadioButton.lang">
+      <Setter Property="GroupName" Value="lang"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="0"/>
+      <Setter Property="Template"><ControlTemplate TargetType="RadioButton"><Border Name="b" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="Transparent" Padding="5,2" Margin="3,0"><ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/></Border></ControlTemplate></Setter>
+    </Style>
+    <Style Selector="RadioButton.lang:checked"><Setter Property="Foreground" Value="{StaticResource GoldHi}"/></Style>
+    <Style Selector="RadioButton.lang:checked /template/ Border#b"><Setter Property="BorderBrush" Value="{StaticResource Gold}"/></Style>
+
+    <Style Selector="RadioButton.card">
+      <Setter Property="GroupName" Value="preset"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="VerticalAlignment" Value="Stretch"/>
+      <Setter Property="Template"><ControlTemplate TargetType="RadioButton"><Panel>
+        <Border Name="b" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4"/>
+        <Border Name="g" CornerRadius="4" Opacity="0" IsHitTestVisible="False"><Border.Background><RadialGradientBrush Center="50%,0%" GradientOrigin="50%,0%" RadiusX="95%" RadiusY="75%"><GradientStop Offset="0" Color="#55C4561A"/><GradientStop Offset="1" Color="#00C4561A"/></RadialGradientBrush></Border.Background></Border>
+        <ContentPresenter Margin="16,18,14,16" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalContentAlignment="Top"/>
+        <Path Name="tick" IsVisible="False" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0" Data="M0,6 L5,11 L14,0" Stroke="{StaticResource GoldHi}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"/>
+      </Panel></ControlTemplate></Setter>
+    </Style>
+    <Style Selector="RadioButton.card:pointerover /template/ Border#b"><Setter Property="Background" Value="{StaticResource PanelHi}"/><Setter Property="BorderBrush" Value="{StaticResource Muted}"/></Style>
+    <Style Selector="RadioButton.card:checked /template/ Border#b"><Setter Property="BorderBrush" Value="{StaticResource Gold}"/><Setter Property="BorderThickness" Value="1.5"/></Style>
+    <Style Selector="RadioButton.card:checked /template/ Border#g"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="RadioButton.card:checked /template/ Path#tick"><Setter Property="IsVisible" Value="True"/></Style>
+
+    <Style Selector="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="MinHeight" Value="0"/><Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="Template"><ControlTemplate TargetType="CheckBox"><Grid ColumnDefinitions="Auto,*" Background="Transparent">
+        <Border Name="track" Width="36" Height="20" CornerRadius="10" Background="{StaticResource Bg}" BorderBrush="{StaticResource Muted}" BorderThickness="1" VerticalAlignment="Center"><Ellipse Name="dot" Width="12" Height="12" HorizontalAlignment="Left" Margin="3,0" Fill="{StaticResource Muted}"/></Border>
+        <ContentPresenter Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/></Grid></ControlTemplate></Setter>
+    </Style>
+    <Style Selector="CheckBox:pointerover /template/ Border#track"><Setter Property="BorderBrush" Value="{StaticResource GoldHi}"/></Style>
+    <Style Selector="CheckBox:checked /template/ Border#track"><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="BorderBrush" Value="{StaticResource Gold}"/></Style>
+    <Style Selector="CheckBox:checked /template/ Ellipse#dot"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="Fill" Value="{StaticResource GoldHi}"/></Style>
+    <Style Selector="CheckBox:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
+
+    <Style Selector="ToggleButton.fold">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="Template"><ControlTemplate TargetType="ToggleButton"><Border Name="b" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="16,12"><Grid ColumnDefinitions="Auto,*">
+        <Path Name="arrow" Data="M0,0 L6,6 L0,12" Stroke="{StaticResource Gold}" StrokeThickness="2" VerticalAlignment="Center" Margin="2,0,16,0" StrokeLineCap="Round" StrokeJoin="Round"/>
+        <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/></Grid></Border></ControlTemplate></Setter>
+    </Style>
+    <Style Selector="ToggleButton.fold:pointerover /template/ Border#b"><Setter Property="Background" Value="{StaticResource PanelHi}"/></Style>
+    <Style Selector="ToggleButton.fold:checked /template/ Path#arrow"><Setter Property="RenderTransform" Value="rotate(90deg)"/></Style>
+
+    <Style Selector="TextBox"><Setter Property="Background" Value="{StaticResource Bg}"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="CornerRadius" Value="3"/><Setter Property="MinHeight" Value="0"/><Setter Property="Padding" Value="9,7"/></Style>
+    <Style Selector="TextBox /template/ Border#PART_BorderElement"><Setter Property="Background" Value="{StaticResource Bg}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/></Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement"><Setter Property="Background" Value="{StaticResource Bg}"/><Setter Property="BorderBrush" Value="{StaticResource Gold}"/><Setter Property="BorderThickness" Value="1"/></Style>
+    <Style Selector="ListBox"><Setter Property="Background" Value="{StaticResource Bg}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="3"/></Style>
+    <Style Selector="ListBoxItem"><Setter Property="Padding" Value="10,7"/><Setter Property="Foreground" Value="{StaticResource Text}"/></Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{StaticResource PanelHi}"/><Setter Property="Foreground" Value="{StaticResource GoldHi}"/></Style>
+    <Style Selector="ToolTip"><Setter Property="Background" Value="{StaticResource PanelHi}"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="MaxWidth" Value="420"/></Style>
+  </Application.Styles>
+</Application>

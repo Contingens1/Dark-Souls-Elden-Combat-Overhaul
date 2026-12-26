@@ -7,12 +7,14 @@
 # Needs only bash + coreutils + grep/sed/awk/find and python3 (standard library). No sudo.
 #
 # Usage:  bash setup/Setup.sh [--me2 DIR] [--steam DIR] [--coop DIR] [--preset NAME] [--on A,B] [--off C,D]
-#                            [--options] [--verbose] [--help]
+#                            [--options] [--find] [--verbose] [--help]
+# The same with a window: Setup_Linux in the mod folder (it runs this script).
 #   --me2 DIR    folder with modengine2_launcher.exe (a Mod Engine 2 build with Dark Souls Remastered support)
 #   --steam DIR  Steam root to use instead of auto-detection
 #   --coop DIR   extracted Seamless Co-op (the folder with SeamlessCoop/ds1sc.dll); adds the co-op launch variant
 #   --preset NAME  Normal, Easy, OriginalBosses or Movement (saved in bin/er_engine.ini)
 #   --on / --off   single options, names separated by commas, e.g. --off gwyn,estus; --options lists them all
+#   --find       only print what was found (Mod Engine 2, Steam, game, prefix), one name=value a line; writes nothing
 #   --verbose    also list the files written and the folders found
 #
 # Launch options in Steam (this script prints the line with the full path; run it again after a mod update):
@@ -43,6 +45,7 @@ PRESET_ARG=''
 ON_ARG=''
 OFF_ARG=''
 LIST=0
+FIND=0
 COOP_ARG=''
 VERBOSE=0
 while [ $# -gt 0 ]; do
@@ -54,6 +57,7 @@ while [ $# -gt 0 ]; do
         --on)    [ $# -ge 2 ] || { echo "Brak wartosci dla --on / missing value for --on"; exit 1; }; ON_ARG="$2"; shift 2 ;;
         --off)   [ $# -ge 2 ] || { echo "Brak wartosci dla --off / missing value for --off"; exit 1; }; OFF_ARG="$2"; shift 2 ;;
         --options) LIST=1; shift ;;
+        --find) FIND=1; shift ;;
         --verbose) VERBOSE=1; shift ;;
         -h|--help) sed -n '2,/^set -e/p' "$SELF" | sed '$d;s/^# \{0,1\}//'; exit 0 ;;
         *) echo "Nieznana opcja / unknown option: $1 (try --help)"; exit 1 ;;
@@ -71,6 +75,7 @@ warn() { printf 'UWAGA / WARNING: %s\n' "$*"; }
 version=''
 case "$(basename "$PKG_DIR")" in
     *_v[0-9]*) version="${PKG_DIR##*_v}" ;;
+    *) version="$(sed -n "s/^\$Version = '\([0-9.]*\)'.*/\1/p" "$SETUP_DIR/Setup.ps1" 2>/dev/null | head -n 1)" ;;
 esac
 missing=()
 for rel in bin/er_engine.dll bin/er_engine.ini files/movement files/bosses setup/layers.json setup/options.json setup/linux_config.py; do
@@ -231,7 +236,8 @@ write_toml() {   # file dll-relative-path [ds1sc.dll, loaded before the mod's DL
 debug = false
 external_dlls = [
 ${3:+    \"$3\",
-}    "$2",
+}    "$2",${EXTRA_DLLS:+
+$EXTRA_DLLS}
 ]
 
 [extension.mod_loader]
@@ -322,6 +328,16 @@ if [ $# -eq 0 ]; then usage; exit 2; fi
 here="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
 if [ -n "$here" ] && [ -f "$here/$FILE_BASE.toml" ]; then PKG_DIR="$here"; fi
 
+# The window (Setup_Linux) asks for one start with the log or with Seamless Co-op through this file; an old request does not count.
+NEXT="$PKG_DIR/custom/next_start"
+if [ "$LOGS$COOP" = 00 ] && [ -f "$NEXT" ]; then
+    if [ -n "$(find "$NEXT" -mmin -10 2>/dev/null)" ]; then
+        case "$(cat "$NEXT")" in *coop*) COOP=1 ;; esac
+        case "$(cat "$NEXT")" in *logs*) LOGS=1 ;; esac
+    fi
+    [ "$DRY" = 1 ] || rm -f "$NEXT"
+fi
+
 name="$FILE_BASE"
 if [ "$COOP" = 1 ]; then name="${name}_coop"; fi
 if [ "$LOGS" = 1 ]; then name="${name}_logs"; fi
@@ -373,6 +389,18 @@ LAUNCH_EOF
 }
 
 # --- Run ---------------------------------------------------------------------------------------------
+if [ "$FIND" = 1 ]; then
+    if [ -n "$ME2_ARG" ]; then if test_me2 "$ME2_ARG"; then printf 'me2=%s|%s\n' "$ME2_DSR" "$ME2_PATH"; fi
+    else
+        find_me2
+        for d in ${ME2_FOUND[@]+"${ME2_FOUND[@]}"}; do test_me2 "$d" && printf 'me2=%s|%s\n' "$ME2_DSR" "$ME2_PATH"; done
+    fi
+    if find_steam; then
+        printf 'steam=%s\nflatpak=%s\n' "$STEAM_ROOT" "$STEAM_FLATPAK"
+        if find_game; then printf 'game=%s\nprefix=%s\n' "$GAME_EXE" "$GAME_PFX"; fi
+    fi
+    exit 0
+fi
 say "== $MOD_NAME${version:+ v$version} - konfiguracja Linux / Linux setup =="
 
 # Mod Engine 2
@@ -421,6 +449,7 @@ if [ -n "$PRESET_ARG$ON_ARG$OFF_ARG" ]; then
     config set ${PRESET_ARG:+--preset "$PRESET_ARG"} ${ON_ARG:+--on "$ON_ARG"} ${OFF_ARG:+--off "$OFF_ARG"} || exit 1
 fi
 MOD_ENTRIES="$(config entries | tr -d '\r')" || exit 1
+EXTRA_DLLS="$(config dlls | tr -d '\r')" || exit 1
 CHOICE="$(config show | sed -n '1{s/\r$//;p}')"
 info "$CHOICE"
 write_toml "$TOML_MAIN" "bin/er_engine.dll"

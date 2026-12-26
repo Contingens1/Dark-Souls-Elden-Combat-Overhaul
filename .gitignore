@@ -34,3 +34,7 @@ __pycache__/
 
 # Lokalne artefakty Codexa
 /codex/
+
+# Linux window: build output
+native/launcher_linux/bin/
+native/launcher_linux/obj/

@@ -1,0 +1,728 @@
+{
+ "_comment": "Mod Engine 2 folders of this package and when to load them (all / any / none of the options). Made by tools/launcher/split_package.py from tools/launcher/modules.json.",
+ "content": [
+  "artorias",
+  "capra",
+  "capra_arena",
+  "gaping",
+  "centipede",
+  "gwyn",
+  "asylum",
+  "stray",
+  "ornstein_smough",
+  "taurus",
+  "pinwheel",
+  "waves",
+  "kaiden",
+  "gwynfrey",
+  "devonia",
+  "ordovis",
+  "dragonslayer",
+  "firesage",
+  "demon_prince",
+  "bonfire_izalith",
+  "izalith_light"
+ ],
+ "layers": [
+  {
+   "path": "files/bosses/artorias",
+   "all": [
+    "artorias"
+   ],
+   "note": "files_c4100_v2"
+  },
+  {
+   "path": "files/bosses/capra",
+   "all": [
+    "capra"
+   ]
+  },
+  {
+   "path": "files/bosses/capra_arena",
+   "all": [
+    "capra_arena"
+   ]
+  },
+  {
+   "path": "files/bosses/gaping",
+   "all": [
+    "gaping"
+   ]
+  },
+  {
+   "path": "files/bosses/centipede",
+   "all": [
+    "centipede"
+   ]
+  },
+  {
+   "path": "files/bosses/gwyn",
+   "all": [
+    "gwyn"
+   ],
+   "note": "files_c5370_p2"
+  },
+  {
+   "path": "files/bosses/asylum",
+   "all": [
+    "asylum"
+   ]
+  },
+  {
+   "path": "files/bosses/stray",
+   "all": [
+    "stray"
+   ]
+  },
+  {
+   "path": "files/bosses/taurus",
+   "all": [
+    "taurus"
+   ]
+  },
+  {
+   "path": "files/bosses/pinwheel",
+   "all": [
+    "pinwheel"
+   ],
+   "note": "tools/pinwheel_tempo.py"
+  },
+  {
+   "path": "files/bosses/waves",
+   "all": [
+    "waves"
+   ]
+  },
+  {
+   "path": "files/bosses/kaiden",
+   "all": [
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/gwynfrey",
+   "all": [
+    "gwynfrey"
+   ]
+  },
+  {
+   "path": "files/bosses/devonia",
+   "all": [
+    "devonia"
+   ]
+  },
+  {
+   "path": "files/bosses/ordovis",
+   "all": [
+    "ordovis"
+   ]
+  },
+  {
+   "path": "files/bosses/dragonslayer",
+   "all": [
+    "dragonslayer"
+   ]
+  },
+  {
+   "path": "files/bosses/firesage",
+   "all": [
+    "firesage"
+   ]
+  },
+  {
+   "path": "files/bosses/demon_prince",
+   "all": [
+    "demon_prince"
+   ]
+  },
+  {
+   "path": "files/bosses/bonfire_izalith",
+   "all": [
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/izalith_light",
+   "all": [
+    "izalith_light"
+   ],
+   "last": true
+  },
+  {
+   "path": "files/bosses/_effects",
+   "any": [
+    "gwynfrey",
+    "devonia",
+    "ordovis",
+    "dragonslayer",
+    "firesage",
+    "demon_prince",
+    "stray",
+    "waves"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m18_00_gwyn",
+   "all": [
+    "gwyn"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m18_00_added",
+   "any": [
+    "kaiden"
+   ],
+   "none": [
+    "gwyn"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m18_01_asylum_stray",
+   "all": [
+    "asylum",
+    "stray"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m18_01_asylum",
+   "all": [
+    "asylum"
+   ],
+   "none": [
+    "stray"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m18_01_stray",
+   "all": [
+    "stray"
+   ],
+   "none": [
+    "asylum"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m10_01_capra",
+   "all": [
+    "capra"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m10_01_added",
+   "any": [
+    "dragonslayer",
+    "kaiden"
+   ],
+   "none": [
+    "capra"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m14_01_added",
+   "any": [
+    "firesage",
+    "demon_prince"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m15_01_ornstein_smough",
+   "all": [
+    "ornstein_smough"
+   ]
+  },
+  {
+   "path": "files/bosses/_scripts/m15_01_added",
+   "any": [
+    "gwynfrey"
+   ],
+   "none": [
+    "ornstein_smough"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m15_01_ornstein_smough_gwynfrey",
+   "all": [
+    "ornstein_smough",
+    "gwynfrey"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m15_01_ornstein_smough",
+   "all": [
+    "ornstein_smough"
+   ],
+   "none": [
+    "gwynfrey"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m15_01_gwynfrey",
+   "all": [
+    "gwynfrey"
+   ],
+   "none": [
+    "ornstein_smough"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m10_01_dragonslayer_capra_arena_kaiden",
+   "all": [
+    "dragonslayer",
+    "capra_arena",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m10_01_dragonslayer_capra_arena",
+   "all": [
+    "dragonslayer",
+    "capra_arena"
+   ],
+   "none": [
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m10_01_dragonslayer_kaiden",
+   "all": [
+    "dragonslayer",
+    "kaiden"
+   ],
+   "none": [
+    "capra_arena"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m10_01_capra_arena_kaiden",
+   "all": [
+    "capra_arena",
+    "kaiden"
+   ],
+   "none": [
+    "dragonslayer"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m10_01_dragonslayer",
+   "all": [
+    "dragonslayer"
+   ],
+   "none": [
+    "capra_arena",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m10_01_capra_arena",
+   "all": [
+    "capra_arena"
+   ],
+   "none": [
+    "dragonslayer",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m10_01_kaiden",
+   "all": [
+    "kaiden"
+   ],
+   "none": [
+    "dragonslayer",
+    "capra_arena"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_dragonslayer_capra_capra_arena_kaiden",
+   "all": [
+    "dragonslayer",
+    "capra",
+    "capra_arena",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_dragonslayer_capra_capra_arena",
+   "all": [
+    "dragonslayer",
+    "capra",
+    "capra_arena"
+   ],
+   "none": [
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_dragonslayer_capra_kaiden",
+   "all": [
+    "dragonslayer",
+    "capra",
+    "kaiden"
+   ],
+   "none": [
+    "capra_arena"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_dragonslayer_capra_arena_kaiden",
+   "all": [
+    "dragonslayer",
+    "capra_arena",
+    "kaiden"
+   ],
+   "none": [
+    "capra"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_capra_capra_arena_kaiden",
+   "all": [
+    "capra",
+    "capra_arena",
+    "kaiden"
+   ],
+   "none": [
+    "dragonslayer"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_dragonslayer_capra",
+   "all": [
+    "dragonslayer",
+    "capra"
+   ],
+   "none": [
+    "capra_arena",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_dragonslayer_capra_arena",
+   "all": [
+    "dragonslayer",
+    "capra_arena"
+   ],
+   "none": [
+    "capra",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_dragonslayer_kaiden",
+   "all": [
+    "dragonslayer",
+    "kaiden"
+   ],
+   "none": [
+    "capra",
+    "capra_arena"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_capra_capra_arena",
+   "all": [
+    "capra",
+    "capra_arena"
+   ],
+   "none": [
+    "dragonslayer",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_capra_kaiden",
+   "all": [
+    "capra",
+    "kaiden"
+   ],
+   "none": [
+    "dragonslayer",
+    "capra_arena"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_capra_arena_kaiden",
+   "all": [
+    "capra_arena",
+    "kaiden"
+   ],
+   "none": [
+    "dragonslayer",
+    "capra"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_dragonslayer",
+   "all": [
+    "dragonslayer"
+   ],
+   "none": [
+    "capra",
+    "capra_arena",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_capra",
+   "all": [
+    "capra"
+   ],
+   "none": [
+    "dragonslayer",
+    "capra_arena",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_capra_arena",
+   "all": [
+    "capra_arena"
+   ],
+   "none": [
+    "dragonslayer",
+    "capra",
+    "kaiden"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m10_01_kaiden",
+   "all": [
+    "kaiden"
+   ],
+   "none": [
+    "dragonslayer",
+    "capra",
+    "capra_arena"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m14_01_firesage_demon_prince_bonfire_izalith",
+   "all": [
+    "firesage",
+    "demon_prince",
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m14_01_firesage_demon_prince",
+   "all": [
+    "firesage",
+    "demon_prince"
+   ],
+   "none": [
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m14_01_firesage_bonfire_izalith",
+   "all": [
+    "firesage",
+    "bonfire_izalith"
+   ],
+   "none": [
+    "demon_prince"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m14_01_demon_prince_bonfire_izalith",
+   "all": [
+    "demon_prince",
+    "bonfire_izalith"
+   ],
+   "none": [
+    "firesage"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m14_01_firesage",
+   "all": [
+    "firesage"
+   ],
+   "none": [
+    "demon_prince",
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m14_01_demon_prince",
+   "all": [
+    "demon_prince"
+   ],
+   "none": [
+    "firesage",
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/_maps/m14_01_bonfire_izalith",
+   "all": [
+    "bonfire_izalith"
+   ],
+   "none": [
+    "firesage",
+    "demon_prince"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m14_01_firesage_demon_prince_bonfire_izalith",
+   "all": [
+    "firesage",
+    "demon_prince",
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m14_01_firesage_demon_prince",
+   "all": [
+    "firesage",
+    "demon_prince"
+   ],
+   "none": [
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m14_01_firesage_bonfire_izalith",
+   "all": [
+    "firesage",
+    "bonfire_izalith"
+   ],
+   "none": [
+    "demon_prince"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m14_01_demon_prince_bonfire_izalith",
+   "all": [
+    "demon_prince",
+    "bonfire_izalith"
+   ],
+   "none": [
+    "firesage"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m14_01_firesage",
+   "all": [
+    "firesage"
+   ],
+   "none": [
+    "demon_prince",
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m14_01_demon_prince",
+   "all": [
+    "demon_prince"
+   ],
+   "none": [
+    "firesage",
+    "bonfire_izalith"
+   ]
+  },
+  {
+   "path": "files/bosses/_events/m14_01_bonfire_izalith",
+   "all": [
+    "bonfire_izalith"
+   ],
+   "none": [
+    "firesage",
+    "demon_prince"
+   ]
+  }
+ ],
+ "params": {
+  "switches": "files/params/switches.json",
+  "groups": [
+   "camera",
+   "artorias",
+   "capra",
+   "centipede",
+   "gwyn",
+   "stray",
+   "taurus",
+   "pinwheel",
+   "waves"
+  ],
+  "ready": [
+   {
+    "path": "files/params/bosses_cam_er",
+    "off": []
+   },
+   {
+    "path": "files/params/bosses_cam_orig",
+    "off": [
+     "camera"
+    ]
+   },
+   {
+    "path": "files/params/cam_er",
+    "off": [
+     "artorias",
+     "capra",
+     "centipede",
+     "gwyn",
+     "stray",
+     "taurus",
+     "pinwheel",
+     "waves"
+    ],
+    "none": [
+     "artorias",
+     "capra",
+     "gaping",
+     "centipede",
+     "gwyn",
+     "asylum",
+     "stray",
+     "ornstein_smough",
+     "taurus",
+     "pinwheel",
+     "waves",
+     "kaiden",
+     "gwynfrey",
+     "devonia",
+     "ordovis",
+     "dragonslayer",
+     "firesage",
+     "demon_prince"
+    ]
+   },
+   {
+    "path": "files/params/cam_orig",
+    "off": [
+     "camera",
+     "artorias",
+     "capra",
+     "centipede",
+     "gwyn",
+     "stray",
+     "taurus",
+     "pinwheel",
+     "waves"
+    ],
+    "none": [
+     "artorias",
+     "capra",
+     "gaping",
+     "centipede",
+     "gwyn",
+     "asylum",
+     "stray",
+     "ornstein_smough",
+     "taurus",
+     "pinwheel",
+     "waves",
+     "kaiden",
+     "gwynfrey",
+     "devonia",
+     "ordovis",
+     "dragonslayer",
+     "firesage",
+     "demon_prince"
+    ]
+   }
+  ]
+ }
+}

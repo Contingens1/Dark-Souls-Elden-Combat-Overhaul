@@ -5,7 +5,13 @@
   python3 setup/linux_config.py set [--preset ID] [--on A,B] [--off C,D]    choose (saved in bin/er_engine.ini)
   python3 setup/linux_config.py entries                       the "mods" lines of the Mod Engine 2 config; writes the
                                                               GameParam of a mixed choice into custom/params
-Standard library only. Other mods ([Launcher] ExtraMods) are Windows paths and are not used here.
+  python3 setup/linux_config.py dlls                          DLLs of other mods for the same config
+For the window (Setup_Linux):
+  python3 setup/linux_config.py json                          choice, presets and saved settings as JSON
+  python3 setup/linux_config.py apply                         saves {"preset", "states", "more"} read as JSON from stdin
+  python3 setup/linux_config.py conflicts DIR --off A,B       files of another mod that this mod also replaces;
+                                                              --off = every option that is off in the window
+Standard library only. Other mods ([Launcher] ExtraMods): only Linux paths count, a list made on Windows is left alone.
 """
 import argparse
 import hashlib
@@ -98,9 +104,18 @@ def states():
     return out
 
 
-def save(new, p):
+def extra_mods():
+    return [Path(x) for x in (s.strip() for s in read_ini().get("Launcher|ExtraMods", "").split("|")) if x.startswith("/")]
+
+
+def wine_path(p):   # a Linux path as the game sees it under Proton, as a TOML string
+    s = "Z:" + str(p).replace("/", "\\")
+    return f"'{s}'" if "'" not in s else '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def save(new, p, more=None):
     ini, was, want = read_ini(), states(), preset_states(p)
-    vals = {"Launcher|Preset": p["id"]}
+    vals = {"Launcher|Preset": p["id"], **(more or {})}
     opts = options()
     for o in opts:
         i = o["id"]
@@ -143,25 +158,38 @@ def mixed_gameparam(off):
     out.write_bytes(dcx[:0x20] + struct.pack(">I", len(z)) + dcx[0x24:0x4C] + z)
 
 
-def entries(st):
+def entries(st, write=True):   # name, folder, note, last (after the player's other mods)
     out = []
     player = {(False, False): "estus_jump", (False, True): "estus", (True, False): "jump"}.get((st["estus"], st["jump"]))
     if player:
-        out.append(("player", f"files/player/{player}", ""))
+        out.append(("player", f"files/player/{player}", "", False))
     off = [g for g in LAYERS["params"]["groups"] if not st[g]]
     ready = next((v["path"] for v in LAYERS["params"]["ready"] if v["off"] == off and holds(v, st)), None)
-    if not ready:
+    if not ready and write:
         mixed_gameparam(off)
-    out.append(("params", ready or "custom/params", ""))
-    out += [(re.sub("^files/bosses/_?", "", l["path"]).replace("/", "_"), l["path"], l.get("note", "")) for l in LAYERS["layers"] if holds(l, st) and not l.get("last")]
-    out.append(("movement", "files/movement", ""))
-    out += [(re.sub("^files/bosses/_?", "", l["path"]).replace("/", "_"), l["path"], l.get("note", "")) for l in LAYERS["layers"] if holds(l, st) and l.get("last")]
+    out.append(("params", ready or "custom/params", "", False))
+    out += [(re.sub("^files/bosses/_?", "", l["path"]).replace("/", "_"), l["path"], l.get("note", ""), False) for l in LAYERS["layers"] if holds(l, st) and not l.get("last")]
+    out.append(("movement", "files/movement", "", False))
+    out += [(re.sub("^files/bosses/_?", "", l["path"]).replace("/", "_"), l["path"], l.get("note", ""), True) for l in LAYERS["layers"] if holds(l, st) and l.get("last")]
     return out
+
+
+def folder_files(d):
+    return {f.relative_to(d).as_posix().lower(): f.relative_to(d).as_posix() for f in Path(d).rglob("*") if f.is_file()}
+
+
+def conflicts(d, st):
+    ours = set()
+    for _, path, _, last in entries(st, write=False):
+        if not last:
+            ours |= {GAMEPARAM.lower()} if path == "custom/params" else set(folder_files(PKG / path))
+    return sorted(real for low, real in folder_files(d).items() if low in ours)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["show", "set", "entries"])
+    ap.add_argument("what", choices=["show", "set", "entries", "dlls", "json", "apply", "conflicts"])
+    ap.add_argument("dir", nargs="?")
     ap.add_argument("--preset")
     ap.add_argument("--on", default="")
     ap.add_argument("--off", default="")
@@ -179,11 +207,33 @@ def main():
                     raise SystemExit(f"unknown option {i}; choose from: {', '.join(st)}")
                 st[i] = v
         save(st, p)
+    if a.what == "apply":
+        want = json.load(sys.stdin)
+        st = states()
+        st.update({k: bool(v) for k, v in want["states"].items() if k in st})
+        save(st, next(p for p in CATALOG["presets"] if p["id"] == want["preset"]), want.get("more"))
+        return
     st = states()
     if a.what == "entries":
         save(st, preset())   # values that follow the preset (boss tempo) get written out
-        for name, path, note in entries(st):
-            print(f'    {{ enabled = true, name = "er_inspired_{name}", path = "{path}" }},' + (f"  # {note}" if note else ""))
+        out = entries(st)
+        ours = lambda name, path, note, last: f'    {{ enabled = true, name = "er_inspired_{name}", path = "{path}" }},' + (f"  # {note}" if note else "")
+        for e in out:
+            if not e[3]:
+                print(ours(*e))
+        for n, d in enumerate((x for x in extra_mods() if x.is_dir()), 1):
+            print(f'    {{ enabled = true, name = "extra_{n}", path = {wine_path(d)} }},')
+        for e in out:
+            if e[3]:
+                print(ours(*e))
+    elif a.what == "dlls":
+        for f in extra_mods():
+            if f.suffix.lower() == ".dll" and f.is_file():
+                print(f"    {wine_path(f)},")
+    elif a.what == "json":
+        print(json.dumps({"preset": preset()["id"], "states": st, "presets": {p["id"]: preset_states(p) for p in CATALOG["presets"]}, "ini": read_ini()}))
+    elif a.what == "conflicts":
+        print("\n".join(conflicts(a.dir, {i: i not in a.off.split(",") for i in st})))
     else:
         p = preset()
         changed = [i for i, v in st.items() if v != preset_states(p)[i]]
