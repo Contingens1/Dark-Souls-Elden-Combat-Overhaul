@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -149,10 +150,9 @@ def main():
     assert "_logs" not in dry(), "an old request still counts"
     r = subprocess.run([bash, (pkg / "setup/Setup.sh").as_posix(), "--me2", me2.as_posix(), "--preset", "Easy"], env=env, capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0 and "%command%" in r.stdout and "Preset Easy" in (pkg / "custom/ER-Inspired_DSR_Remake.toml").read_text("utf-8"), r.stdout + r.stderr
-    import tomllib
     for f in (pkg / "custom").glob("*.toml"):   # every folder and DLL named in a config must be there, seen from the config
-        c = tomllib.loads(f.read_text("utf-8"))
-        names = [m["path"] for m in c["extension"]["mod_loader"]["mods"]] + c["modengine"]["external_dlls"]
+        t = f.read_text("utf-8")   # no tomllib: it is missing in the Python of Ubuntu 22.04
+        names = re.findall(r'path = "([^"]+)"', t) + re.findall(r'(?m)^    "([^"]+)",$', t)
         assert len(names) > 5 and all((f.parent / x).exists() for x in names if x.startswith("../")) and any(x.startswith("../files/") for x in names), f"{f.name}: {names}"
     say("test_linux OK: window, start script, Setup.sh without a window" + (" (Windows: without starting Steam)" if WIN else ""))
     shutil.rmtree(work, ignore_errors=True)

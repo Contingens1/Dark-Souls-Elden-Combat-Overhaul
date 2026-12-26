@@ -21,7 +21,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 45 | **Axe of Gwynfrey jako Twoja broń** | 15 min | teraz |
 | 22 | **Demon Prince: druga faza i efekty (laser i meteory)** | 20 min | teraz |
 | 1k | **Kamera: nagrać próby w obu grach** | 25 min | później, gdy będzie czas |
-| – | Paczka wydania 0.5.8, Linux | – | później, nic teraz nie rób |
+| – | **Linux: nowe okno moda (0.7.3)** | 10 min | teraz, gdy będziesz na Linuksie |
 | 1e | Gdy pad znowu przestanie działać: sprawdzenie przed restartem | 2 min | kiedy się zdarzy |
 
 Od 19.12 skoki, lądowania i przeskok stóp (dawne 1zk, 1zh, 25) Claude sprawdza sam w grze. Teleport z panelu (24) odpada: to tylko menu debugowania.
@@ -238,24 +238,22 @@ H bryły ataków. W zwykłej grze te skróty pokazują czerwony napis.
 Dowolny inny config testowy z hitboxami: przeciągnij jego plik `.toml` na `GRACZ\uruchom\debug.bat` (bez pliku = normalny
 zestaw).
 
-### Paczka wydania 0.5.8 (launcher)
-Czeka do zamknięcia tematu skoku (decyzja 03.12). Nową paczkę i kroki testu dostaniesz wtedy.
-
 ### Linux
-Tylko gdy Ty albo kolega macie Linuksa. Na prawdziwym Linuksie mod był ostatnio uruchamiany w wersji 0.5.9.
-1. Rozpakuj paczkę 0.7.2 poza folderem gry i w terminalu, w folderze moda, uruchom `bash setup/Setup.sh`.
-2. Wklej wypisaną linię w Steamie (Właściwości → Opcje uruchamiania) i kliknij Graj.
-3. Sprawdź skok (pad L3, klawiatura `J`), przewrót w każdą stronę przy namierzeniu i jedną walkę z bossem.
-4. Dopiero potem próbujcie co-opu z drugą osobą.
+Nowe okno moda na Linuksa (0.7.3). Sprawdzone na Ubuntu, ale bez prawdziwego Steama i gry, więc to najważniejsza próba przed wydaniem. Ok. 10 minut.
+1. Rozpakuj paczkę 0.7.3 poza folderem gry, np. do `~/Games/`.
+2. Kliknij dwa razy `Setup_Linux`. Na dole powinny być dwie zielone kropki (Mod Engine 2 i wersja gry).
+3. Okno pokaże jedną linię. Skopiuj ją, wklej w Steamie (Właściwości → Ogólne → Opcje uruchamiania) i kliknij „Już wkleiłem”.
+4. Kliknij **GRAJ**. W grze: skok (klawisz z okna, na padzie L3), przewrót w każdą stronę przy namierzeniu, jedna walka z bossem.
+5. Zamknij grę, w oknie wybierz preset **Easy**, zapisz i sprawdź, czy boss walczy jak w oryginale.
 
-**Napisz:** czy gra wstała, czy skok działa, jaki to system i Proton. Pełne kroki: [TESTY_TECH.md](TESTY_TECH.md).
+**Napisz:** czy okno się otworzyło po dwukliku, czy samo znalazło Steama i Mod Engine 2, czy gra wstała z modem i jaki to Proton. Jeśli coś nie działa: `./Setup_Linux` w terminalu i skopiuj, co wypisze.
 
 ## Przy zwykłej grze
 - Gwyn (Kiln): przy wbiciu miecza ostrze idzie teraz łukiem do pionu (przed wbiciem lekko do przodu). Jeśli wygląda źle, napisz.
 - Postać stoi mimo wciśniętego kierunku (zdarzało się rzadko, głównie na bossach przy namierzeniu): **przytrzymaj gałkę jeszcze ok. 2 s, potem F8**, dopiero potem unik
   (przy trzymanej gałce log sam zapisuje stan postaci).
 - Coś innego jest nie tak: F8 i napisz mniej więcej godzinę.
-- F8 działa w `normal.bat` / `easy.bat` i w paczce wydania przez `Launch_with_logs.bat`.
+- F8 działa w `normal.bat` / `easy.bat` i w paczce wydania po „Uruchom z logiem” (Ustawienia okna).
 
 ## Nie zgłaszaj (znane)
 - Zawieszenia w arenie Stray Demona.
