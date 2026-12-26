@@ -103,6 +103,12 @@ Assert-Self ((Save-Window) -and -not (Test-Path -LiteralPath $lnk)) 'the shortcu
 $null = New-LauncherWindow   # a new start of the window shows the saved choice
 $d = (@(Get-Differences $script:State $script:Preset) | Sort-Object) -join ','
 Assert-Self ($d -eq 'estus,gwyn,wallclip' -and $script:Preset -eq 'Normal') "saved choice read back as $($script:Preset) + $d"
+# the folder of Seamless Co-op: a wrong one is refused, the inner one is taken as its parent
+$sc = Join-Path $desk 'sc'; New-Item -ItemType Directory -Force "$sc\SeamlessCoop" | Out-Null
+Assert-Self (-not (Save-CoopFolder $sc) -and -not (Save-CoopFolder '')) 'a folder without Seamless Co-op was accepted'
+Set-Content -LiteralPath "$sc\SeamlessCoop\ds1sc.dll" -Value 'x'
+foreach ($d in $sc, "$sc\SeamlessCoop") { Assert-Self ((Save-CoopFolder $d) -and [IO.File]::ReadAllText("$CustomDir\seamless_coop_path.txt") -eq $sc) "the folder of Seamless Co-op was not kept: $d" }
+Remove-Item -LiteralPath $sc -Recurse
 'window: saved and read back'
 '@, (New-Object System.Text.UTF8Encoding($true)))
         [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^(Camera|Estus|Jump)=1', '$1=0'))

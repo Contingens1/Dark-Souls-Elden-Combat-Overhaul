@@ -428,10 +428,36 @@ function Start-FromWindow([string]$file) {
     $script:W.Window.Close()
 }
 
+# Seamless Co-op: its folder is asked for once, here; Setup-SeamlessCoop.ps1 reads it from the file (and asks itself if it is still missing).
+function Save-CoopFolder([string]$dir) {   # the folder with ds1sc.dll or the one above it
+    if (-not $dir) { return $false }
+    if ((Split-Path -Leaf $dir) -eq 'SeamlessCoop' -and (Test-Path -LiteralPath (Join-Path $dir 'ds1sc.dll'))) { $dir = Split-Path -Parent $dir }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir 'SeamlessCoop\ds1sc.dll'))) { return $false }
+    New-Item -ItemType Directory -Force $CustomDir | Out-Null
+    [IO.File]::WriteAllText((Join-Path $CustomDir 'seamless_coop_path.txt'), $dir, $Utf8NoBom)
+    return $true
+}
+function Start-Coop {
+    $file = Join-Path $CustomDir 'seamless_coop_path.txt'
+    $known = if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllText($file).Trim() } else { '' }
+    if (-not $known -or -not (Test-Path -LiteralPath (Join-Path $known 'SeamlessCoop\ds1sc.dll'))) {
+        $picked = Select-Folder (T 'lx_coop_pick') ''
+        if (-not $picked) { return }
+        if (-not (Save-CoopFolder $picked)) { [void][Windows.MessageBox]::Show((T 'coop_wrong' $picked), $ModName, 'OK', 'Warning'); return }
+    }
+    Start-FromWindow 'setup\Launch_SeamlessCoop.bat'
+}
+
 # The manual: one page per language, opened in the browser. $part: the chapter to show (its id in the page).
 function Open-Manual([string]$part) {
     $page = Join-Path $SetupDir "docs\Manual_$($script:Lang.ToUpper()).html"
-    if (Test-Path -LiteralPath $page) { Start-Process -FilePath (([Uri]$page).AbsoluteUri + $part) }
+    if (-not (Test-Path -LiteralPath $page)) { return }
+    if ($part) {   # Windows opens the file without the chapter in the address: a small page in the temp folder leads there
+        $go = ([Uri]$page).AbsoluteUri + $part
+        $page = Join-Path ([IO.Path]::GetTempPath()) 'er_remake_manual.html'
+        [IO.File]::WriteAllText($page, "<!DOCTYPE html><meta charset=`"utf-8`"><meta http-equiv=`"refresh`" content=`"0;url=$go`"><a href=`"$go`">ER-Inspired DSR Remake</a>", $Utf8NoBom)
+    }
+    Start-Process -FilePath $page
 }
 
 function Select-Folder([string]$text, [string]$start) {
@@ -455,7 +481,7 @@ function Add-WindowHandlers {
     $w.BtnSave.Add_Click({ [void](Save-Window) })
     $w.BtnPlay.Add_Click({ Start-FromWindow "Launch_$FileBase.bat" })
     $w.BtnLogs.Add_Click({ Start-FromWindow 'setup\Launch_with_logs.bat' })
-    $w.BtnCoop.Add_Click({ Start-FromWindow 'setup\Launch_SeamlessCoop.bat' })
+    $w.BtnCoop.Add_Click({ Start-Coop })
     $w.BtnCoopHelp.Add_Click({ Open-Manual '#coop' })
     $w.NavHelp.Add_Click({ Open-Manual '' })
     $w.BtnGetMe2.Add_Click({ Start-Process -FilePath 'https://www.nexusmods.com/darksoulsremastered/mods/790' })

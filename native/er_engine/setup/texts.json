@@ -102,6 +102,7 @@
   "coop_title": {"pl": "Seamless Co-op", "en": "Seamless Co-op"},
   "coop_text": {"pl": "Gra we dwoje, eksperymentalnie. Seamless Co-op pobierasz osobno, a pierwsze uruchomienie zapyta o jego folder.", "en": "Two-player game, experimental. You download Seamless Co-op separately, and the first start asks for its folder."},
   "btn_coop": {"pl": "Uruchom co-op", "en": "Start co-op"},
+  "coop_wrong": {"pl": "W tym folderze nie ma Seamless Co-op (pliku SeamlessCoop\\ds1sc.dll):\n{0}", "en": "Seamless Co-op (the file SeamlessCoop\\ds1sc.dll) is not in this folder:\n{0}"},
   "btn_coop_help": {"pl": "Instrukcja", "en": "Instructions"},
   "test_title": {"pl": "Zgłaszanie błędów i testy", "en": "Bug reports and testing"},
   "test_text": {"pl": "Gra z logiem: F8 w grze zapisuje bin\\er_engine.log, który dołączasz do zgłoszenia.", "en": "The game with a log: F8 in the game saves bin\\er_engine.log, which you attach to the report."},

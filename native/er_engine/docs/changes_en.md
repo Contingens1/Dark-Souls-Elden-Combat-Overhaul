@@ -5,6 +5,7 @@ Test version (pre-release).
 - **The window of the mod on Linux too.** The file `Setup_Linux`: the same presets, options, keys and graphics mods as on Windows. No terminal needed any more; you paste one line, shown by the window, into Steam once.
 - **Fewer files.** The mod folder now has three: `Setup.bat`, `Setup_Linux` and a short `README.txt`. The game with the log and co-op start from the window (Settings).
 - **Manual.** All descriptions are on one page, behind the button "Manual" in the window.
+- **Co-op:** the window asks for the Seamless Co-op folder with a normal folder dialog, not in a console.
 - **Mod Engine 2:** the window has a "Download" button that opens the right page.
 - The update from 0.7.2 and older tidies the folder by itself. Your settings stay. If you have a shortcut of your own to `Launch_with_logs.bat` or `Launch_SeamlessCoop.bat`, make it again: these files are now in the folder `setup`.
 

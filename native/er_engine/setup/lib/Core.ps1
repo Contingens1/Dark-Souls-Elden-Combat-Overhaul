@@ -420,7 +420,7 @@ function Remove-OldFiles {
     }
     try {
         $old = Join-Path $PackageDir 'LICENSE.txt'; $new = Join-Path $SetupDir 'docs\LICENSE.txt'
-        if ((Test-Path -LiteralPath $old) -and (Test-Path -LiteralPath $new) -and [IO.File]::ReadAllText($old) -eq [IO.File]::ReadAllText($new)) { Remove-Item -LiteralPath $old -Force }
+        if ((Test-Path -LiteralPath $old) -and (Test-Path -LiteralPath $new) -and ([IO.File]::ReadAllText($old) -replace '\s') -eq ([IO.File]::ReadAllText($new) -replace '\s')) { Remove-Item -LiteralPath $old -Force }
         $old = Join-Path $PackageDir 'seamless_coop_path.txt'; $new = Join-Path $CustomDir 'seamless_coop_path.txt'
         if (Test-Path -LiteralPath $old) { New-Item -ItemType Directory -Force $CustomDir | Out-Null; Move-Item -LiteralPath $old $new -Force }
     } catch {}

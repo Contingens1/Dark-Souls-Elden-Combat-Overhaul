@@ -5,6 +5,7 @@ Wersja testowa (pre-release).
 - **Okno moda także na Linuksie.** Plik `Setup_Linux`: te same presety, opcje, klawisze i mody graficzne co na Windowsie. Nie trzeba już terminala; w Steamie wklejasz raz jedną linię, którą pokaże okno.
 - **Mniej plików.** W folderze moda są teraz trzy: `Setup.bat`, `Setup_Linux` i krótkie `README.txt`. Gra z logiem i co-op uruchamiają się z okna (Ustawienia).
 - **Podręcznik.** Wszystkie opisy są na jednej stronie, pod przyciskiem „Podręcznik” w oknie.
+- **Co-op:** okno pyta o folder Seamless Co-op zwykłym wyborem folderu, bez czarnego okna.
 - **Mod Engine 2:** okno ma przycisk „Pobierz”, który otwiera właściwą stronę.
 - Aktualizacja z 0.7.2 i starszych sama porządkuje folder. Ustawienia zostają. Jeśli masz własny skrót do `Launch_with_logs.bat` albo `Launch_SeamlessCoop.bat`, zrób go od nowa: te pliki są teraz w folderze `setup`.
 
