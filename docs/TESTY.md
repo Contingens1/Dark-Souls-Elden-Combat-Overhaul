@@ -18,6 +18,7 @@ Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawn
 | 42 | **Devonia: mgła nad ogniskiem** | 5 min | teraz |
 | 43 | **Ognisko przed Bed of Chaos** | 3 min | teraz |
 | 44 | **Trudniejszy Pinwheel** | 10 min | teraz |
+| 48 | **Asylum Demon, Gaping Dragon, wielki Ornstein: bez niewidocznych trafień** | 10 min | teraz |
 | 45 | **Axe of Gwynfrey jako Twoja broń** | 15 min | teraz |
 | 46 | **Nowy launcher z presetami** | 10 min | teraz |
 | 14 | **Firesage: krótkie potwierdzenie w paczce wydania** | 5 min | przy następnym wydaniu |
@@ -33,7 +34,7 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 
 ## TERAZ
 
-**Wszystko do sprawdzenia jest już w wydanej wersji 0.7.1 (prerelease).** Twoje odpowiedzi decydują, co poprawić przed 1.0. Najwięcej zmieniają 33 (fale u bossów), 22 (Demon Prince) i 37 z 40 (Capra Demon i jego arena).
+**Prawie wszystko do sprawdzenia jest już w wydanej wersji 0.7.1 (prerelease).** Tylko test 48 to nowa próba, dołączona do tego samego pliku startowego. Twoje odpowiedzi decydują, co poprawić przed 1.0. Najwięcej zmieniają 33 (fale u bossów), 22 (Demon Prince) i 37 z 40 (Capra Demon i jego arena).
 
 ### Najpierw obejrzyj (10 min, bez gry)
 **Otwórz:** `GRACZ\PODGLAD\index.html` (dwuklik). Lasery, wybuchy i ruchy bossów grają tam obok siebie, ze zwolnieniem i klatka po klatce. Jest też arena przed i po oraz lista zmian u bossów. Część odpowiedzi możesz dać już stąd, bez grania. Laser, meteor, pazury i truciznę już wybrałeś.
@@ -52,7 +53,7 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
 | Catacombs, na sam dół | Pinwheel: trudniejszy | 44 |
 | Undead Parish | most: wygląd Dragonslayer Armour i jego przerywnik; drugie ognisko przy schodach tylko w `wszystko_proba.bat` | 35, 32 |
 | Undead Burg, arena Capra Demona | nowa, szersza arena, schody i kamera; jego ruchy i kombinacje | 40, 37 |
-| Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą | 38 |
+| Depths, Gaping Dragon | ruchy, skok i fala przy lądowaniu, upadek na brzuch z szarżą; stój przy nogach, gdy się obraca | 38, 48 |
 | Darkroot Garden | wygląd Ordovisa | 35 |
 | Quelaag's Domain | wybuch Quelaag jako fala ognia | 33 |
 | Demon Ruins: Bonfire 1 | Ceaseless Discharge: ramię po uderzeniu już nie rani | 33 |
@@ -141,6 +142,12 @@ Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są 
   4. Nagroda (osobno): `GRACZ\uruchom\wersja_07_test.bat`, `M`, Anor Londo: Interior, pokonaj Gwynfreya. Topór ma przyjść raz, zaraz po walce. Na zapisie, na którym Gwynfrey już nie żyje, przyjdzie po wejściu do Anor Londo.
 - **Oddajesz:** rozmiar 1, 2 czy 3 (bez odpowiedzi zostaje 1); siła: za słaby / dobra / za mocny; inne uwagi.
 - **Uwaga:** po próbie zapis z toporem można wczytać w zwykłej grze. Topór jest wtedy pustym miejscem bez nazwy, postać bije pięściami, a po powrocie do próby topór wraca.
+
+### 48. Asylum Demon, Gaping Dragon, wielki Ornstein: bez niewidocznych trafień
+- **Uruchom:** `GRACZ\uruchom\wersja_07_test.bat` (ta próba jest już w nim, w wydanej 0.7.1 jeszcze nie). `M` = teleport do ogniska, `9` = pokonani bossowie wracają.
+- **Co się zmieniło:** to samo, co u Taurus Demona. Asylum Demon: wstrząs po skoku bije w chwili lądowania, a nie po nim, i przy skoku w miejscu widać teraz kurz spod stóp. Gaping Dragon: stopy nie ranią, gdy obraca się albo stoi. Wielki Ornstein: włócznia wbita w ziemię po skoku nie rani już, gdy się zatrzyma.
+- **Sprawdź:** stój przy nogach Gaping Dragona, gdy się obraca. Przy skoku Asylum Demona przeturlaj się w chwili lądowania i zostań obok. U Ornsteina (gdy Smough zginie pierwszy) podejdź do włóczni zaraz po lądowaniu.
+- **Oddajesz:** czy coś jeszcze trafia, chociaż nic Cię nie dotknęło, i czy któryś z nich nie zrobił się za łatwy.
 
 ### 46. Nowy launcher z presetami (jest już w 0.7.0, do oceny)
 - **Uruchom:** `GRACZ\uruchom\launcher_proba.bat`. To osobna paczka, zwykłej instalacji nie rusza. Trzy wyglądy obok siebie: `GRACZ\launcher_podglad\index.html`.
