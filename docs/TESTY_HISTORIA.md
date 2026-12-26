@@ -4,6 +4,7 @@ Tylko historia. Aktualne zadania: [TESTY.md](TESTY.md).
 
 ## Zaliczone
 
+- 26.12, **47 (Taurus Demon rani tylko tym, co widać, wersja 0.7.1):** ok (gracz).
 - 24.12, **26 (skok ze sprintu: lądowanie bez zacięcia nóg, wersja po poprawce):** dobrze (gracz).
 - 24.12, **27 (Kaiden: parowanie, riposta):** podoba się (gracz). Parowanie dość łatwe, ale da się nie trafić (parę razy spudłował); zostaje.
 - 24.12, **30 (blok tarczą w biegu i sprincie):** ok (gracz).
