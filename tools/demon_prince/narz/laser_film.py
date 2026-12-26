@@ -2,7 +2,7 @@
   p  muzzle: the last shot 3015 from the side, close to the mouth      b  the same shot, middle of the beam      i  the same shot, place where it meets the floor      f  the sweep 3014 seen by a player 27 m in front
 Films obrazy/film/<view>_<name>.mkv + .txt (seconds from the first frame to the start of the clip). klatka(view, name, ms) gives one frame; the boards and the video are cut from these files."""
 import subprocess, sys, time; from pathlib import Path
-sys.path.insert(0, str(Path(__file__).parent)); H = Path(__file__).resolve().parents[1]; O = H / "obrazy/film"; FF = r"%USERPROFILE%/AppData/Local/Programs/Stremio/ffmpeg.exe"
+sys.path.insert(0, str(Path(__file__).parent)); H = Path(__file__).resolve().parents[1]; O = H / "obrazy/film"; FF = __import__("shutil").which("ffmpeg") or __import__("os").environ.get("FFMPEG", "ffmpeg")
 def start(view, name): return float((O / f"{view}_{name}.txt").read_text())
 def frames(view, name, times, box=None):
     """PIL pictures at the given ms after the start of the clip"""
