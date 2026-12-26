@@ -46,7 +46,7 @@ Aktualizacja zmienia wyłącznie pliki w folderze moda — nie dotyka gry ani Mo
 
 ## Nowe w 0.6.0
 
-Wersja testowa (pre-release). Dużo zmian u bossów; sprawdzone przez autora w krótkich próbach, jeszcze bez całego przejścia gry. Lista rzeczy do sprawdzenia i możliwych błędów: „Możliwe błędy w 0.6.0” niżej.
+Wersja testowa (pre-release). Dużo zmian u bossów; sprawdzone w krótkich, w dużej części automatycznych próbach w grze, jeszcze bez normalnego przejścia. Lista rzeczy do sprawdzenia i możliwych błędów: „Możliwe błędy w 0.6.0” niżej.
 
 **Nowy boss**
 - **Demon Prince z Dark Souls III** (Demon Ruins, plac po Ceaseless Discharge; zamiast stada Taurus Demonów) — najpierw dwa demony, Demon in Pain i Demon from Below, potem Demon Prince. Druga faza zależy od tego, który demon zginie ostatni: laser albo deszcz meteorów. 40 000 dusz. Lawa musi być już wyschnięta.
@@ -60,7 +60,7 @@ Wersja testowa (pre-release). Dużo zmian u bossów; sprawdzone przez autora w k
 
 **Przeciwnicy z Elden Ringa**
 - **Kaiden** przeniósł się z Kiln of the First Flame do **Undead Burg** (dolna część, plac z psami). Siła dopasowana do okolicy: groźny jak Black Knight. Nie odradza się, zostawia **Murakumo**.
-- **Devonia:** na czas walki wyrwę w murze nad ogniskiem zamyka mgła, więc boss nie spada już tamtędy.
+- **Devonia:** na czas walki wyrwę w murze nad ogniskiem zamyka mgła, żeby boss tamtędy nie spadał.
 - Skóra, metal i włosy Kaidena, Gwynfrey, Devonii, Ordovisa i Dragonslayer Armour mają właściwy połysk.
 
 **Ruch i broń**

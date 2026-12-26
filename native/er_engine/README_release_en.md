@@ -46,7 +46,7 @@ An update changes only the files in the mod folder — it does not touch the gam
 
 ## New in 0.6.0
 
-Test version (pre-release). Many boss changes; the author checked them in short trials, not in a full playthrough. What to check and possible bugs: "Possible bugs in 0.6.0" below.
+Test version (pre-release). Many boss changes; checked in short, largely automated trials in the game, not yet in a normal playthrough. What to check and possible bugs: "Possible bugs in 0.6.0" below.
 
 **A new boss**
 - **Demon Prince from Dark Souls III** (Demon Ruins, the field after Ceaseless Discharge; instead of the group of Taurus Demons) — two demons first, Demon in Pain and Demon from Below, then the Demon Prince. The second phase depends on which demon dies last: a laser or a rain of meteors. 40,000 souls. The lava has to be dry already.
@@ -60,7 +60,7 @@ Test version (pre-release). Many boss changes; the author checked them in short 
 
 **Enemies from Elden Ring**
 - **Kaiden** moved from the Kiln of the First Flame to **Undead Burg** (the lower part, the yard with the dogs). His strength fits the area: as dangerous as a Black Knight. He does not respawn and leaves the **Murakumo**.
-- **Devonia:** during the fight a fog closes the gap in the wall above the bonfire, so she no longer falls down there.
+- **Devonia:** during the fight a fog closes the gap in the wall above the bonfire, to keep her from falling down there.
 - Leather, metal and hair of Kaiden, Gwynfrey, Devonia, Ordovis and the Dragonslayer Armour have the right gloss.
 
 **Movement and weapons**
