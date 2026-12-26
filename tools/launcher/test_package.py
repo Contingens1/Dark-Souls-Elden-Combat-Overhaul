@@ -89,6 +89,9 @@ ITEMS = {
     "Axe of Godfrey": ({"equipparamweapon.param": (754000, 754005), "behaviorparam_pc.param": (103205000, 103205999), "atkparam_pc.param": (3205000, 3205999),
                         "itemlotparam.param": (4720, 4720)}, ["parts/wp_a_0755.partsbnd.dcx"]),
 }
+# An item that the older package (--old) did not have may change these files, and only its own rows of the GameParam.
+NEW_ITEM_FILES = r"^msg/[a-z]+/item\.msgbnd\.dcx$|^menu/menu_0\.tpf\.dcx$"
+NEW_ITEM_REWARD = {"Axe of Godfrey": r"^event/m15_01_00_00\.emevd\.dcx$"}
 # Option -> what the DLL must read: key, value on, value off.
 INI = {
     "roll": [("Roll|OmniRoll", "1", "0"), ("Roll|RollBuffer", "1", "0")], "attackturn": [("Roll|AttackFaceTarget", "1", "0")],
@@ -331,6 +334,16 @@ def main() -> int:
         ini = old / "bin" / "er_engine.ini"
         keep = ini.read_bytes()
         compared, by_entry = 0, set()
+        old_param = entries(sf, old / "files/params/bosses_cam_er" / PARAM_REL)
+        new_items = [i for i, m in items.items() if any(r not in rows(old_param[t]) for t, x in m.items() for r in x)]
+        may = re.compile("|".join([NEW_ITEM_FILES, *(NEW_ITEM_REWARD.get(i, r"$^") for i in new_items), *(re.escape(f) for i in new_items for f in ITEMS[i][1])]))
+        may_rows = {(t, r) for i in new_items for t, m in items[i].items() for r in m}
+
+        @lru_cache(None)
+        def only_new_rows(a_: Path, b_: Path) -> bool:
+            x, y = entries(sf, a_), entries(sf, b_)
+            return x.keys() == y.keys() and all((t, r) in may_rows and r not in rows(x[t]) for t in x if x[t] != y[t]
+                                                for r in rows(x[t]).keys() | rows(y[t]).keys() if rows(x[t]).get(r) != rows(y[t]).get(r))
         try:
             for p in ("Normal", "Easy"):
                 for m in mixes:
@@ -350,10 +363,14 @@ def main() -> int:
                     alike = [k for k in diff if k in MAPS and k in was and k in now and map_entries(sf, k, was[k]) == map_entries(sf, k, now[k])]
                     by_entry |= set(alike)
                     diff = [k for k in diff if k not in alike]
+                    if new_items:
+                        diff = [k for k in diff if not may.search(k) and not (k == PARAM_REL.lower() and only_new_rows(was[k], now[k]))]
                     check(not diff, f"{n}: not the files of {old.name}: {diff[:4]}")
                     compared += 1
         finally:
             ini.write_bytes(keep)
+        if new_items:
+            print(f"new since {old.name}: {', '.join(new_items)} (only their own files and rows may differ)")
         print(f"{compared} choices compared with {old.name}: " + ("see the errors" if errors else "same files, byte for byte" + (f" (same entries, other bytes: {', '.join(sorted(by_entry))})" if by_entry else "")))
         check(compared == sum(n.startswith("old_") for n in names), "not every choice was compared with the older package")
     shutil.rmtree(pkg.parent)
