@@ -2,6 +2,10 @@ Te rzeczy działają u autora, ale nie były sprawdzone szczegółowo. Nie trzeb
 
 **Jak zgłaszać:** uruchom grę z okna: Ustawienia → Uruchom z logiem. Gdy coś wygląda źle, od razu naciśnij **F8**, a po wyjściu z gry dołącz plik `bin\er_engine.log` do zgłoszenia na GitHubie. Panel testowy (rozdział „Zgłaszanie błędów”) szybko przywraca bossa; używaj go na osobnej postaci.
 
+## Nowe w 0.7.4
+- **Centipede Demon:** czy lawa nie rani przez całą walkę i czy nagrodę da się podnieść bez poparzeń? Jego najwyższy skok ma teraz 12 m zamiast 26 m: dobrze, za nisko czy dalej za wysoko?
+- **Ordovis, Devonia i Gwynfrey:** tupnięcie może zranić stopą i raz kolcami. Czy zdarza się, że kolce z jednego tupnięcia trafiają dwa razy? Czy obrażenia są za małe, dobre czy za duże?
+
 ## Nowe w 0.7.3
 - **Linux:** czy okno `Setup_Linux` otwiera się po dwukliku, znajduje Steama, grę i Mod Engine 2, a **GRAJ** uruchamia grę z modem. Napisz, jaka to dystrybucja i jaki Proton.
 - **Aktualizacja z 0.7.2:** czy zostały ustawienia, a w folderze moda są tylko `Setup.bat`, `Setup_Linux`, `README.txt` i plik startowy.

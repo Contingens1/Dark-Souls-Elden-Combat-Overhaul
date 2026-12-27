@@ -2,6 +2,10 @@ These things work for the author but have not been checked in detail. You do not
 
 **How to report:** start the game from the window: Settings → Start with the log. When something looks wrong, press **F8** right away, and after quitting the game attach `bin\er_engine.log` to a GitHub issue. The test panel (chapter "Reporting bugs") brings a boss back quickly; use it on a separate character.
 
+## New in 0.7.4
+- **Centipede Demon:** does the lava stay harmless during the whole fight, and does the picking up of the reward go without burns? His highest jump is now 12 m instead of 26 m: good, too low or still too high?
+- **Ordovis, Devonia and Gwynfrey:** a stomp may hurt with the foot and once with the spikes. Do you ever take the spikes twice from one stomp? Is the damage too weak, good or too strong?
+
 ## New in 0.7.3
 - **Linux:** does `Setup_Linux` open with a double-click, find Steam, the game and Mod Engine 2, and does **PLAY** start the game with the mod. Say which distribution and which Proton.
 - **Update from 0.7.2:** are your settings still there, and does the mod folder hold only `Setup.bat`, `Setup_Linux`, `README.txt` and the start file.

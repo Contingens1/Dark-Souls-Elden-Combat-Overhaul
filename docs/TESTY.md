@@ -1,11 +1,11 @@
 # Testy: co masz zrobić
 
-Stan: 2026-12-27, wersja 0.7.3. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
+Stan: 2026-12-27, wersja 0.7.4. **Jedyna lista testów.** Tu jest tylko to, czego potrzeba od Ciebie.
 Tło i wpisy logu (dla Claude): [TESTY_TECH.md](TESTY_TECH.md). Zaliczone i dawne: [TESTY_HISTORIA.md](TESTY_HISTORIA.md).
 
 | Nr | Co | Czas | Kiedy |
 |---|---|---|---|
-| **50** | **Przejście gry we dwoje na 0.7.3** (instalacja, co-op, bossowie) | ile chcecie | teraz, najważniejsze |
+| **50** | **Przejście gry we dwoje na 0.7.4** (instalacja, co-op, bossowie) | ile chcecie | teraz, najważniejsze |
 | 32 | **Własne ognisko** | 5 min | teraz |
 | 33 | **Bossowie: uczciwe fale, szybsze tempo** | 20 min | teraz |
 | 34 | **Bicze w ataku z wyskoku** | 5 min | teraz |
@@ -29,11 +29,11 @@ Jeśli po 19.12 skoki albo ataki z wyskoku wyglądają gorzej: zamknij grę, uru
 
 ## TERAZ
 
-### 50. Przejście gry we dwoje na 0.7.3 (najważniejsze)
+### 50. Przejście gry we dwoje na 0.7.4 (najważniejsze)
 Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy niżej (22, 32-45) sprawdzacie wtedy po drodze; osobno robisz je tylko, gdy chcesz.
 
 **Instalacja (oboje, ok. 10 min)**
-1. Pobierzcie 0.7.3 z GitHuba i rozpakujcie do nowego folderu. Uruchomcie `Setup.bat`, wybierzcie **Normal**, nic nie zmieniajcie, „Zapisz”.
+1. Pobierzcie 0.7.4 z GitHuba i rozpakujcie do nowego folderu. Uruchomcie `Setup.bat`, wybierzcie **Normal**, nic nie zmieniajcie, „Zapisz”.
 2. Pobierzcie Seamless Co-op (<https://www.nexusmods.com/darksoulsremastered/mods/899>), oboje tę samą wersję, i rozpakujcie do osobnego folderu. W `SeamlessCoop\ds1sc_settings.ini` to samo hasło, `allow_invaders = 0`, `serverless_features = 0`.
 3. **Uruchamiajcie oboje** `setup\Launch_SeamlessCoop_with_logs.bat` w folderze moda (to samo co „Uruchom co-op” w oknie, tylko z zapisem błędów). Za pierwszym razem wklejcie w czarnym oknie ścieżkę do folderu SC.
 4. **Skok:** na padzie L3. Na klawiaturze klawisz „Skok” z ustawień gry (spacja), o ile przewrót ma tam inny klawisz. Kto ma przewrót pod spacją (tak jest domyślnie), skacze `J` albo jednym kliknięciem zmienia klawisz przewrotu w oknie moda (strona „Gra”, pod wyborem trybu; gra musi być wyłączona).
@@ -54,13 +54,13 @@ Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy ni
 | Sen's Fortress | Devonia na dachu i mgła nad ogniskiem (42) |
 | Anor Londo | Ornstein i Smough (33); Gwynfrey i jego topór: czy dostaje go też gość (45) |
 | Catacombs, Tomb of the Giants | Pinwheel (44); Nito (33) |
-| Demon Ruins, Lost Izalith | Demon Prince (22), Firesage, nowe ognisko (43), łagodniejsze światło |
+| Demon Ruins, Lost Izalith | Demon Prince (22), Firesage, Centipede Demon: lawa nie rani w walce (51), nowe ognisko (43), łagodniejsze światło |
 | Crystal Cave, The Abyss | Seath i Four Kings (33) |
 
 **Oddajesz:** przy każdym bossie jedno słowo (za łatwy / dobry / za trudny), a poza tym tylko to, co było źle: gdzie, kto był hostem, log. Z tego układam 1.0.
 
 ### 51. Centipede Demon i tupnięcia (poprawki z nocy 27.12)
-- **Uruchom:** `GRACZ\uruchom\poprawki_27_12.bat`. To wersja 0.7.3 z dwiema poprawkami i panelem do testów (`M` teleport, `9` bossowie wracają, `3` nieśmiertelność).
+- **Uruchom:** `GRACZ\uruchom\poprawki_27_12.bat`. To wersja 0.7.4 z panelem do testów (`M` teleport, `9` bossowie wracają, `3` nieśmiertelność).
 - **Centipede Demon** (`M`, Demon Ruins: Bonfire 3):
   1. W czasie walki stań w lawie na arenie: nie powinna zabierać życia. Po wczytaniu gry po zwycięstwie lawa pali jak dawniej.
   2. Skok w górę: jest niższy. Zostawić, czy ma być jeszcze niższy albo taki jak przedtem?
@@ -80,8 +80,8 @@ Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy ni
 **Fale (sekcja z falami):** wybrane 25.12. Quelaag, Stray Demon i Four Kings mają falę z żarem, Smough i wielki Ornstein spokojniejszą falę piorunów. Na stronie to wersja „Nowa fala”. Oceniasz ją w grze, test 33.
 
 ### Zamiast grania: wszystkie próby za jednym razem, samemu (ok. 100 min)
-**Uruchom:** `GRACZ\uruchom\wersja_07_test.bat`. To wersja 0.7.1 z poprawkami ciosów z 0.7.2 i z panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
-Wersje 0.6.0-0.7.3 są na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
+**Uruchom:** `GRACZ\uruchom\poprawki_27_12.bat`. To wersja 0.7.4 z panelem do testów; `normal.bat` bez zmian. `M` = teleport do ogniska.
+Wersje 0.6.0-0.7.4 są na GitHubie jako prerelease. Te testy decydują, co poprawić przed 1.0.
 Przy numerach 22, 32–34, 36–38 i 40–43 niżej możesz zamiast podanego pliku użyć tego jednego. Wyjątek: drugie ognisko przy Andre z testu 32 jest tylko w `wszystko_proba.bat`. Pokonani bossowie, także Demon Prince i Kaiden, wracają po klawiszu `9`.
 Możesz iść po kolei albo wybrać, co chcesz. Szczegóły każdego punktu są niżej, pod numerem testu.
 
@@ -255,7 +255,7 @@ zestaw).
 
 ### Linux
 Nowe okno moda na Linuksa (0.7.3). Sprawdzone na Ubuntu, ale bez prawdziwego Steama i gry. Ok. 10 minut.
-1. Pobierz 0.7.3 z [GitHuba](https://github.com/Contingens1/Dark-Souls-Elden-Combat-Overhaul/releases/tag/v0.7.3) i rozpakuj poza folderem gry, np. do `~/Games/`.
+1. Pobierz 0.7.4 z [GitHuba](https://github.com/Contingens1/Dark-Souls-Elden-Combat-Overhaul/releases/tag/v0.7.4) i rozpakuj poza folderem gry, np. do `~/Games/`.
 2. Kliknij dwa razy `Setup_Linux`. Na dole powinny być dwie zielone kropki (Mod Engine 2 i wersja gry).
 3. Okno pokaże jedną linię. Skopiuj ją, wklej w Steamie (Właściwości → Ogólne → Opcje uruchamiania) i kliknij „Już wkleiłem”.
 4. Kliknij **GRAJ**. W grze: skok (klawisz z okna, na padzie L3), przewrót w każdą stronę przy namierzeniu, jedna walka z bossem.
