@@ -18,6 +18,7 @@ param(
     [switch]$Yes
 )
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'   # the progress bar of Windows PowerShell slows the download down: 334 MB took 210 s with it, 6 s without
 
 $ModName = 'ER-Inspired DSR Remake'
 $FileBase = 'ER-Inspired_DSR_Remake'
@@ -133,7 +134,7 @@ try {
     if ($FromZip) {
         Copy-Item -LiteralPath $FromZip $zip
     } else {
-        Write-Host ((L 'Pobieranie' 'Downloading') + " $($asset.name)...")
+        Write-Host ((L 'Pobieranie' 'Downloading') + " $($asset.name) ($mb MB)...")
         Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zip -Headers @{ 'User-Agent' = 'ER-Inspired-DSR-Remake-updater' } -UseBasicParsing -TimeoutSec 300
         if ((Get-Item $zip).Length -ne [long]$asset.size) { throw (L 'Pobrany plik ma zły rozmiar (przerwane pobieranie?).' 'The downloaded file has a wrong size (interrupted download?).') }
         if ([string]$asset.digest -match '^sha256:([0-9a-fA-F]{64})$' -and (Get-FileHash $zip -Algorithm SHA256).Hash -ne $Matches[1].ToUpper()) {
