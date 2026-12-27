@@ -8,7 +8,8 @@ Order = Mod Engine 2's rule in the combined test pack: the first layer that has 
 the ports without the try-out bonfire next to Andre's (arena of the Capra Demon -> local step -> Kaiden), and the Demon Prince's map script
 without TEST_REPEAT (after the victory the fight stays won). The optional bonfire before Bed of Chaos goes to files_release_options.
 Step after the merge: the Axe of Gwynfrey (tools/axe_godfrey), a weapon that stays in the save. Its rows, texts, icon and reward are added to the
-merged files, so it follows whatever layer they came from; the model comes from its pack. verify_pack.py checks the result, a failure stops the merge."""
+merged files, so it follows whatever layer they came from; the model comes from its pack. verify_pack.py checks the result, a failure stops the merge.
+After it: the Centipede Demon's floor and jump (tools/centipede_lava.py, tools/centipede_jump.py) and the stomps that hit once (stomp_once.py)."""
 import argparse, hashlib, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -55,6 +56,16 @@ def axe(pool, src):
     return set(steps)
 
 
+def centipede(pool, src):
+    """Centipede Demon: no lava damage on his floor during the fight, and the jump stays under the ceiling"""
+    T = HERE.parent; m = "m14_01_00_00"; o = TMP / "centipede"; bank = [f"map/{m}/{k}14_01_00_00.hkx{e}" for k in "hl" for e in ("bhd", "bdt")]; ani = "chr/c5200.anibnd.dcx"; assert set(bank) <= set(src), "the map's collision archives are missing"
+    jobs = [("collision", OUT / f"map/{m}", o / f"map/{m}"), ("msb", OUT / MSB.format(m), o / MSB.format(m)), ("event", OUT / EV.format(m), o / EV.format(m))]
+    for j in [pool.submit(run, T / "centipede_lava.py", c, "--in", i, "--out", q) for c, i, q in jobs] + [pool.submit(run, T / "centipede_jump.py", "--in", OUT / ani, "--out", o / ani)]:
+        j.result()
+    for k in (*bank, MSB.format(m), EV.format(m), ani):
+        shutil.copy2(o / k, OUT / k)
+
+
 def main():
     for d in (OUT, OPT, TMP):
         if d.exists():
@@ -85,6 +96,8 @@ def main():
         d = OUT / k; d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(f, d)
     axed = axe(pool, src)
     e = OUT / EV.format("m15_01_00_00"); t = TMP / "os_event.emevd.dcx"; run(HERE.parent / "fix_cutscene_hit.py", e, t); shutil.copy2(t, e)   # Ornstein and Smough: no hit stays after the cutscene
+    centipede(pool, src)
+    t = TMP / "stomp.dcx"; run(HERE / "stomp_once.py", "--in", OUT / GP, "--out", t); shutil.copy2(t, OUT / GP)   # stomps with earth spikes: one stomp = one hit
     # optional bonfire before Bed of Chaos, for both presets (with the bosses' map and with the game's own map)
     bon("bosses", OUT / MSB.format(m), OUT / EV.format(m)).result()   # needs the merged map
     lines = [f"{hashlib.sha256((OUT / k).read_bytes()).hexdigest()[:16]}\t{k}\t{f.relative_to(R).as_posix()}{' + tools/axe_godfrey' if k in axed else ''}" for k, f in sorted(src.items())]

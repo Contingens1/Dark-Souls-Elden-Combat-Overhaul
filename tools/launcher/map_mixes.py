@@ -34,7 +34,10 @@ class MixError(Exception):
 
 # --- scripts -----------------------------------------------------------------------------------------
 def binder_entries(sf, path: Path) -> dict[str, bytes]:
-    b = read_binder(sf.BND3, str(path))
+    if path.suffix.lower() == ".hkxbhd":   # collision archive: names here, data in the .hkxbdt next to it
+        b = sf.BXF3.Read(to_memory(net_bytes(path.read_bytes())), to_memory(net_bytes(path.with_suffix(".hkxbdt").read_bytes())))
+    else:
+        b = read_binder(sf.BND3, str(path))
     files = list(b.Files)
     out = {ntpath.basename(str(f.Name)).lower(): bytes(f.Bytes.ToArray()) for f in files}
     if len(out) != len(files):

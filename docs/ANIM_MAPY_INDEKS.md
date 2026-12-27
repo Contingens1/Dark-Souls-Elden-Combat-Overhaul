@@ -17,6 +17,7 @@ lub z renderu szkieletu `work\analizy\boss_views\render_anim.py`).
 | Crucible Knight Devonia | c5800 | [devonia_anim_map.md](devonia_anim_map.md) |
 | Godfrey | c4720 | [godfrey_anim_map.md](godfrey_anim_map.md) |
 | Kaiden | c4050 | [kaiden_anim_map.md](kaiden_anim_map.md) |
+| Old Demon King (port w budowie) | c3050 | [old_demon_king_anim_map.md](old_demon_king_anim_map.md) |
 
 Porty z ER: numery ataków i źródła w specyfikacjach portów (`gemini\<port>\`).
 

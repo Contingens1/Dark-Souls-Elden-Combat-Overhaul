@@ -24,13 +24,14 @@
                                "event/m12_00_00_00.emevd.dcx", "script/m12_00_00_00.luabnd.dcx"]},
     "dragonslayer": {"files": ["chr/c3160.*", "sound/frpg_c3160.*", "remo/scn100198.*"]},
     "firesage":     {"files": ["chr/c3910.*", "remo/scn140199.*"]},
-    "demon_prince": {"optional": true, "files": ["chr/c5020.*", "sound/frpg_c5020.*", "map/m14_01_00_00/*"]},
+    "demon_prince": {"optional": true, "files": ["chr/c5020.*", "sound/frpg_c5020.*", "map/m14_01_00_00/m0010B1A14.flver.dcx"]},
     "bonfire_izalith": {"optional": true, "rows": false, "files": ["script/talk/m14_01_00_00.talkesdbnd.dcx"]},
     "izalith_light": {"optional": true, "rows": false, "last": true, "files": ["param/DrawParam/a14_DrawParam.parambnd.dcx"]}
   },
   "shared_files": {
     "effects": {"files": ["sfx/FRPG_SfxBnd_CommonEffects.ffxbnd.dcx"],
-                "any": ["gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage", "demon_prince", "stray", "waves"]}
+                "any": ["gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage", "demon_prince", "stray", "waves"]},
+    "izalith_floor": {"files": ["map/m14_01_00_00/h14*", "map/m14_01_00_00/l14*"], "any": ["demon_prince", "centipede"]}
   },
   "shared_maps": {
     "script/m18_00_00_00.luabnd.dcx": {"gwyn": ["537000_battle.lua"], "kaiden": ["+405000_*"]},
@@ -52,12 +53,14 @@
     "map/MapStudio/m14_01_00_00.msb": {
       "firesage": ["c3910*", "c2231*", "o4360_001[234]", "o4362_0013", "o4611_10*", "o4840_30*"],
       "demon_prince": ["c5020*", "h1088B1", "h1089B1", "c2240_0000", "c2250_000[3-9]"],
+      "centipede": ["h0062B1", "h1062B1"],
       "bonfire_izalith": ["bonfire*1411965", "o0200_0007", "c1000_0007"]},
     "event/m14_01_00_00.emevd.dcx": {
       "firesage": {"events": [11415342]},
       "demon_prince": {"events": [11410800, 11410880, 11410881, 11410882, 11410883, 11410884, 11410885, 11410886],
                        "init": [11410880, 11410881, 11410882, 11410883, 11410884, 11410885, 11410886,
                                 1410450, 1410451, 1410452, 1410453, 1410454, 1410455, 1410456]},
+      "centipede": {"events": [11415346], "init": [11415346]},
       "bonfire_izalith": {"init": [1411965]}}
   },
   "params": {

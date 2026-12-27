@@ -59,7 +59,7 @@ OPTIONS = {
     "ordovis": (r"c5810\.|m12_00_00_0", {}),
     "dragonslayer": (r"c3160\.|remo/scn100198", {}),
     "firesage": (r"c3910\.|remo/scn140199", {}),
-    "demon_prince": (r"c5020\.|^map/m14_01_00_00/", {}),
+    "demon_prince": (r"c5020\.|^map/m14_01_00_00/m0010b1a14", {}),
     "bonfire_izalith": (r"^script/talk/m14_01", {}),
     "izalith_light": (r"^param/drawparam/a14_", {}),
 }
@@ -74,14 +74,15 @@ MAPS = {
     "script/m15_01_00_00.luabnd.dcx": {"gwynfrey": r"472000_", "ornstein_smough": r"527100_battle|236001_battle"},
     "map/mapstudio/m18_00_00_00.msb": {"kaiden": r"c4050|c2790_0005"},
     "map/mapstudio/m10_01_00_00.msb": {"dragonslayer": r"c3160|c2550_001[1-5]", "capra_arena": r"arena torch|c2240_0000|c3340_000[3478]|中ボス2 (BGM領域|戦闘開始)", "kaiden": r"c4050"},
-    "map/mapstudio/m14_01_00_00.msb": {"firesage": r"c3910|c2231|o4360_001[234]|o4362_0013|o4611_10|o4840_30", "demon_prince": r"c5020|c2240_0000|c2250_000[3-9]|h108[89]B1", "bonfire_izalith": r"1411965|o0200_0007|c1000_0007"},
+    "map/mapstudio/m14_01_00_00.msb": {"firesage": r"c3910|c2231|o4360_001[234]|o4362_0013|o4611_10|o4840_30", "demon_prince": r"c5020|c2240_0000|c2250_000[3-9]|h108[89]B1", "centipede": r"h0062B1|h1062B1", "bonfire_izalith": r"1411965|o0200_0007|c1000_0007"},
     "event/m10_01_00_00.emevd.dcx": {"dragonslayer": r"^110107(80|91)$|^11010880$|start.*\b11010(880|896|900)\b", "capra": r"\b11015597\b",
                                      "capra_arena": r"^11015372$", "kaiden": r"start.*\b405000\b"},
     "event/m15_01_00_00.emevd.dcx": {"ornstein_smough": r"^11515396$", "gwynfrey": r"\b11510880\b"},
-    "event/m14_01_00_00.emevd.dcx": {"firesage": r"^11415342$", "demon_prince": r"\b1141088\d\b|^11410800$|start.*\b141045\d\b",
+    "event/m14_01_00_00.emevd.dcx": {"firesage": r"^11415342$", "demon_prince": r"\b1141088\d\b|^11410800$|start.*\b141045\d\b", "centipede": r"\b11415346\b",
                                      "bonfire_izalith": r"start.*\b1411965\b"},
 }
 SHARED = {  # file -> it is loaded when any of these is on
+    **{f"map/m14_01_00_00/{k}14_01_00_00.hkx{e}": {"demon_prince", "centipede"} for k in "hl" for e in ("bhd", "bdt")},   # two floors without lava: Demon Prince, Centipede Demon
     "sfx/frpg_sfxbnd_commoneffects.ffxbnd.dcx": {"gwynfrey", "devonia", "ordovis", "dragonslayer", "firesage", "demon_prince", "stray", "waves"},
 }
 # New items of the player: table -> (first, last) row. They stay in the save, so every choice, Easy too, must load all of their

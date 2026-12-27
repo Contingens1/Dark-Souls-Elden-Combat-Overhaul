@@ -158,7 +158,7 @@ def split_files(pkg: Path, mods: dict, shared: dict) -> list[dict]:
 def check_added_only(sf, pkg: Path, game: Path, mods: dict) -> None:
     for name, m in mods["shared_files"].items():
         for f in sorted((pkg / "files" / "bosses" / f"_{name}").rglob("*.*")):
-            if not f.is_file():
+            if not f.is_file() or f.suffix.lower() == ".hkxbdt":   # read together with its .hkxbhd
                 continue
             rel = f.relative_to(pkg / "files" / "bosses" / f"_{name}")
             ours, game_e = entries(sf, f), entries(sf, game / rel)

@@ -59,6 +59,21 @@ Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy ni
 
 **Oddajesz:** przy każdym bossie jedno słowo (za łatwy / dobry / za trudny), a poza tym tylko to, co było źle: gdzie, kto był hostem, log. Z tego układam 1.0.
 
+### 51. Centipede Demon i tupnięcia (poprawki z nocy 27.12)
+- **Uruchom:** `GRACZ\uruchom\poprawki_27_12.bat`. To wersja 0.7.3 z dwiema poprawkami i panelem do testów (`M` teleport, `9` bossowie wracają, `3` nieśmiertelność).
+- **Centipede Demon** (`M`, Demon Ruins: Bonfire 3):
+  1. W czasie walki stań w lawie na arenie: nie powinna zabierać życia. Po wczytaniu gry po zwycięstwie lawa pali jak dawniej.
+  2. Skok w górę: jest niższy. Zostawić, czy ma być jeszcze niższy albo taki jak przedtem?
+- **Tupnięcie Ordovisa, Devonii i Gwynfrey:** stań tuż przy nodze i daj się trafić. Jedno tupnięcie ma zabrać życie raz, a nie trzy razy naraz. Kolce mają lecieć tak samo jak przedtem: przewrót w dobrą stronę omija, w złą nie.
+- **Oddajesz:** lawa dobrze / źle; skok: zostaje / niżej / jak dawniej; tupnięcie: za słabe / dobre / za mocne.
+
+### 52. Old Demon King przed Bed of Chaos (pierwszy rzut oka, port w budowie)
+- **Uruchom:** `GRACZ\uruchom\old_demon_king.bat`, `M`, Lost Izalith: Bonfire 2, potem normalną drogą do Bed of Chaos.
+- **Co powinno się stać:** na środku areny stoi Old Demon King. Drzewo nie atakuje. Dopóki płoną obie kule, on jest mocniejszy; każda rozbita kula go osłabia. Po jego śmierci drzewo się otwiera i dobijasz robaka jak w zwykłej grze.
+- **Popatrz na:** wygląd i kolor, ruchy i dźwięki, czy trafia wtedy, gdy młot Cię dotyka, przemianę przy ok. 70 % życia (zapala się) i wielki wybuch przy ok. 15 % (potem ledwo stoi), czy nie spada i nie utyka.
+- **Jeszcze nie ma:** własnej muzyki (gra motyw Bed of Chaos) i ciemnego, wypalonego ciała pod koniec walki. Obrażenia i życie są na razie zgadywane.
+- **Oddajesz:** czy taki boss w tym miejscu Ci się podoba (tak / nie / co zmienić) i co wygląda źle.
+
 ### Najpierw obejrzyj (10 min, bez gry)
 **Otwórz:** `GRACZ\PODGLAD\index.html` (dwuklik). Lasery, wybuchy i ruchy bossów grają tam obok siebie, ze zwolnieniem i klatka po klatce. Jest też arena przed i po oraz lista zmian u bossów. Część odpowiedzi możesz dać już stąd, bez grania. Laser, meteor, pazury i truciznę już wybrałeś.
 **Nowe od 25.12, 15:00:** truciznę złamaną bielą i meteor pośredni masz obok starych wersji; doszły ruchy Capra Demona, Gaping Dragona i Stray Demona przed i po.
