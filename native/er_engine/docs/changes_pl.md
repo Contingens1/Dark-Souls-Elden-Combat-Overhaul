@@ -3,7 +3,7 @@
 Wersja testowa (pre-release).
 
 - **Centipede Demon:** lawa na jego arenie nie zabiera życia w czasie walki. Po zwycięstwie, od następnego wczytania, pali jak w grze. Jego najwyższy skok nie wylatuje już ponad sufit.
-- **Ordovis, Devonia i Gwynfrey:** jedno tupnięcie zabiera życie raz. Dotąd tuż przy nodze trafiała osobno stopa i dwa rzędy kolców, razem ponad jedną trzecią paska życia. Kolce lecą tak samo jak przedtem.
+- **Ordovis, Devonia i Gwynfrey:** kolce z jednego tupnięcia trafiają raz. Dotąd dwa rzędy kolców mogły trafić naraz. Stopa dalej rani osobno, a kolce lecą tak samo jak przedtem.
 
 ### 0.7.3
 

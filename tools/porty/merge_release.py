@@ -9,7 +9,7 @@ the ports without the try-out bonfire next to Andre's (arena of the Capra Demon 
 without TEST_REPEAT (after the victory the fight stays won). The optional bonfire before Bed of Chaos goes to files_release_options.
 Step after the merge: the Axe of Gwynfrey (tools/axe_godfrey), a weapon that stays in the save. Its rows, texts, icon and reward are added to the
 merged files, so it follows whatever layer they came from; the model comes from its pack. verify_pack.py checks the result, a failure stops the merge.
-After it: the Centipede Demon's floor and jump (tools/centipede_lava.py, tools/centipede_jump.py) and the stomps that hit once (stomp_once.py)."""
+After it: the Centipede Demon's floor and jump (tools/centipede_lava.py, tools/centipede_jump.py) and the stomps whose spikes hit once (stomp_once.py)."""
 import argparse, hashlib, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -97,7 +97,7 @@ def main():
     axed = axe(pool, src)
     e = OUT / EV.format("m15_01_00_00"); t = TMP / "os_event.emevd.dcx"; run(HERE.parent / "fix_cutscene_hit.py", e, t); shutil.copy2(t, e)   # Ornstein and Smough: no hit stays after the cutscene
     centipede(pool, src)
-    t = TMP / "stomp.dcx"; run(HERE / "stomp_once.py", "--in", OUT / GP, "--out", t); shutil.copy2(t, OUT / GP)   # stomps with earth spikes: one stomp = one hit
+    t = TMP / "stomp.dcx"; run(HERE / "stomp_once.py", "--in", OUT / GP, "--out", t); shutil.copy2(t, OUT / GP)   # stomps with earth spikes: the foot once and the spikes once
     # optional bonfire before Bed of Chaos, for both presets (with the bosses' map and with the game's own map)
     bon("bosses", OUT / MSB.format(m), OUT / EV.format(m)).result()   # needs the merged map
     lines = [f"{hashlib.sha256((OUT / k).read_bytes()).hexdigest()[:16]}\t{k}\t{f.relative_to(R).as_posix()}{' + tools/axe_godfrey' if k in axed else ''}" for k, f in sorted(src.items())]

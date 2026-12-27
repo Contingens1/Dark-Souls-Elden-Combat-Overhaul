@@ -40,6 +40,7 @@ static const Bonfire kBonfires[] = {
     {1412963, L"Demon Ruins: Bonfire 3"},
     {1412964, L"Lost Izalith: Bonfire 1"},
     {1412960, L"Lost Izalith: Bonfire 2"},
+    {1412965, L"Lost Izalith: Bonfire 3 (ours, before the Bed of Chaos)"},  // tools/porty/add_bonfire.py; only in packs that have it
     {1412950, L"Lost Izalith: Bed of Chaos"},
     {1302960, L"The Catacombs: Bonfire 1"},
     {1302961, L"The Catacombs: Bonfire 2"},

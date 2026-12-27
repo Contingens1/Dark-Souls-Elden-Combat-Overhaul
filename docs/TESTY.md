@@ -64,11 +64,11 @@ Gracie normalnie, od początku, bez panelu i bez teleportów. Wszystkie testy ni
 - **Centipede Demon** (`M`, Demon Ruins: Bonfire 3):
   1. W czasie walki stań w lawie na arenie: nie powinna zabierać życia. Po wczytaniu gry po zwycięstwie lawa pali jak dawniej.
   2. Skok w górę: jest niższy. Zostawić, czy ma być jeszcze niższy albo taki jak przedtem?
-- **Tupnięcie Ordovisa, Devonii i Gwynfrey:** stań tuż przy nodze i daj się trafić. Jedno tupnięcie ma zabrać życie raz, a nie trzy razy naraz. Kolce mają lecieć tak samo jak przedtem: przewrót w dobrą stronę omija, w złą nie.
+- **Tupnięcie Ordovisa, Devonii i Gwynfrey:** stań tuż przy nodze i daj się trafić. Jedno tupnięcie ma zabrać życie najwyżej dwa razy: raz stopa, raz kolce. Z dalsza trafiają tylko kolce, raz. Kolce mają lecieć tak samo jak przedtem: przewrót w dobrą stronę omija, w złą nie.
 - **Oddajesz:** lawa dobrze / źle; skok: zostaje / niżej / jak dawniej; tupnięcie: za słabe / dobre / za mocne.
 
 ### 52. Old Demon King przed Bed of Chaos (pierwszy rzut oka, port w budowie)
-- **Uruchom:** `GRACZ\uruchom\old_demon_king.bat`, `M`, Lost Izalith: Bonfire 2, potem normalną drogą do Bed of Chaos.
+- **Uruchom:** `GRACZ\uruchom\old_demon_king.bat`, `M`, Lost Izalith: Bonfire 3 (nasze ognisko w małej wieży, ok. 45 m przed mgłą bossa).
 - **Co powinno się stać:** na środku areny stoi Old Demon King. Drzewo nie atakuje. Dopóki płoną obie kule, on jest mocniejszy; każda rozbita kula go osłabia. Po jego śmierci drzewo się otwiera i dobijasz robaka jak w zwykłej grze.
 - **Popatrz na:** wygląd i kolor, ruchy i dźwięki, czy trafia wtedy, gdy młot Cię dotyka, przemianę przy ok. 70 % życia (zapala się) i wielki wybuch przy ok. 15 % (potem ledwo stoi), czy nie spada i nie utyka.
 - **Jeszcze nie ma:** własnej muzyki (gra motyw Bed of Chaos) i ciemnego, wypalonego ciała pod koniec walki. Obrażenia i życie są na razie zgadywane.

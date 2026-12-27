@@ -3,7 +3,7 @@
 Test version (pre-release).
 
 - **Centipede Demon:** the lava of his arena does not hurt during the fight. After the victory, from the next load on, it burns as in the game. His highest jump no longer flies through the ceiling.
-- **Ordovis, Devonia and Gwynfrey:** one stomp takes health once. Until now the foot and two rows of spikes hit separately next to the foot, together more than a third of the health bar. The spikes move as before.
+- **Ordovis, Devonia and Gwynfrey:** the spikes of one stomp hit once. Until now two rows of spikes could hit at the same moment. The foot still hurts on its own, and the spikes move as before.
 
 ### 0.7.3
 
