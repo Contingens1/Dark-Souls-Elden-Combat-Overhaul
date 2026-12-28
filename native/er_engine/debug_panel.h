@@ -188,7 +188,9 @@ static void ConfigWriteDefault(const char* path) {
                "; Enter changes its key, Backspace sets Off, Home or Esc closes (Num8 / Num2 / Num5 / Num0 work too).\n"
                "[Panel]\n; 1 = beep on every action, 0 = silent (actions are logged in er_engine.log either way)\nSounds=0\n"
                "; 1 = ON / OFF text on screen, top right of the game window, 0 = off\nHud=1\n"
-               "; font of the on-screen text (any font installed in Windows)\nHudFont=Segoe UI\n\n[Keys]\n");
+               "; font of the on-screen text (any font installed in Windows)\nHudFont=Segoe UI\n"
+               "; 1 = the game runs in a borderless window instead of exclusive fullscreen, which would hide the text; read at start\n"
+               "Borderless=1\n\n[Keys]\n");
     for (const Bind& b : g_bind) fprintf(f, "%s=%s\n", b.name, b.def);
     fclose(f);
 }

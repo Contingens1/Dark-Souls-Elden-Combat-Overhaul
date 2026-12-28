@@ -5725,6 +5725,7 @@ static DWORD WINAPI PadDiagThread(LPVOID) {
 #include "enemy_walk.h"
 #if ER_DIAG != 0
 #include "debug_panel.h"
+#include "window_mode.h"  // no exclusive fullscreen while the panel is on: it would cover the panel's text
 #endif
 #include "enemy_tempo.h"
 
@@ -6863,6 +6864,9 @@ static DWORD WINAPI InitThread(LPVOID) {
     if (kDiag) if (HANDLE t = CreateThread(nullptr, 0, PadDiagThread, nullptr, 0, nullptr)) CloseHandle(t);
     MH_STATUS st = MH_Initialize();
     Log("MinHook: %s", MH_StatusToString(st));
+#if ER_DIAG != 0
+    if (g_debugPanelOn) winmode::Install();
+#endif
     if (!GetModuleHandleA("DSROmniRoll.dll")) {
         WaitForGameReady();
     }

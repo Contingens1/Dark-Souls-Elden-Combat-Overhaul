@@ -232,7 +232,8 @@ Pliki są w `GRACZ\modele\porownanie_ruchu`. Gra ma być włączona z wczytaną 
 
 ### Panel debugowy i hitboxy: skróty
 Skróty domyślne (zmiana w `er_panel.ini`): **same cyfry**, okno gry ma mieć fokus. Wynik widać w prawym górnym rogu ekranu (`Hud=0` wyłącza napisy).
-**Home** otwiera menu, w którym zmienisz każdy klawisz. Dźwięki są domyślnie wyłączone (`Sounds=1` włącza): wysoki = włączone / zrobione, niski = wyłączone,
+Od 28.12 gra z panelem działa w oknie bez ramki na cały ekran. Wcześniej pełny ekran zasłaniał napisy i menu, choć klawisze działały.
+**Home** (na laptopie `Ctrl+M`) otwiera menu, w którym zmienisz każdy klawisz. Dźwięki są domyślnie wyłączone (`Sounds=1` włącza): wysoki = włączone / zrobione, niski = wyłączone,
 długi bardzo niski = nie udało się.
 
 | Skrót | Co robi |
@@ -251,7 +252,8 @@ długi bardzo niski = nie udało się.
 Hitboxy działają tylko w kopii gry z modem 266 (`GRACZ\uruchom\debug.bat`, `firesage_mag.bat`): 2 kapsuły postaci,
 H bryły ataków. W zwykłej grze te skróty pokazują czerwony napis.
 Dowolny inny config testowy z hitboxami: przeciągnij jego plik `.toml` na `GRACZ\uruchom\debug.bat` (bez pliku = normalny
-zestaw).
+zestaw). Ten zestaw jest starszy: nie ma w nim zmian z 0.7.4, Old Demon Kinga ani naszego ogniska przed Bed of Chaos.
+Gdy `debug.bat` pokaże szare menu z listą, wybierz `10:Title (Boot)` i `Enter`.
 
 ### Linux
 Nowe okno moda na Linuksa (0.7.3). Sprawdzone na Ubuntu, ale bez prawdziwego Steama i gry. Ok. 10 minut.

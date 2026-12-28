@@ -1,7 +1,8 @@
 // On-screen part of the debug panel (ER_DIAG builds only, included from debug_panel.h).
 // A transparent, click-through window over the top right corner of the game window. It shows panel changes as
 // "name  ON / OFF" badges for a few seconds, and the key menu (HOME) while it is open. Text is drawn with GDI into a
-// per-pixel alpha bitmap: no DirectX hook and no third-party library. Exclusive fullscreen would cover it.
+// per-pixel alpha bitmap: no DirectX hook and no third-party library. Exclusive fullscreen would cover it,
+// so window_mode.h keeps the game in a borderless window.
 // Sizes are written for a 1080 px high game window and scaled to the real height.
 // The Polish text needs the /utf-8 compiler switch (build.bat and build_release.ps1 pass it).
 #pragma once
